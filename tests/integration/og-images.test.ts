@@ -1,9 +1,9 @@
-import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { getAllPosts } from '@/lib/content/posts';
 import { getAllNotes } from '@/lib/content/notes';
 import { getAllBooks, getBookChapter } from '@/lib/content/books';
 import { getOgCards, getShareImage, type OgCard } from '@/lib/og-images';
-import { renderOgCard } from '@/lib/og-card';
+import { missingOgGlyphs, renderOgCard } from '@/lib/og-card';
 import { getBookChapterUrl, getDefaultLocale, getNonDefaultLocales, getNoteUrl, getPostUrl, localizeUrl } from '@/lib/urls';
 import { GET, generateStaticParams } from '@/app/og/[...path]/route';
 import { siteConfig } from '../../site.config';
@@ -66,8 +66,13 @@ describe('share cards from real content', () => {
     expect([...cards.keys()].some((imagePath) => imagePath.startsWith('/og/books/sample-book/'))).toBe(false);
   });
 
+  test('the bundled fonts draw every character on every card, authors and site title included', () => {
+    const missing = [...cards.values()].flatMap((card) => missingOgGlyphs(card).map((ch) => `${ch} on ${card.imagePath}`));
+    expect(missing).toEqual([]);
+  });
+
   test('the bundled fonts cover every title and kicker, so the build downloads no font', async () => {
-    // scripts/build-og-fonts.py adds title characters beyond GB2312 to the
+    // scripts/build-og-fonts.py adds title characters beyond U+4E00–U+9FFF to the
     // CJK subset; rerun it when this fails after adding content.
     const text = new Set<string>();
     for (const card of cards.values()) {
@@ -154,12 +159,29 @@ describe('the /og/ route', () => {
       expect(response.status).toBe(200);
       expect(response.headers.get('content-type')).toBe('image/png');
     }
-  });
+    // Outside production each call re-reads all content (~0.8s); three of them
+    // ran past bun's 5s default under the full suite's load.
+  }, 20_000);
 
   test('with no cards, the export placeholder renders and anything else 404s', async () => {
     siteConfig.generateOgImages = false;
     expect(generateStaticParams()).toEqual([{ path: ['_.png'] }]);
     expect((await request(['_.png'])).status).toBe(200);
     expect((await request(['posts', 'code-block-features-showcase.png'])).status).toBe(404);
+  });
+
+  test('checks the placeholder for missing glyphs too, since it is what renders', () => {
+    const description = siteConfig.description;
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      siteConfig.generateOgImages = false;
+      siteConfig.description = { en: 'ש placeholder', zh: 'ש 占位' };
+      generateStaticParams();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toContain('ש (U+05E9) on /og/_.png');
+    } finally {
+      siteConfig.description = description;
+      warn.mockRestore();
+    }
   });
 });

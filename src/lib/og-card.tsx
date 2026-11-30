@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
+import { readCmap } from '@/lib/font-cmap';
 import { resolveLocaleValue } from '@/lib/i18n';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from '@/lib/metadata';
 import type { OgCard } from '@/lib/og-images';
@@ -22,11 +23,21 @@ const HEADING = '#1c1917';
 const MUTED = '#78716c';
 
 // Latin glyphs come from the first family; Satori falls back through the
-// rest, so Chinese titles and labels render in Noto Serif SC.
-const SERIF = '"Libre Baskerville", "Noto Serif SC"';
-const SANS = 'Inter, "Noto Serif SC"';
+// rest, so Chinese titles and labels render in Noto Serif SC. The glyph check
+// below reads the same stacks.
+const FACES = {
+  serif: ['Libre Baskerville', 'Noto Serif SC'],
+  sans: ['Inter', 'Noto Serif SC'],
+} as const;
+type Face = keyof typeof FACES;
+const cssFamilies = (face: Face) => FACES[face].map((name) => (name.includes(' ') ? `"${name}"` : name)).join(', ');
+const SERIF = cssFamilies('serif');
+const SANS = cssFamilies('sans');
 
 type OgFont = { name: string; data: Buffer; weight: 400 | 700; style: 'normal' };
+
+/** What a card draws; the placeholder site card has no image path. */
+type CardText = Pick<OgCard, 'locale' | 'title' | 'kicker' | 'date' | 'authors'>;
 
 let fonts: OgFont[] | undefined;
 
@@ -88,10 +99,179 @@ function siteHost(): string {
   }
 }
 
-export function OgCardImage({ card }: { card: Pick<OgCard, 'locale' | 'title' | 'kicker' | 'date' | 'authors'> }) {
+/**
+ * The strings a card draws, NFC-normalized: a decomposed accent (e + U+0301)
+ * then draws from the precomposed glyph the fonts have. Decomposed, Satori
+ * takes the e from Inter, which has no combining marks, and downloads a font.
+ */
+function cardStrings(card: CardText) {
+  const nfc = (text: string) => text.normalize('NFC');
+  return {
+    siteName: nfc(resolveLocaleValue(siteConfig.title, card.locale)),
+    host: siteHost(),
+    kicker: card.kicker ? nfc(card.kicker) : undefined,
+    title: nfc(card.title),
+    meta: nfc([card.date, card.authors.join(', ')].filter(Boolean).join(' · ')),
+  };
+}
+
+/** Every string OgCardImage draws, with the face it is set in. */
+export function ogCardText(card: CardText): Array<{ text: string; face: Face }> {
+  const { siteName, host, kicker, title, meta } = cardStrings(card);
+  return [
+    { text: siteName, face: 'serif' },
+    { text: host, face: 'sans' },
+    { text: kicker ?? '', face: 'sans' },
+    { text: title, face: 'serif' },
+    { text: meta, face: 'sans' },
+  ];
+}
+
+let coverage: Map<string, Set<number>> | undefined;
+
+/** Code points each bundled family draws (Inter's two weights share one cmap). */
+function ogFamilyCoverage(): Map<string, Set<number>> {
+  if (coverage) return coverage;
+  coverage = new Map();
+  for (const font of loadOgFonts()) {
+    const covered = coverage.get(font.name) ?? new Set<number>();
+    for (const cp of readCmap(font.data)) covered.add(cp);
+    coverage.set(font.name, covered);
+  }
+  return coverage;
+}
+
+/**
+ * Whether Satori draws a grapheme from the bundled fonts. If not, `from` names
+ * the family that has its first code point but not the rest; a font rebuild
+ * can fix that only when it is Noto Serif SC. It tries the face's
+ * stack, then every other loaded family in load order, and takes the first
+ * that has the grapheme's first code point. That one family must then have
+ * every code point in the grapheme. So e + U+0301 in a sans line fails:
+ * Inter has the e but not the accent, even though Baskerville has it.
+ */
+function fitGrapheme(grapheme: string, face: Face): { drawn: true } | { drawn: false; from?: string } {
+  const families = ogFamilyCoverage();
+  const stack: readonly string[] = FACES[face];
+  const order = [...stack, ...[...families.keys()].filter((name) => !stack.includes(name))];
+  const first = grapheme.codePointAt(0)!;
+  const from = order.find((name) => families.get(name)?.has(first));
+  if (!from) return { drawn: false };
+  const covered = families.get(from)!;
+  for (const ch of grapheme) if (!covered.has(ch.codePointAt(0)!)) return { drawn: false, from };
+  return { drawn: true };
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+// Satori's emoji test, copied from next/og's bundled satori. A grapheme the
+// fonts can't draw goes to the emoji CDN when this matches, else to Google Fonts.
+const EMOJI_UNIT = String.raw`\p{Emoji}(?:\p{EMod}|[\u{E0020}-\u{E007E}]+\u{E007F}|\uFE0F?\u20E3?)`;
+const EMOJI = new RegExp(String.raw`\p{RI}{2}|(?![#*\d](?!\uFE0F?\u20E3))${EMOJI_UNIT}(?:\u200D${EMOJI_UNIT})*`, 'u');
+
+/** Whether next/og fetches a missing grapheme as an emoji image rather than a font. */
+export function isOgEmoji(grapheme: string): boolean {
+  return EMOJI.test(grapheme);
+}
+
+/**
+ * The only text Satori skips before looking for a font: a tab, and a newline
+ * it counts as drawn. Any other space, U+1680 or a form feed included, needs a
+ * glyph. scripts/og-card-chars.ts skips the same.
+ */
+export const OG_SKIPPED_TEXT: ReadonlySet<string> = new Set(['\t', '\n']);
+
+/** The one family scripts/build-og-fonts.py rebuilds; Inter and Baskerville stay as shipped. */
+const REBUILT_FAMILY = 'Noto Serif SC';
+
+/** Each grapheme on a card that next/og can't draw, with `fitGrapheme`'s `from`. */
+function glyphGaps(card: CardText): Map<string, string | undefined> {
+  const gaps = new Map<string, string | undefined>();
+  for (const { text, face } of ogCardText(card)) {
+    for (const { segment } of graphemes.segment(text)) {
+      if (OG_SKIPPED_TEXT.has(segment) || gaps.has(segment)) continue;
+      const fit = fitGrapheme(segment, face);
+      if (!fit.drawn) gaps.set(segment, fit.from);
+    }
+  }
+  return gaps;
+}
+
+/**
+ * Graphemes on a card that next/og can't draw from the bundled fonts, judged
+ * the way Satori does (`fitGrapheme`). So ❤️ counts: the fonts have the
+ * heart but not the variation selector after it. next/og downloads each one
+ * while rendering: emoji (`isOgEmoji`) as images from cdn.jsdelivr.net,
+ * anything else as a font from Google Fonts.
+ */
+export function missingOgGlyphs(card: CardText): string[] {
+  return [...glyphGaps(card).keys()];
+}
+
+const MAX_LISTED = 20;
+const warnedGraphemes = new Set<string>();
+
+type Gap = { paths: string[]; from?: string };
+
+function listGraphemes(where: Array<[string, Gap]>): string {
+  const lines = where.slice(0, MAX_LISTED).map(([grapheme, { paths, from }]) => {
+    const codes = [...grapheme].map((ch) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
+    const more = paths.length > 2 ? ` and ${paths.length - 2} more` : '';
+    // A rebuild can add a missing mark to Noto Serif SC, never to Inter or Baskerville.
+    const stuck = from && from !== REBUILT_FAMILY;
+    const split = stuck ? `; ${from} has ${[...grapheme][0]} but not the rest, which a font rebuild can't change` : '';
+    return `  ${grapheme} (${codes.join(' ')}) on ${paths.slice(0, 2).join(', ')}${more}${split}`;
+  });
+  if (where.length > MAX_LISTED) lines.push(`  and ${where.length - MAX_LISTED} more`);
+  return lines.join('\n');
+}
+
+/**
+ * Warn once per grapheme about what the cards draw and the bundled fonts
+ * lack, so an offline build says why it stalls on fonts.googleapis.com or
+ * fails on an emoji. A warning, not a throw: like an unknown Shiki language,
+ * it shouldn't fail a deploy that is online and draws everything fine.
+ */
+export function warnMissingOgGlyphs(cards: Iterable<CardText & Pick<OgCard, 'imagePath'>>): void {
+  const where = new Map<string, Gap>();
+  for (const card of cards) {
+    for (const [grapheme, from] of glyphGaps(card)) {
+      if (warnedGraphemes.has(grapheme)) continue;
+      const gap = where.get(grapheme);
+      if (gap) gap.paths.push(card.imagePath);
+      else where.set(grapheme, { paths: [card.imagePath], from });
+    }
+  }
+  for (const grapheme of where.keys()) warnedGraphemes.add(grapheme);
+
+  const emoji = [...where].filter(([grapheme]) => isOgEmoji(grapheme));
+  const glyphs = [...where].filter(([grapheme]) => !isOgEmoji(grapheme));
+  if (glyphs.length > 0) {
+    console.warn(
+      `[og] The share-card fonts in src/fonts/og/ can't draw ${glyphs.length === 1 ? 'this character' : 'these characters'}:\n` +
+        `${listGraphemes(glyphs)}\n` +
+        'next/og downloads a font for each from Google Fonts during the build, and draws a box where it can\'t ' +
+        '(offline, or where Google is blocked). Rerun scripts/build-og-fonts.py to bundle the ones Noto Serif SC ' +
+        'has. A mark on a letter must come from the letter\'s font: where a line says a rebuild can\'t help, ' +
+        'drop the mark. See "Share cards show boxes" in docs/TROUBLESHOOTING.md.',
+    );
+  }
+  if (emoji.length > 0) {
+    console.warn(
+      `[og] Share cards draw ${emoji.length === 1 ? 'this emoji' : 'these emoji'}:\n` +
+        `${listGraphemes(emoji)}\n` +
+        'next/og downloads each emoji as an image from cdn.jsdelivr.net during the build. Where it can\'t ' +
+        '(offline, or where the CDN is blocked), the card fails to render and the build fails with it. To build ' +
+        'offline, take the emoji out of those titles, series names or authors; see "Share cards fail on emoji" in ' +
+        'docs/TROUBLESHOOTING.md.',
+    );
+  }
+}
+
+export function OgCardImage({ card }: { card: CardText }) {
   const accent = OG_ACCENTS[siteConfig.themeColor] ?? OG_ACCENTS.default;
   const logoSrc = loadLogo();
-  const meta = [card.date, card.authors.join(', ')].filter(Boolean).join(' · ');
+  const { siteName, host, kicker, title, meta } = cardStrings(card);
 
   return (
     <div
@@ -114,16 +294,16 @@ export function OgCardImage({ card }: { card: Pick<OgCard, 'locale' | 'title' | 
             <img src={logoSrc} width={44} height={44} alt="" style={{ marginRight: 16 }} />
           ) : null}
           <span style={{ color: HEADING, fontFamily: SERIF, fontSize: 30, fontWeight: 700 }}>
-            {resolveLocaleValue(siteConfig.title, card.locale)}
+            {siteName}
           </span>
         </div>
-        <span>{siteHost()}</span>
+        <span>{host}</span>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flexGrow: 1 }}>
-        {card.kicker ? (
+        {kicker ? (
           <div style={{ display: 'flex', color: accent, fontSize: 28, fontWeight: 700, marginBottom: 20 }}>
-            {card.kicker}
+            {kicker}
           </div>
         ) : null}
         <div
@@ -131,13 +311,13 @@ export function OgCardImage({ card }: { card: Pick<OgCard, 'locale' | 'title' | 
             display: 'block',
             color: HEADING,
             fontFamily: SERIF,
-            fontSize: titleFontSize(card.title),
+            fontSize: titleFontSize(title),
             fontWeight: 700,
             lineHeight: 1.25,
             lineClamp: 3,
           }}
         >
-          {card.title}
+          {title}
         </div>
       </div>
 
@@ -149,7 +329,7 @@ export function OgCardImage({ card }: { card: Pick<OgCard, 'locale' | 'title' | 
   );
 }
 
-export function renderOgCard(card: Pick<OgCard, 'locale' | 'title' | 'kicker' | 'date' | 'authors'>): ImageResponse {
+export function renderOgCard(card: CardText): ImageResponse {
   return new ImageResponse(<OgCardImage card={card} />, {
     width: OG_IMAGE_WIDTH,
     height: OG_IMAGE_HEIGHT,

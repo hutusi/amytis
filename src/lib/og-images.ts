@@ -4,7 +4,7 @@ import { getAllBooks, getBookChapter } from '@/lib/content/books';
 import { getSeriesData } from '@/lib/content/series';
 import { createProdMemo } from '@/lib/content/cache';
 import { isFeatureEnabled } from '@/lib/features';
-import { getTranslator } from '@/lib/i18n';
+import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { hasOwnCover } from '@/lib/image-utils';
 import { resolveImageUrl } from '@/lib/json-ld';
 import { getBookChapterUrl, getDefaultLocale, getNonDefaultLocales, getNoteUrl, getPostUrl, localizeUrl } from '@/lib/urls';
@@ -118,6 +118,25 @@ const ogCardsMemo = createProdMemo<Map<string, OgCard>>();
 /** Every generated card, keyed by image path. Empty when `generateOgImages` is off. */
 export function getOgCards(): Map<string, OgCard> {
   return ogCardsMemo.get(buildOgCards);
+}
+
+/** Output-export routes need at least one param, so with no cards the route renders this site card. */
+export const PLACEHOLDER_OG_IMAGE = '/og/_.png';
+
+export function placeholderOgCard(): Pick<OgCard, 'imagePath' | 'locale' | 'title' | 'authors'> {
+  const locale = getDefaultLocale();
+  return { imagePath: PLACEHOLDER_OG_IMAGE, locale, title: resolveLocaleValue(siteConfig.description, locale), authors: [] };
+}
+
+/**
+ * Every card the build renders: the generated ones, or the placeholder when
+ * there are none (as with `generateOgImages` off). The route's glyph check
+ * reads this, so it sees exactly what is drawn.
+ */
+export function getRenderedOgCards(
+  cards: Map<string, OgCard> = getOgCards(),
+): Array<Pick<OgCard, 'imagePath' | 'locale' | 'title' | 'kicker' | 'date' | 'authors'>> {
+  return cards.size > 0 ? [...cards.values()] : [placeholderOgCard()];
 }
 
 /** Where a page's share image comes from. */
