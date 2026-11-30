@@ -175,10 +175,10 @@ describe('the /og/ route', () => {
     const warn = spyOn(console, 'warn').mockImplementation(() => {});
     try {
       siteConfig.generateOgImages = false;
-      siteConfig.description = { en: 'Ѯ placeholder', zh: 'Ѯ 占位' };
+      siteConfig.description = { en: 'ש placeholder', zh: 'ש 占位' };
       generateStaticParams();
       expect(warn).toHaveBeenCalledTimes(1);
-      expect(String(warn.mock.calls[0][0])).toContain('Ѯ (U+046E) on /og/_.png');
+      expect(String(warn.mock.calls[0][0])).toContain('ש (U+05E9) on /og/_.png');
     } finally {
       siteConfig.description = description;
       warn.mockRestore();

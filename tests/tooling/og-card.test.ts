@@ -61,10 +61,13 @@ describe('missing glyphs', () => {
     expect(missingOgGlyphs(card)).toEqual([]);
   });
 
+  // Tests that expect a character to be missing use scripts the upstream Noto
+  // Serif SC lacks (Georgian, Armenian, Hebrew, Thai), so no rebuild of the
+  // fonts from a site's own content can make them pass by accident or fail.
+
   test('names what no bundled font draws, wherever the card draws it, once each', () => {
-    // Cyrillic is outside the Inter subset; 𠀀 (Extension B) is outside the hanzi block.
-    const card = { locale: 'en', title: 'Жук Ж 🙂', kicker: 'Series', authors: ['𠀀'] };
-    expect(missingOgGlyphs(card)).toEqual(['Ж', 'у', 'к', '🙂', '𠀀']);
+    const card = { locale: 'en', title: 'ქუდი ქ 🙂', kicker: 'Series', authors: ['א'] };
+    expect(missingOgGlyphs(card)).toEqual(['ქ', 'უ', 'დ', 'ი', '🙂', 'א']);
   });
 
   test('judges whole graphemes, as Satori does: a covered heart plus a variation selector is missing', () => {
@@ -89,8 +92,8 @@ describe('missing glyphs', () => {
     ['a keycap', { title: 'Keycap 3️⃣' }, true],
     ['a plain emoji', { title: 'Party 🎉' }, true],
     ['a flag', { title: 'Flag 🇯🇵' }, true],
-    ['Cyrillic', { title: 'Ёлка' }, true],
-    ['kana', { title: 'ひらがな' }, true],
+    ['Thai', { title: 'ภาษาไทย' }, true],
+    ['Armenian', { title: 'Հայերեն' }, true],
     ['a decomposed accent in an author', { authors: ['Jose\u0301'] }, false],
     ['a mark Inter lacks, on a letter in an author', { authors: ['q\u0303'] }, true],
     ['the same mark in a title, where Baskerville has both', { title: 'q\u0303' }, false],
@@ -123,14 +126,14 @@ describe('missing glyphs', () => {
       const cards = ['a', 'b', 'c', 'd'].map((slug) => ({
         imagePath: `/og/posts/${slug}.png`,
         locale: 'en',
-        title: `Щ ${slug}`,
+        title: `ჭ ${slug}`,
         authors: [],
       }));
       warnMissingOgGlyphs(cards);
       warnMissingOgGlyphs(cards);
       expect(warn).toHaveBeenCalledTimes(1);
       const message = String(warn.mock.calls[0][0]);
-      expect(message).toContain('Щ (U+0429) on /og/posts/a.png, /og/posts/b.png and 2 more');
+      expect(message).toContain('ჭ (U+10ED) on /og/posts/a.png, /og/posts/b.png and 2 more');
       expect(message).toContain('scripts/build-og-fonts.py');
     } finally {
       warn.mockRestore();
@@ -140,10 +143,10 @@ describe('missing glyphs', () => {
   test('warns about emoji apart, because offline they fail the build rather than draw a box', () => {
     const warn = spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      warnMissingOgGlyphs([{ imagePath: '/og/posts/love.png', locale: 'en', title: 'Ѣ and 💖\uFE0F', authors: [] }]);
+      warnMissingOgGlyphs([{ imagePath: '/og/posts/love.png', locale: 'en', title: 'Ձ and 💖\uFE0F', authors: [] }]);
       expect(warn).toHaveBeenCalledTimes(2);
       const [glyphs, emoji] = warn.mock.calls.map(([message]) => String(message));
-      expect(glyphs).toContain('Ѣ (U+0462) on /og/posts/love.png');
+      expect(glyphs).toContain('Ձ (U+0541) on /og/posts/love.png');
       expect(glyphs).toContain('draws a box');
       expect(emoji).toContain('💖️ (U+1F496 U+FE0F) on /og/posts/love.png');
       expect(emoji).toContain('the build fails');
