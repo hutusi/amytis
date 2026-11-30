@@ -126,6 +126,10 @@ def subset_cjk(src: Path) -> None:
 
 
 def main() -> None:
+    # The characters printed below may not fit the log's encoding (ASCII, or
+    # GBK and an emoji). Escape them rather than abort before the font is saved.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="backslashreplace")
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
