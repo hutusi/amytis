@@ -178,6 +178,19 @@ describe('missing glyphs', () => {
     }
   });
 
+  test('leaves a mark on a Noto Serif SC letter to the rebuild, which can add it there', () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      // U+0303 isn't in the upstream font either, so it stays missing after any rebuild.
+      warnMissingOgGlyphs([{ imagePath: '/og/posts/zh.png', locale: 'en', title: '中\u0303', authors: [] }]);
+      const message = String(warn.mock.calls[0][0]);
+      expect(message).toContain('中\u0303 (U+4E2D U+0303) on /og/posts/zh.png');
+      expect(message).not.toContain("can't change");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   test('stays quiet when every glyph is bundled', () => {
     const warn = spyOn(console, 'warn').mockImplementation(() => {});
     try {

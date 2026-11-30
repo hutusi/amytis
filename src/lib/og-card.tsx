@@ -143,8 +143,8 @@ function ogFamilyCoverage(): Map<string, Set<number>> {
 
 /**
  * Whether Satori draws a grapheme from the bundled fonts. If not, `from` names
- * the family that has its first code point but not the rest: a font rebuild
- * can't fix that, since only Noto Serif SC is rebuilt. It tries the face's
+ * the family that has its first code point but not the rest; a font rebuild
+ * can fix that only when it is Noto Serif SC. It tries the face's
  * stack, then every other loaded family in load order, and takes the first
  * that has the grapheme's first code point. That one family must then have
  * every code point in the grapheme. So e + U+0301 in a sans line fails:
@@ -174,16 +174,22 @@ export function isOgEmoji(grapheme: string): boolean {
   return EMOJI.test(grapheme);
 }
 
-// The only text Satori skips before looking for a font: a tab, and a newline
-// it counts as drawn. Any other space, U+1680 or a form feed included, needs a glyph.
-const SATORI_SKIPS = new Set(['\t', '\n']);
+/**
+ * The only text Satori skips before looking for a font: a tab, and a newline
+ * it counts as drawn. Any other space, U+1680 or a form feed included, needs a
+ * glyph. scripts/og-card-chars.ts skips the same.
+ */
+export const OG_SKIPPED_TEXT: ReadonlySet<string> = new Set(['\t', '\n']);
+
+/** The one family scripts/build-og-fonts.py rebuilds; Inter and Baskerville stay as shipped. */
+const REBUILT_FAMILY = 'Noto Serif SC';
 
 /** Each grapheme on a card that next/og can't draw, with `fitGrapheme`'s `from`. */
 function glyphGaps(card: CardText): Map<string, string | undefined> {
   const gaps = new Map<string, string | undefined>();
   for (const { text, face } of ogCardText(card)) {
     for (const { segment } of graphemes.segment(text)) {
-      if (SATORI_SKIPS.has(segment) || gaps.has(segment)) continue;
+      if (OG_SKIPPED_TEXT.has(segment) || gaps.has(segment)) continue;
       const fit = fitGrapheme(segment, face);
       if (!fit.drawn) gaps.set(segment, fit.from);
     }
@@ -211,7 +217,9 @@ function listGraphemes(where: Array<[string, Gap]>): string {
   const lines = where.slice(0, MAX_LISTED).map(([grapheme, { paths, from }]) => {
     const codes = [...grapheme].map((ch) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
     const more = paths.length > 2 ? ` and ${paths.length - 2} more` : '';
-    const split = from ? `; ${from} has ${[...grapheme][0]} but not the rest, which a font rebuild can't change` : '';
+    // A rebuild can add a missing mark to Noto Serif SC, never to Inter or Baskerville.
+    const stuck = from && from !== REBUILT_FAMILY;
+    const split = stuck ? `; ${from} has ${[...grapheme][0]} but not the rest, which a font rebuild can't change` : '';
     return `  ${grapheme} (${codes.join(' ')}) on ${paths.slice(0, 2).join(', ')}${more}${split}`;
   });
   if (where.length > MAX_LISTED) lines.push(`  and ${where.length - MAX_LISTED} more`);

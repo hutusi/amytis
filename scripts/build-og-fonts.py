@@ -28,6 +28,7 @@ import io
 import json
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 try:
@@ -113,7 +114,10 @@ def subset_cjk(src: Path) -> None:
     options.hinting = False  # rasterized at 52px and up; hints only add bytes
     subsetter = subset.Subsetter(options)
     punctuation = [cp for lo, hi in PUNCTUATION_RANGES for cp in range(lo, hi + 1)]
-    wanted = card_chars() - latin_coverage() - set(hanzi) - set(punctuation)
+    # Satori takes a mark from the font of the letter it sits on, so keep marks
+    # even where Baskerville has them: on a CJK letter they must come from here.
+    latin = {cp for cp in latin_coverage() if not unicodedata.category(chr(cp)).startswith("M")}
+    wanted = card_chars() - latin - set(hanzi) - set(punctuation)
     extra = sorted(cp for cp in wanted if cp in font.getBestCmap())
     absent = sorted(wanted - set(extra))
     subsetter.populate(unicodes=hanzi + punctuation + extra)
