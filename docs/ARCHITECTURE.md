@@ -261,6 +261,7 @@ With `generateOgImages: true`, every post, note and book chapter without a cover
   - **Emoji** (Satori's own emoji test, copied as `isOgEmoji`): fetched as images from `cdn.jsdelivr.net`, outside `next/og`'s error handling, so offline the render rejects and the export fails.
 
   Both warn instead of throwing, like an unknown Shiki language: online builds draw everything fine. Without the warnings, an offline build only logged a `fonts.googleapis.com` connect timeout or failed on a jsDelivr fetch. `tests/tooling/og-card.test.ts` renders sample cards with `fetch` recorded and holds the check to what `next/og` actually downloads. The integration test holds every real card to no missing glyphs.
+- `scripts/build-og-fonts.py` takes its extra characters from `bun scripts/og-card-chars.ts`, which prints `ogCardText()` over `getRenderedOgCards()`. So rerunning it bundles exactly what the warning reported, wherever Noto Serif SC has the glyph.
 - Cost: about 13ms per card once the renderer is warm (~200 cards here). In `bun dev`, a card renders on demand at its `/og/…png` URL.
 
 ## Heading IDs and the TOC

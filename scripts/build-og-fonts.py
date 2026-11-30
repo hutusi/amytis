@@ -10,18 +10,23 @@ site's woff2 fonts are re-saved as plain TrueType. Chinese titles need a CJK
 font: Noto Serif SC Bold (Serif/SubsetOTF/SC/NotoSerifSC-Bold.otf in the
 notofonts/noto-cjk repository) is cut down to the CJK Unified Ideographs block
 (U+4E00-U+9FFF, every hanzi in common use, rare ones such as 昇 included) plus
-CJK punctuation, plus any CJK character a title under content/ uses beyond
-that. next/og fetches any glyph its fonts lack from Google Fonts during the
-build, which stalls and prints boxes on offline and mainland-China builds; the
-build names such characters in an [og] warning. Re-run after adding titles
-with characters beyond the block (Extension A/B hanzi, kana); until then those
-glyphs still come from Google Fonts.
+CJK punctuation. On top of that it keeps any character the cards draw that
+Inter and Baskerville lack and Noto Serif SC has (Extension A/B hanzi, kana,
+Cyrillic). It reads those from `bun scripts/og-card-chars.ts`: titles, series
+and book names, authors and the site name. That is the same text the build's
+[og] warning checks.
+
+next/og fetches any glyph its fonts lack from Google Fonts during the build.
+Offline and on mainland-China builds that stalls and prints boxes, and the
+build names those characters in an [og] warning. Re-run this script when it
+does. Emoji are never bundled: next/og always downloads them as images.
 """
 
 from __future__ import annotations
 
 import io
-import re
+import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -34,7 +39,6 @@ except ImportError:
 
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTENT_DIR = ROOT / "content"
 SRC_DIR = ROOT / "src" / "fonts"
 OUT_DIR = SRC_DIR / "og"
 
@@ -61,20 +65,25 @@ def block_hanzi(cmap: dict[int, str]) -> list[int]:
     return [cp for cp in range(lo, hi + 1) if cp in cmap]
 
 
-# Frontmatter `title:` lines, including the entries of a book's chapter list,
-# and rST `:title:` fields.
-TITLE_LINE = re.compile(r"^\s*(?:-\s*)?:?title:\s*(.+)$", re.MULTILINE)
+def card_chars() -> set[int]:
+    """Every character the share cards draw, from scripts/og-card-chars.ts."""
+    try:
+        result = subprocess.run(
+            ["bun", "scripts/og-card-chars.ts"], cwd=ROOT, capture_output=True, text=True, check=True
+        )
+    except FileNotFoundError:
+        sys.exit("build-og-fonts.py runs `bun scripts/og-card-chars.ts`; install bun first")
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"bun scripts/og-card-chars.ts failed:\n{error.stderr}")
+    return {ord(ch) for ch in json.loads(result.stdout)}
 
 
-def content_title_chars() -> set[int]:
-    """CJK characters (U+2E80 and up) used in any title under content/."""
-    chars: set[int] = set()
-    for path in CONTENT_DIR.rglob("*"):
-        if path.suffix not in {".md", ".mdx", ".rst"}:
-            continue
-        for title in TITLE_LINE.findall(path.read_text(encoding="utf-8")):
-            chars.update(ord(ch) for ch in title if ord(ch) >= 0x2E80)
-    return chars
+def latin_coverage() -> set[int]:
+    """Code points the re-saved Inter and Baskerville draw; the cards need no CJK copy of these."""
+    covered: set[int] = set()
+    for name in WOFF2_TO_TTF:
+        covered.update(TTFont(OUT_DIR / f"{name}.ttf").getBestCmap())
+    return covered
 
 
 def convert_woff2(name: str) -> None:
@@ -99,9 +108,14 @@ def subset_cjk(src: Path) -> None:
     options.hinting = False  # rasterized at 52px and up; hints only add bytes
     subsetter = subset.Subsetter(options)
     punctuation = [cp for lo, hi in PUNCTUATION_RANGES for cp in range(lo, hi + 1)]
-    extra = content_title_chars() - set(hanzi) - set(punctuation)
-    subsetter.populate(unicodes=hanzi + punctuation + sorted(extra))
-    print(f"Block hanzi: {len(hanzi)}, extra title characters: {''.join(map(chr, sorted(extra)))}")
+    wanted = card_chars() - latin_coverage() - set(hanzi) - set(punctuation)
+    extra = sorted(cp for cp in wanted if cp in font.getBestCmap())
+    absent = sorted(wanted - set(extra))
+    subsetter.populate(unicodes=hanzi + punctuation + extra)
+    print(f"Block hanzi: {len(hanzi)}, extra card characters: {''.join(map(chr, extra))}")
+    if absent:
+        names = " ".join(f"{chr(cp)} (U+{cp:04X})" for cp in absent)
+        print(f"Not in Noto Serif SC, so next/og still downloads them: {names}")
     subsetter.subset(font)
     subset.save_font(font, str(OUT_DIR / "NotoSerifSC-Bold.otf"), options)
 
