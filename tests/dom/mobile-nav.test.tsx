@@ -99,4 +99,22 @@ describe('mobile navigation menu', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
     expect(panel.contains(document.activeElement)).toBe(true);
   });
+
+  test('an empty language switch leaves no box behind (single-language sites)', () => {
+    // No locale has twinned pages here, so LanguageSwitch renders nothing.
+    // happy-dom computes no Tailwind layout, so pin the classes that keep the
+    // empty slots out of layout: a block slot would be an empty flex item and
+    // double the gap between Search and the theme toggle; the mobile slot would
+    // leave a bordered strip at the bottom of the panel.
+    render(<Page pathname="/" />);
+    const navSlot = screen.getByTestId('nav-language-slot');
+    expect(navSlot.childElementCount).toBe(0);
+    expect(navSlot.className.split(/\s+/)).toContain('sm:contents');
+    expect(navSlot.className).not.toMatch(/\bsm:(block|flex|inline)/);
+
+    fireEvent.click(toggle());
+    const mobileSlot = screen.getByTestId('mobile-language-slot');
+    expect(mobileSlot.childNodes.length).toBe(0);
+    expect(mobileSlot.className.split(/\s+/)).toContain('empty:hidden');
+  });
 });

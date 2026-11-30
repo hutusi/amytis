@@ -324,7 +324,11 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
             </svg>
           </button>
           <Search />
-          <span className="hidden sm:block"><LanguageSwitch /></span>
+          {/* display:contents, not block: when LanguageSwitch renders nothing
+              (single-language site) the slot must not become an empty flex
+              item, or the cluster's gap doubles between Search and the theme
+              toggle. */}
+          <span className="hidden sm:contents" data-testid="nav-language-slot"><LanguageSwitch /></span>
           <ThemeToggle />
         </div>
       </div>
@@ -424,7 +428,8 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
                   </Component>
                 );
               })}
-              <div className="mt-2 pt-3 border-t border-line px-3">
+              {/* empty:hidden drops the bordered strip when LanguageSwitch renders nothing. */}
+              <div className="empty:hidden mt-2 pt-3 border-t border-line px-3" data-testid="mobile-language-slot">
                 <LanguageSwitch />
               </div>
             </div>
