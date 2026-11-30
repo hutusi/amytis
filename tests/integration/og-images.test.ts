@@ -72,7 +72,7 @@ describe('share cards from real content', () => {
   });
 
   test('the bundled fonts cover every title and kicker, so the build downloads no font', async () => {
-    // scripts/build-og-fonts.py adds title characters beyond GB2312 to the
+    // scripts/build-og-fonts.py adds title characters beyond U+4E00–U+9FFF to the
     // CJK subset; rerun it when this fails after adding content.
     const text = new Set<string>();
     for (const card of cards.values()) {

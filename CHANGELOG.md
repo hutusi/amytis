@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 2.2.0
+- **Share-card font grows to 6.9MB.** The upgrade replaces `src/fonts/og/NotoSerifSC-Bold.otf` with the wider one unless you rebuilt it yourself. A binary can't be merged, so a font you rebuilt stays and the new one lands beside it as `NotoSerifSC-Bold.otf.amytis-new`. Use that one, or rerun `scripts/build-og-fonts.py` to rebuild yours with the wider set.
+
 ### Added
 - **Missing Share-Card Glyphs Are Named**: when a generated share card uses a character the bundled fonts in `src/fonts/og/` can't draw, such as an emoji or a script they leave out, the build prints one `[og]` warning. It names each character, the cards that use it, and how to bundle it. `next/og` downloads those glyphs from Google Fonts during the build, so on an offline or firewalled machine they used to show up only as a `fonts.googleapis.com` connect timeout and a box on the card.
+
+### Fixed
+- **Rare Chinese Characters on Share Cards**: the Chinese font bundled for generated share cards covered only GB2312's 6,763 common hanzi. Any other character, such as 昇 in 昇腾, was fetched from Google Fonts during the build. On an offline or firewalled machine that cost a 10-second timeout and drew a box on the card. The font now carries the whole CJK Unified Ideographs block (20,992 hanzi, common and rare, simplified and traditional), so those cards build offline. It grows from 2.1MB to 6.9MB.
 
 ## [2.2.0] - 2026-11-22
 
