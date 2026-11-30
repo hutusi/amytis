@@ -72,16 +72,29 @@ describe('missing glyphs', () => {
     expect(missingOgGlyphs({ locale: 'en', title: 'I ❤ it, 1 ™', authors: [] })).toEqual([]);
   });
 
+  test('takes a grapheme from one family, as Satori does, not from the union of them', () => {
+    // Inter has no combining marks; Baskerville has U+0301. q́ has no precomposed form.
+    expect(missingOgGlyphs({ locale: 'en', title: 'Card', authors: ['q\u0301'] })).toEqual(['q\u0301']);
+    expect(missingOgGlyphs({ locale: 'en', title: 'q\u0301', authors: [] })).toEqual([]);
+  });
+
+  test('checks NFC text, which is what the card draws: a decomposed é is the precomposed glyph', () => {
+    expect(missingOgGlyphs({ locale: 'en', title: 'Card', authors: ['Jose\u0301'] })).toEqual([]);
+  });
+
   test.each([
-    ['plain text', 'Plain English · 2026', false],
-    ['common and rare hanzi', '中文标题 昇腾', false],
-    ['a heart with a variation selector', 'I ❤️ it', true],
-    ['a keycap', 'Keycap 3️⃣', true],
-    ['a plain emoji', 'Party 🎉', true],
-    ['a flag', 'Flag 🇯🇵', true],
-    ['Cyrillic', 'Ёлка', true],
-    ['kana', 'ひらがな', true],
-  ])('agrees with what next/og downloads: %s', async (_label, title, downloads) => {
+    ['plain text', { title: 'Plain English · 2026' }, false],
+    ['common and rare hanzi', { title: '中文标题 昇腾' }, false],
+    ['a heart with a variation selector', { title: 'I ❤️ it' }, true],
+    ['a keycap', { title: 'Keycap 3️⃣' }, true],
+    ['a plain emoji', { title: 'Party 🎉' }, true],
+    ['a flag', { title: 'Flag 🇯🇵' }, true],
+    ['Cyrillic', { title: 'Ёлка' }, true],
+    ['kana', { title: 'ひらがな' }, true],
+    ['a decomposed accent in an author', { authors: ['Jose\u0301'] }, false],
+    ['a mark Inter lacks, on a letter in an author', { authors: ['q\u0303'] }, true],
+    ['the same mark in a title, where Baskerville has both', { title: 'q\u0303' }, false],
+  ])('agrees with what next/og downloads: %s', async (_label, fields, downloads) => {
     // Each sample uses its own emoji: next/og caches an emoji it fetched.
     const fetched: string[] = [];
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -93,7 +106,7 @@ describe('missing glyphs', () => {
     }) as typeof fetch;
     const error = spyOn(console, 'error').mockImplementation(() => {});
     try {
-      const card = { locale: 'en', title, authors: [] };
+      const card = { locale: 'en', title: 'Card', authors: [] as string[], ...fields };
       await renderOgCard(card).arrayBuffer();
       expect(fetched.length > 0).toBe(downloads);
       // The check predicts both whether and where next/og goes.
