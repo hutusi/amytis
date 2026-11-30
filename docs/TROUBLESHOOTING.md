@@ -38,7 +38,7 @@ Generated share cards (`generateOgImages`) render with the fonts in `src/fonts/o
 
 The build names those characters before rendering: `[og] The share-card fonts in src/fonts/og/ can't draw these characters:`, then each one with its code point and the cards that use it. Offline, `next/og` then logs `Failed to load dynamic font for … ConnectTimeoutError (attempted address: fonts.googleapis.com:443 …)` for each one after a 10-second wait.
 
-Fix: rerun `scripts/build-og-fonts.py` (see "Maintenance Tools" in `docs/CONTRIBUTING.md`). It reads what the cards draw (titles, series and book names, authors, the site name) through `bun scripts/og-card-chars.ts`, and adds every character Noto Serif SC has to the Chinese subset. It prints any it couldn't add.
+Fix: rerun `scripts/build-og-fonts.py` (see "Maintenance Tools" in `docs/CONTRIBUTING.md`). It reads what the cards draw (titles, series and book names, authors, the site name, drafts and the placeholder card included) through `bun scripts/og-card-chars.ts`, and adds every character Noto Serif SC has to the Chinese subset. It prints any it couldn't add.
 
 ## Share cards fail on emoji in an offline build
 

@@ -13,8 +13,8 @@ notofonts/noto-cjk repository) is cut down to the CJK Unified Ideographs block
 CJK punctuation. On top of that it keeps any character the cards draw that
 Inter and Baskerville lack and Noto Serif SC has (Extension A/B hanzi, kana,
 Cyrillic). It reads those from `bun scripts/og-card-chars.ts`: titles, series
-and book names, authors and the site name. That is the same text the build's
-[og] warning checks.
+and book names, authors and the site name, drafts and the placeholder card
+included. That covers the text the build's [og] warning checks.
 
 next/og fetches any glyph its fonts lack from Google Fonts during the build.
 Offline and on mainland-China builds that stalls and prints boxes, and the
@@ -69,7 +69,12 @@ def card_chars() -> set[int]:
     """Every character the share cards draw, from scripts/og-card-chars.ts."""
     try:
         result = subprocess.run(
-            ["bun", "scripts/og-card-chars.ts"], cwd=ROOT, capture_output=True, text=True, check=True
+            ["bun", "scripts/og-card-chars.ts"],
+            cwd=ROOT,
+            capture_output=True,
+            check=True,
+            # Bun writes UTF-8; the locale's default (GBK, cp1252, ASCII) would garble it.
+            encoding="utf-8",
         )
     except FileNotFoundError:
         sys.exit("build-og-fonts.py runs `bun scripts/og-card-chars.ts`; install bun first")

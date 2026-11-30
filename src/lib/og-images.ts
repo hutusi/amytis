@@ -130,8 +130,8 @@ export function placeholderOgCard(): Pick<OgCard, 'imagePath' | 'locale' | 'titl
 
 /**
  * Every card the build renders: the generated ones, or the placeholder when
- * there are none (as with `generateOgImages` off). The glyph check and
- * scripts/build-og-fonts.py read this, so they see exactly what is drawn.
+ * there are none (as with `generateOgImages` off). The route's glyph check
+ * reads this, so it sees exactly what is drawn.
  */
 export function getRenderedOgCards(
   cards: Map<string, OgCard> = getOgCards(),
