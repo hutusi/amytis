@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { getAllPosts } from '@/lib/content/posts';
 import { getAllNotes } from '@/lib/content/notes';
 import { getAllBooks, getBookChapter } from '@/lib/content/books';
@@ -159,12 +159,29 @@ describe('the /og/ route', () => {
       expect(response.status).toBe(200);
       expect(response.headers.get('content-type')).toBe('image/png');
     }
-  });
+    // Outside production each call re-reads all content (~0.8s); three of them
+    // ran past bun's 5s default under the full suite's load.
+  }, 20_000);
 
   test('with no cards, the export placeholder renders and anything else 404s', async () => {
     siteConfig.generateOgImages = false;
     expect(generateStaticParams()).toEqual([{ path: ['_.png'] }]);
     expect((await request(['_.png'])).status).toBe(200);
     expect((await request(['posts', 'code-block-features-showcase.png'])).status).toBe(404);
+  });
+
+  test('checks the placeholder for missing glyphs too, since it is what renders', () => {
+    const description = siteConfig.description;
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      siteConfig.generateOgImages = false;
+      siteConfig.description = { en: 'Ѯ placeholder', zh: 'Ѯ 占位' };
+      generateStaticParams();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toContain('Ѯ (U+046E) on /og/_.png');
+    } finally {
+      siteConfig.description = description;
+      warn.mockRestore();
+    }
   });
 });

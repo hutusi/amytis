@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { missingOgGlyphs, OG_ACCENTS, renderOgCard, titleFontSize, warnMissingOgGlyphs } from '@/lib/og-card';
+import { isOgEmoji, missingOgGlyphs, OG_ACCENTS, renderOgCard, titleFontSize, warnMissingOgGlyphs } from '@/lib/og-card';
 
 /** PNG signature plus the IHDR width and height. */
 async function pngInfo(response: Response) {
@@ -62,9 +62,46 @@ describe('missing glyphs', () => {
   });
 
   test('names what no bundled font draws, wherever the card draws it, once each', () => {
-    // Cyrillic is outside the Inter subset; the emoji's variation selector draws nothing.
-    const card = { locale: 'en', title: 'Жук Ж 🙂\uFE0F', kicker: 'Series', authors: ['𠀀'] };
+    // Cyrillic is outside the Inter subset; 𠀀 (Extension B) is outside the hanzi block.
+    const card = { locale: 'en', title: 'Жук Ж 🙂', kicker: 'Series', authors: ['𠀀'] };
     expect(missingOgGlyphs(card)).toEqual(['Ж', 'у', 'к', '🙂', '𠀀']);
+  });
+
+  test('judges whole graphemes, as Satori does: a covered heart plus a variation selector is missing', () => {
+    expect(missingOgGlyphs({ locale: 'en', title: 'I ❤️ it, 1️⃣ 👍🏽', authors: [] })).toEqual(['❤️', '1️⃣', '👍🏽']);
+    expect(missingOgGlyphs({ locale: 'en', title: 'I ❤ it, 1 ™', authors: [] })).toEqual([]);
+  });
+
+  test.each([
+    ['plain text', 'Plain English · 2026', false],
+    ['common and rare hanzi', '中文标题 昇腾', false],
+    ['a heart with a variation selector', 'I ❤️ it', true],
+    ['a keycap', 'Keycap 3️⃣', true],
+    ['a plain emoji', 'Party 🎉', true],
+    ['a flag', 'Flag 🇯🇵', true],
+    ['Cyrillic', 'Ёлка', true],
+    ['kana', 'ひらがな', true],
+  ])('agrees with what next/og downloads: %s', async (_label, title, downloads) => {
+    // Each sample uses its own emoji: next/og caches an emoji it fetched.
+    const fetched: string[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.startsWith('data:')) return realFetch(input, init);
+      fetched.push(url);
+      // An emoji gets a blank image; a font gets no stylesheet, which next/og logs and skips.
+      return new Response(url.includes('jsdelivr') ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>' : '');
+    }) as typeof fetch;
+    const error = spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const card = { locale: 'en', title, authors: [] };
+      await renderOgCard(card).arrayBuffer();
+      expect(fetched.length > 0).toBe(downloads);
+      // The check predicts both whether and where next/og goes.
+      const predicted = missingOgGlyphs(card).map((g) => (isOgEmoji(g) ? 'cdn.jsdelivr.net' : 'fonts.googleapis.com'));
+      expect(new Set(fetched.map((url) => new URL(url).host))).toEqual(new Set(predicted));
+    } finally {
+      error.mockRestore();
+    }
   });
 
   test('warns once per character, naming the cards that need it', () => {
@@ -82,6 +119,22 @@ describe('missing glyphs', () => {
       const message = String(warn.mock.calls[0][0]);
       expect(message).toContain('Щ (U+0429) on /og/posts/a.png, /og/posts/b.png and 2 more');
       expect(message).toContain('scripts/build-og-fonts.py');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('warns about emoji apart, because offline they fail the build rather than draw a box', () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      warnMissingOgGlyphs([{ imagePath: '/og/posts/love.png', locale: 'en', title: 'Ѣ and 💖\uFE0F', authors: [] }]);
+      expect(warn).toHaveBeenCalledTimes(2);
+      const [glyphs, emoji] = warn.mock.calls.map(([message]) => String(message));
+      expect(glyphs).toContain('Ѣ (U+0462) on /og/posts/love.png');
+      expect(glyphs).toContain('draws a box');
+      expect(emoji).toContain('💖️ (U+1F496 U+FE0F) on /og/posts/love.png');
+      expect(emoji).toContain('the build fails');
+      expect(emoji).not.toContain('box');
     } finally {
       warn.mockRestore();
     }

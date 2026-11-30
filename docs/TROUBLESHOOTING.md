@@ -34,11 +34,17 @@ Fix: add the Unicode range to `UNICODE_RANGES` in `scripts/subset-inter.py` and 
 
 ## Share cards show boxes instead of some characters
 
-Generated share cards (`generateOgImages`) render with the fonts in `src/fonts/og/`, which cover Latin text and the 20,992 hanzi of the CJK Unified Ideographs block (U+4E00–U+9FFF: common and rarer simplified and traditional characters), plus every other CJK character in the titles that existed when they were built. For any other glyph — a hanzi from Extension A or B, kana, Cyrillic, emoji — `next/og` downloads a font from Google Fonts during the build. Online that just works; offline, behind a firewall that blocks Google, or in mainland China it can't, and the card prints a box for that character. The build itself does not fail.
+Generated share cards (`generateOgImages`) render with the fonts in `src/fonts/og/`, which cover Latin text and the 20,992 hanzi of the CJK Unified Ideographs block (U+4E00–U+9FFF: common and rarer simplified and traditional characters), plus every other CJK character in the titles that existed when they were built. For any other glyph, such as a hanzi from Extension A or B, kana or Cyrillic, `next/og` downloads a font from Google Fonts during the build. Emoji are different; see the next section. Online that just works; offline, behind a firewall that blocks Google, or in mainland China it can't, and the card prints a box for that character. The build itself does not fail.
 
 The build names those characters before rendering: `[og] The share-card fonts in src/fonts/og/ can't draw these characters:`, then each one with its code point and the cards that use it. Offline, `next/og` then logs `Failed to load dynamic font for … ConnectTimeoutError (attempted address: fonts.googleapis.com:443 …)` for each one after a 10-second wait.
 
 Fix: rerun `scripts/build-og-fonts.py` (see "Maintenance Tools" in `docs/CONTRIBUTING.md`); it adds every title character it finds under `content/` to the Chinese subset.
+
+## Share cards fail on emoji in an offline build
+
+`next/og` never draws emoji from a font. It downloads each one as an SVG from `cdn.jsdelivr.net` (Twemoji) during the build. That includes a symbol the fonts have when it carries the emoji variation selector, such as `❤️`. Unlike a missing font, a failed emoji download isn't caught: the card's render rejects, and the static export fails with it. Before rendering, the build lists them: `[og] Share cards draw these emoji:`, then each one with its code points and the cards that use it.
+
+Fix: build where `cdn.jsdelivr.net` is reachable, or take the emoji out of those titles, series names or authors. A bare symbol such as `❤` without the selector is drawn from the bundled fonts if they have it. Rerunning `scripts/build-og-fonts.py` doesn't help here.
 
 ## AVIF/WebP source images bypass the optimizer (served as-is)
 

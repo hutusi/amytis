@@ -111,58 +111,93 @@ function ogFontCoverage(): Set<number> {
   return coverage;
 }
 
-// Spaces, controls, joiners and variation selectors draw nothing of their own.
-const INVISIBLE = /[\s\p{Cc}\p{Cf}\uFE00-\uFE0F]/u;
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+// Satori's emoji test, copied from next/og's bundled satori. A grapheme the
+// fonts can't draw goes to the emoji CDN when this matches, else to Google Fonts.
+const EMOJI_UNIT = String.raw`\p{Emoji}(?:\p{EMod}|[\u{E0020}-\u{E007E}]+\u{E007F}|️?⃣?)`;
+const EMOJI = new RegExp(String.raw`\p{RI}{2}|(?![#*\d](?!️?⃣))${EMOJI_UNIT}(?:‍${EMOJI_UNIT})*`, 'u');
+
+/** Whether next/og fetches a missing grapheme as an emoji image rather than a font. */
+export function isOgEmoji(grapheme: string): boolean {
+  return EMOJI.test(grapheme);
+}
 
 /**
- * Characters on a card that no bundled font draws. next/og downloads a font
- * from Google Fonts (or an emoji image) for each while rendering, and draws a
- * box when it can't.
+ * Graphemes on a card that next/og can't draw from the bundled fonts, judged
+ * the way Satori does: a grapheme is missing when any code point in it has no
+ * glyph. So ❤️ counts, a heart the fonts have plus a variation selector they
+ * don't. next/og downloads each while rendering: emoji (`isOgEmoji`) as images
+ * from cdn.jsdelivr.net, anything else as a font from Google Fonts.
  */
 export function missingOgGlyphs(card: CardText): string[] {
   const covered = ogFontCoverage();
   const missing = new Set<string>();
   for (const text of ogCardText(card)) {
-    for (const ch of text) if (!INVISIBLE.test(ch) && !covered.has(ch.codePointAt(0)!)) missing.add(ch);
+    for (const { segment } of graphemes.segment(text)) {
+      if (/^\s+$/u.test(segment)) continue;
+      for (const ch of segment) {
+        if (covered.has(ch.codePointAt(0)!)) continue;
+        missing.add(segment);
+        break;
+      }
+    }
   }
   return [...missing];
 }
 
 const MAX_LISTED = 20;
-const warnedGlyphs = new Set<string>();
+const warnedGraphemes = new Set<string>();
+
+function listGraphemes(where: Array<[string, string[]]>): string {
+  const lines = where.slice(0, MAX_LISTED).map(([grapheme, paths]) => {
+    const codes = [...grapheme].map((ch) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
+    const more = paths.length > 2 ? ` and ${paths.length - 2} more` : '';
+    return `  ${grapheme} (${codes.join(' ')}) on ${paths.slice(0, 2).join(', ')}${more}`;
+  });
+  if (where.length > MAX_LISTED) lines.push(`  and ${where.length - MAX_LISTED} more`);
+  return lines.join('\n');
+}
 
 /**
- * Warn once per character about glyphs the cards need and the bundled fonts
- * lack, so an offline build says why it stalls on fonts.googleapis.com. A
- * warning, not a throw: like an unknown Shiki language, a box in one share
- * card shouldn't fail a deploy, and online builds draw it fine.
+ * Warn once per grapheme about what the cards draw and the bundled fonts
+ * lack, so an offline build says why it stalls on fonts.googleapis.com or
+ * fails on an emoji. A warning, not a throw: like an unknown Shiki language,
+ * it shouldn't fail a deploy that is online and draws everything fine.
  */
 export function warnMissingOgGlyphs(cards: Iterable<CardText & Pick<OgCard, 'imagePath'>>): void {
   const where = new Map<string, string[]>();
   for (const card of cards) {
-    for (const ch of missingOgGlyphs(card)) {
-      if (warnedGlyphs.has(ch)) continue;
-      const paths = where.get(ch);
+    for (const grapheme of missingOgGlyphs(card)) {
+      if (warnedGraphemes.has(grapheme)) continue;
+      const paths = where.get(grapheme);
       if (paths) paths.push(card.imagePath);
-      else where.set(ch, [card.imagePath]);
+      else where.set(grapheme, [card.imagePath]);
     }
   }
-  if (where.size === 0) return;
-  for (const ch of where.keys()) warnedGlyphs.add(ch);
+  for (const grapheme of where.keys()) warnedGraphemes.add(grapheme);
 
-  const lines = [...where].slice(0, MAX_LISTED).map(([ch, paths]) => {
-    const code = ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0');
-    const more = paths.length > 2 ? ` and ${paths.length - 2} more` : '';
-    return `  ${ch} (U+${code}) on ${paths.slice(0, 2).join(', ')}${more}`;
-  });
-  if (where.size > MAX_LISTED) lines.push(`  and ${where.size - MAX_LISTED} more characters`);
-  console.warn(
-    `[og] The share-card fonts in src/fonts/og/ can't draw ${where.size === 1 ? 'this character' : 'these characters'}:\n` +
-      `${lines.join('\n')}\n` +
-      'next/og downloads a font from Google Fonts (or an emoji image) for each during the build, and draws a box ' +
-      'when it can\'t, e.g. offline. Rerun scripts/build-og-fonts.py to bundle CJK characters that titles use; ' +
-      'see "Share cards show boxes" in docs/TROUBLESHOOTING.md.',
-  );
+  const emoji = [...where].filter(([grapheme]) => isOgEmoji(grapheme));
+  const glyphs = [...where].filter(([grapheme]) => !isOgEmoji(grapheme));
+  if (glyphs.length > 0) {
+    console.warn(
+      `[og] The share-card fonts in src/fonts/og/ can't draw ${glyphs.length === 1 ? 'this character' : 'these characters'}:\n` +
+        `${listGraphemes(glyphs)}\n` +
+        'next/og downloads a font for each from Google Fonts during the build, and draws a box where it can\'t ' +
+        '(offline, or where Google is blocked). Rerun scripts/build-og-fonts.py to bundle the ones Noto Serif SC ' +
+        'has; see "Share cards show boxes" in docs/TROUBLESHOOTING.md.',
+    );
+  }
+  if (emoji.length > 0) {
+    console.warn(
+      `[og] Share cards draw ${emoji.length === 1 ? 'this emoji' : 'these emoji'}:\n` +
+        `${listGraphemes(emoji)}\n` +
+        'next/og downloads each emoji as an image from cdn.jsdelivr.net during the build. Where it can\'t ' +
+        '(offline, or where the CDN is blocked), the card fails to render and the build fails with it. To build ' +
+        'offline, take the emoji out of those titles, series names or authors; see "Share cards fail on emoji" in ' +
+        'docs/TROUBLESHOOTING.md.',
+    );
+  }
 }
 
 export function OgCardImage({ card }: { card: CardText }) {
