@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { afterEach, describe, expect, test } from 'bun:test';
-import { OG_ACCENTS, renderOgCard, titleFontSize } from '@/lib/og-card';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { missingOgGlyphs, OG_ACCENTS, renderOgCard, titleFontSize, warnMissingOgGlyphs } from '@/lib/og-card';
 
 /** PNG signature plus the IHDR width and height. */
 async function pngInfo(response: Response) {
@@ -46,6 +46,55 @@ describe('share card rendering', () => {
       authors: ['胡同', 'Alice'],
     }).arrayBuffer();
     expect(fetched).toEqual([]);
+  });
+});
+
+describe('missing glyphs', () => {
+  test('none on a mixed Chinese and English card', () => {
+    const card = {
+      locale: 'zh',
+      title: 'Mixed 中英文标题：从 Pages Router 迁移到 App Router，“引号”与《书名》',
+      kicker: '笔记 · Notes',
+      date: '2026-10-21',
+      authors: ['胡同', 'Alice'],
+    };
+    expect(missingOgGlyphs(card)).toEqual([]);
+  });
+
+  test('names what no bundled font draws, wherever the card draws it, once each', () => {
+    // Cyrillic is outside the Inter subset; the emoji's variation selector draws nothing.
+    const card = { locale: 'en', title: 'Жук Ж 🙂\uFE0F', kicker: 'Series', authors: ['𠀀'] };
+    expect(missingOgGlyphs(card)).toEqual(['Ж', 'у', 'к', '🙂', '𠀀']);
+  });
+
+  test('warns once per character, naming the cards that need it', () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const cards = ['a', 'b', 'c', 'd'].map((slug) => ({
+        imagePath: `/og/posts/${slug}.png`,
+        locale: 'en',
+        title: `Щ ${slug}`,
+        authors: [],
+      }));
+      warnMissingOgGlyphs(cards);
+      warnMissingOgGlyphs(cards);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const message = String(warn.mock.calls[0][0]);
+      expect(message).toContain('Щ (U+0429) on /og/posts/a.png, /og/posts/b.png and 2 more');
+      expect(message).toContain('scripts/build-og-fonts.py');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('stays quiet when every glyph is bundled', () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      warnMissingOgGlyphs([{ imagePath: '/og/posts/x.png', locale: 'zh', title: '中文标题', authors: ['Alice'] }]);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 

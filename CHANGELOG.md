@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Missing Share-Card Glyphs Are Named**: when a generated share card uses a character the bundled fonts in `src/fonts/og/` can't draw, such as an emoji or a script they leave out, the build prints one `[og]` warning. It names each character, the cards that use it, and how to bundle it. `next/og` downloads those glyphs from Google Fonts during the build, so on an offline or firewalled machine they used to show up only as a `fonts.googleapis.com` connect timeout and a box on the card.
+
 ## [2.2.0] - 2026-11-22
 
 ### Upgrading from 2.1.0

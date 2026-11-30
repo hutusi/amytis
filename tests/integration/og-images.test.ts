@@ -3,7 +3,7 @@ import { getAllPosts } from '@/lib/content/posts';
 import { getAllNotes } from '@/lib/content/notes';
 import { getAllBooks, getBookChapter } from '@/lib/content/books';
 import { getOgCards, getShareImage, type OgCard } from '@/lib/og-images';
-import { renderOgCard } from '@/lib/og-card';
+import { missingOgGlyphs, renderOgCard } from '@/lib/og-card';
 import { getBookChapterUrl, getDefaultLocale, getNonDefaultLocales, getNoteUrl, getPostUrl, localizeUrl } from '@/lib/urls';
 import { GET, generateStaticParams } from '@/app/og/[...path]/route';
 import { siteConfig } from '../../site.config';
@@ -64,6 +64,11 @@ describe('share cards from real content', () => {
 
   test("chapters of a book with a cover share the book's cover, not a card", () => {
     expect([...cards.keys()].some((imagePath) => imagePath.startsWith('/og/books/sample-book/'))).toBe(false);
+  });
+
+  test('the bundled fonts draw every character on every card, authors and site title included', () => {
+    const missing = [...cards.values()].flatMap((card) => missingOgGlyphs(card).map((ch) => `${ch} on ${card.imagePath}`));
+    expect(missing).toEqual([]);
   });
 
   test('the bundled fonts cover every title and kicker, so the build downloads no font', async () => {

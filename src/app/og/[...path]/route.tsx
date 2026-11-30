@@ -1,5 +1,5 @@
 import { getOgCards } from '@/lib/og-images';
-import { renderOgCard } from '@/lib/og-card';
+import { renderOgCard, warnMissingOgGlyphs } from '@/lib/og-card';
 import { resolveFromParam } from '@/lib/route-params';
 import { resolveLocaleValue } from '@/lib/i18n';
 import { getDefaultLocale } from '@/lib/urls';
@@ -12,7 +12,9 @@ export const dynamicParams = false;
 const PLACEHOLDER = '_.png';
 
 export function generateStaticParams() {
-  const params = [...getOgCards().keys()].map((imagePath) => ({
+  const cards = getOgCards();
+  warnMissingOgGlyphs(cards.values());
+  const params = [...cards.keys()].map((imagePath) => ({
     path: imagePath.slice('/og/'.length).split('/'),
   }));
   if (params.length === 0) return [{ path: [PLACEHOLDER] }];
