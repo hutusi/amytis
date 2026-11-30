@@ -91,8 +91,11 @@ export default function Footer() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
              {siteConfig.i18n.enabled !== false && siteConfig.i18n.locales.length >= 2 && (
                <>
-                 <LanguageSwitch variant="text" />
-                 <span className="opacity-20">|</span>
+                 {/* LanguageSwitch also renders nothing when no page has a
+                     translation yet. The contents slot then leaves no flex
+                     item, and peer-empty hides the separator after it. */}
+                 <span className="peer contents" data-testid="footer-language-slot"><LanguageSwitch variant="text" /></span>
+                 <span className="opacity-20 peer-empty:hidden" data-testid="footer-language-separator">|</span>
                </>
              )}
              <LocaleLink href="/privacy" className="hover:text-foreground transition-colors no-underline"><T k="privacy" /></LocaleLink>
