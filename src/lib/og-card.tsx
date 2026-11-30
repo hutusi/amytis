@@ -142,21 +142,24 @@ function ogFamilyCoverage(): Map<string, Set<number>> {
 }
 
 /**
- * Whether Satori draws a grapheme from the bundled fonts. It tries the face's
+ * Whether Satori draws a grapheme from the bundled fonts. If not, `from` names
+ * the family that has its first code point but not the rest: a font rebuild
+ * can't fix that, since only Noto Serif SC is rebuilt. It tries the face's
  * stack, then every other loaded family in load order, and takes the first
  * that has the grapheme's first code point. That one family must then have
  * every code point in the grapheme. So e + U+0301 in a sans line fails:
  * Inter has the e but not the accent, even though Baskerville has it.
  */
-function drawsGrapheme(grapheme: string, face: Face): boolean {
+function fitGrapheme(grapheme: string, face: Face): { drawn: true } | { drawn: false; from?: string } {
   const families = ogFamilyCoverage();
   const stack: readonly string[] = FACES[face];
   const order = [...stack, ...[...families.keys()].filter((name) => !stack.includes(name))];
   const first = grapheme.codePointAt(0)!;
-  const family = order.map((name) => families.get(name)).find((covered) => covered?.has(first));
-  if (!family) return false;
-  for (const ch of grapheme) if (!family.has(ch.codePointAt(0)!)) return false;
-  return true;
+  const from = order.find((name) => families.get(name)?.has(first));
+  if (!from) return { drawn: false };
+  const covered = families.get(from)!;
+  for (const ch of grapheme) if (!covered.has(ch.codePointAt(0)!)) return { drawn: false, from };
+  return { drawn: true };
 }
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -171,31 +174,45 @@ export function isOgEmoji(grapheme: string): boolean {
   return EMOJI.test(grapheme);
 }
 
+// The only text Satori skips before looking for a font: a tab, and a newline
+// it counts as drawn. Any other space, U+1680 or a form feed included, needs a glyph.
+const SATORI_SKIPS = new Set(['\t', '\n']);
+
+/** Each grapheme on a card that next/og can't draw, with `fitGrapheme`'s `from`. */
+function glyphGaps(card: CardText): Map<string, string | undefined> {
+  const gaps = new Map<string, string | undefined>();
+  for (const { text, face } of ogCardText(card)) {
+    for (const { segment } of graphemes.segment(text)) {
+      if (SATORI_SKIPS.has(segment) || gaps.has(segment)) continue;
+      const fit = fitGrapheme(segment, face);
+      if (!fit.drawn) gaps.set(segment, fit.from);
+    }
+  }
+  return gaps;
+}
+
 /**
  * Graphemes on a card that next/og can't draw from the bundled fonts, judged
- * the way Satori does (`drawsGrapheme`). So ❤️ counts: the fonts have the
+ * the way Satori does (`fitGrapheme`). So ❤️ counts: the fonts have the
  * heart but not the variation selector after it. next/og downloads each one
  * while rendering: emoji (`isOgEmoji`) as images from cdn.jsdelivr.net,
  * anything else as a font from Google Fonts.
  */
 export function missingOgGlyphs(card: CardText): string[] {
-  const missing = new Set<string>();
-  for (const { text, face } of ogCardText(card)) {
-    for (const { segment } of graphemes.segment(text)) {
-      if (!/^\s+$/u.test(segment) && !drawsGrapheme(segment, face)) missing.add(segment);
-    }
-  }
-  return [...missing];
+  return [...glyphGaps(card).keys()];
 }
 
 const MAX_LISTED = 20;
 const warnedGraphemes = new Set<string>();
 
-function listGraphemes(where: Array<[string, string[]]>): string {
-  const lines = where.slice(0, MAX_LISTED).map(([grapheme, paths]) => {
+type Gap = { paths: string[]; from?: string };
+
+function listGraphemes(where: Array<[string, Gap]>): string {
+  const lines = where.slice(0, MAX_LISTED).map(([grapheme, { paths, from }]) => {
     const codes = [...grapheme].map((ch) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
     const more = paths.length > 2 ? ` and ${paths.length - 2} more` : '';
-    return `  ${grapheme} (${codes.join(' ')}) on ${paths.slice(0, 2).join(', ')}${more}`;
+    const split = from ? `; ${from} has ${[...grapheme][0]} but not the rest, which a font rebuild can't change` : '';
+    return `  ${grapheme} (${codes.join(' ')}) on ${paths.slice(0, 2).join(', ')}${more}${split}`;
   });
   if (where.length > MAX_LISTED) lines.push(`  and ${where.length - MAX_LISTED} more`);
   return lines.join('\n');
@@ -208,13 +225,13 @@ function listGraphemes(where: Array<[string, string[]]>): string {
  * it shouldn't fail a deploy that is online and draws everything fine.
  */
 export function warnMissingOgGlyphs(cards: Iterable<CardText & Pick<OgCard, 'imagePath'>>): void {
-  const where = new Map<string, string[]>();
+  const where = new Map<string, Gap>();
   for (const card of cards) {
-    for (const grapheme of missingOgGlyphs(card)) {
+    for (const [grapheme, from] of glyphGaps(card)) {
       if (warnedGraphemes.has(grapheme)) continue;
-      const paths = where.get(grapheme);
-      if (paths) paths.push(card.imagePath);
-      else where.set(grapheme, [card.imagePath]);
+      const gap = where.get(grapheme);
+      if (gap) gap.paths.push(card.imagePath);
+      else where.set(grapheme, { paths: [card.imagePath], from });
     }
   }
   for (const grapheme of where.keys()) warnedGraphemes.add(grapheme);
@@ -227,7 +244,8 @@ export function warnMissingOgGlyphs(cards: Iterable<CardText & Pick<OgCard, 'ima
         `${listGraphemes(glyphs)}\n` +
         'next/og downloads a font for each from Google Fonts during the build, and draws a box where it can\'t ' +
         '(offline, or where Google is blocked). Rerun scripts/build-og-fonts.py to bundle the ones Noto Serif SC ' +
-        'has; see "Share cards show boxes" in docs/TROUBLESHOOTING.md.',
+        'has. A mark on a letter must come from the letter\'s font: where a line says a rebuild can\'t help, ' +
+        'drop the mark. See "Share cards show boxes" in docs/TROUBLESHOOTING.md.',
     );
   }
   if (emoji.length > 0) {

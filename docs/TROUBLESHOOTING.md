@@ -40,6 +40,8 @@ The build names those characters before rendering: `[og] The share-card fonts in
 
 Fix: rerun `scripts/build-og-fonts.py` (see "Maintenance Tools" in `docs/CONTRIBUTING.md`). It reads what the cards draw (titles, series and book names, authors, the site name, drafts and the placeholder card included) through `bun scripts/og-card-chars.ts`, and adds every character Noto Serif SC has to the Chinese subset. It prints any it couldn't add.
 
+A line ending "a font rebuild can't change" is a letter with a mark on it that has no precomposed form, such as `q́`, in the series label, date or authors. Satori takes a mark from the same font as its letter, and Inter, which sets those lines, has no combining marks. Drop the mark there, or let that card download its font.
+
 ## Share cards fail on emoji in an offline build
 
 `next/og` never draws emoji from a font. It downloads each one as an SVG from `cdn.jsdelivr.net` (Twemoji) during the build. That includes a symbol the fonts have when it carries the emoji variation selector, such as `❤️`. Unlike a missing font, a failed emoji download isn't caught: the card's render rejects, and the static export fails with it. Before rendering, the build lists them: `[og] Share cards draw these emoji:`, then each one with its code points and the cards that use it.

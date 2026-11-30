@@ -70,6 +70,13 @@ describe('missing glyphs', () => {
     expect(missingOgGlyphs(card)).toEqual(['ქ', 'უ', 'დ', 'ი', '🙂', 'א']);
   });
 
+  test('skips only the whitespace Satori skips: a tab and a newline', () => {
+    expect(missingOgGlyphs({ locale: 'en', title: 'Card', authors: ['A\tB\nC', 'D\u1680E\fF'] })).toEqual([
+      '\u1680',
+      '\f',
+    ]);
+  });
+
   test('judges whole graphemes, as Satori does: a covered heart plus a variation selector is missing', () => {
     expect(missingOgGlyphs({ locale: 'en', title: 'I ❤️ it, 1️⃣ 👍🏽', authors: [] })).toEqual(['❤️', '1️⃣', '👍🏽']);
     expect(missingOgGlyphs({ locale: 'en', title: 'I ❤ it, 1 ™', authors: [] })).toEqual([]);
@@ -94,6 +101,9 @@ describe('missing glyphs', () => {
     ['a flag', { title: 'Flag 🇯🇵' }, true],
     ['Thai', { title: 'ภาษาไทย' }, true],
     ['Armenian', { title: 'Հայերեն' }, true],
+    ['an Ogham space mark in an author', { authors: ['A\u1680B'] }, true],
+    ['a form feed in an author', { authors: ['A\fB'] }, true],
+    ['a tab in an author', { authors: ['A\tB'] }, false],
     ['a decomposed accent in an author', { authors: ['Jose\u0301'] }, false],
     ['a mark Inter lacks, on a letter in an author', { authors: ['q\u0303'] }, true],
     ['the same mark in a title, where Baskerville has both', { title: 'q\u0303' }, false],
@@ -151,6 +161,18 @@ describe('missing glyphs', () => {
       expect(emoji).toContain('💖️ (U+1F496 U+FE0F) on /og/posts/love.png');
       expect(emoji).toContain('the build fails');
       expect(emoji).not.toContain('box');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test("says when a rebuild can't help: a mark on a letter from a font without marks", () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      warnMissingOgGlyphs([{ imagePath: '/og/posts/q.png', locale: 'en', title: 'Card', authors: ['q\u0306'] }]);
+      expect(String(warn.mock.calls[0][0])).toContain(
+        "q\u0306 (U+0071 U+0306) on /og/posts/q.png; Inter has q but not the rest, which a font rebuild can't change",
+      );
     } finally {
       warn.mockRestore();
     }
