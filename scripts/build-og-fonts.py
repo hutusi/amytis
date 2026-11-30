@@ -124,7 +124,9 @@ def subset_cjk(src: Path) -> None:
     print(f"Block hanzi: {len(hanzi)}, extra card characters: {''.join(map(chr, extra))}")
     if absent:
         names = " ".join(f"{chr(cp)} (U+{cp:04X})" for cp in absent)
-        print(f"Not in Noto Serif SC, so next/og still downloads them: {names}")
+        # Whether a card still downloads one depends on the font that draws its
+        # letter; the build's [og] warning knows that, this script doesn't.
+        print(f"Not in Noto Serif SC, so not bundled (the build's [og] warning names any a card still needs): {names}")
     subsetter.subset(font)
     subset.save_font(font, str(OUT_DIR / "NotoSerifSC-Bold.otf"), options)
 
