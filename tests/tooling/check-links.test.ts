@@ -211,6 +211,21 @@ describe('checkSite', () => {
   });
 });
 
+describe('checkSite: .htm and upper-case .HTML pages', () => {
+  test('are scanned like .html pages, and serve as link and anchor targets', () => {
+    const dir = makeSite({
+      'index.html': page('<a href="/notes.htm#intro">ok</a><a href="/notes.htm#nope">anchor missing</a>'),
+      'notes.htm': page('<h2 id="intro">Intro</h2><a href="/gone/">broken</a>'),
+      'OLD.HTML': page('<img src="/missing.png" alt="">'),
+    });
+    const report = checkSite(dir, { siteHost: SITE_HOST });
+    expect(report.pages).toBe(3);
+    expect(report.brokenLinks).toEqual([{ page: '/notes.htm', target: '/gone/' }]);
+    expect(report.missingImages).toEqual([{ page: '/OLD.HTML', target: '/missing.png' }]);
+    expect(report.missingAnchors).toEqual([{ page: '/', target: '/notes.htm#nope' }]);
+  });
+});
+
 describe('checkSite: redirect loops', () => {
   test('a link to a stub that redirects to itself is broken, not an alias hop', () => {
     // What a case-insensitive filesystem leaves when /authors/Amytis/ (a

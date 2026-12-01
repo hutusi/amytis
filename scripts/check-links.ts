@@ -222,7 +222,8 @@ export function checkSite(outDir: string, options: { siteHost: string | null }):
   };
   const scans = new Map<string, PageScan>();
   for (const file of files) {
-    if (file.endsWith('.html')) scans.set(file, scanPage(fs.readFileSync(path.join(outDir, file), 'utf8')));
+    // Every page: a hand-made one in public/ may end in .htm or .HTML.
+    if (HTML_FILE.test(file)) scans.set(file, scanPage(fs.readFileSync(path.join(outDir, file), 'utf8')));
   }
 
   const report: LinkReport = {
