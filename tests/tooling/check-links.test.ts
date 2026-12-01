@@ -101,6 +101,63 @@ describe('scanPage', () => {
     expect(scan.brokenWikilinks).toEqual(['future-note']);
     expect(scan.redirectTo).toBe('/new/');
   });
+
+  test('collects og:image and twitter:image, but not their width or alt', () => {
+    const scan = scanPage(
+      page(
+        '',
+        `<meta property="og:image" content="https://site.test/og.png"/>
+         <meta property="og:image:width" content="1200"/><meta property="og:image:alt" content="x"/>
+         <meta name="twitter:image" content="https://cdn.example.com/c.jpg"/><meta name="description" content="d"/>`,
+      ),
+    );
+    expect(scan.images).toEqual(['https://site.test/og.png', 'https://cdn.example.com/c.jpg']);
+  });
+});
+
+describe('checkSite: share images', () => {
+  test('an own-host og:image with no exported file is a missing image; other hosts are skipped', () => {
+    const dir = makeSite({
+      'index.html': page(
+        '',
+        `<meta property="og:image" content="https://site.test/arts/cover.jpg"/>
+         <meta name="twitter:image" content="https://site.test/arts/cover.jpg"/>`,
+      ),
+      'ok/index.html': page(
+        '',
+        `<meta property="og:image" content="https://site.test/og/ok.png"/>
+         <meta name="twitter:image" content="https://cdn.example.com/arts/cover.jpg"/>`,
+      ),
+      'og/ok.png': 'png',
+    });
+    expect(checkSite(dir, { siteHost: SITE_HOST }).missingImages).toEqual([
+      { page: '/', target: 'https://site.test/arts/cover.jpg' },
+    ]);
+  });
+
+  test('a page is not an image, though the page exists', () => {
+    const dir = makeSite({
+      'index.html': page(
+        '<img src="/posts/hello/" alt=""><a href="/posts/hello/">the page itself is a fine link</a>',
+        `<meta property="og:image" content="https://site.test/posts/hello/"/><meta name="twitter:image" content="https://site.test/about.html"/>
+         <meta property="og:image" content="/cover.htm"/><meta property="og:image" content="/cover.HTML"/>`,
+      ),
+      'posts/hello/index.html': page('hello'),
+      'about.html': page('about'),
+      'cover.htm': page('a page with an .htm extension'),
+      'cover.HTML': page('a page with an upper-case extension'),
+    });
+    const report = checkSite(dir, { siteHost: SITE_HOST });
+    // Document order: the head's share images, then the body's <img>.
+    expect(report.missingImages).toEqual([
+      { page: '/', target: 'https://site.test/posts/hello/' },
+      { page: '/', target: 'https://site.test/about.html' },
+      { page: '/', target: '/cover.htm' },
+      { page: '/', target: '/cover.HTML' },
+      { page: '/', target: '/posts/hello/' },
+    ]);
+    expect(report.brokenLinks).toEqual([]);
+  });
 });
 
 describe('checkSite', () => {

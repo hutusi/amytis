@@ -73,12 +73,18 @@ function hasClass(node: Element, name: string): boolean {
   return Array.isArray(value) && value.includes(name);
 }
 
+// Share images social sites fetch: a broken one leaves the link preview
+// without a picture, and nothing on the page itself shows it.
+const SHARE_IMAGE_META = new Set(['og:image', 'twitter:image']);
+
+const HTML_FILE = /\.html?$/i;
+
 // Inline scripts (mostly the RSC payload) are over half the export's bytes
 // and hold no links to check; dropping them before parsing saves ~40%.
 // A <script> shown in a code sample is escaped, so it can't match.
 const INLINE_SCRIPT = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
 
-/** The links, images, ids and wikilink failures of one exported page. */
+/** The links, images (share images included), ids and wikilink failures of one exported page. */
 export function scanPage(html: string): PageScan {
   const tree = unified().use(rehypeParse).parse(html.replace(INLINE_SCRIPT, '')) as Root;
   const scan: PageScan = { links: [], images: [], brokenWikilinks: [], ids: new Set() };
@@ -102,6 +108,10 @@ export function scanPage(html: string): PageScan {
       const content = stringProp(node, 'content') ?? '';
       const target = content.match(/url=(.+)$/i)?.[1]?.trim();
       if (target) scan.redirectTo = target;
+    } else if (node.tagName === 'meta' && SHARE_IMAGE_META.has(stringProp(node, 'property') ?? stringProp(node, 'name') ?? '')) {
+      // Absolute URLs; resolveInternal skips them unless they're on this host.
+      const content = stringProp(node, 'content');
+      if (content) scan.images.push(content);
     }
   });
   return scan;
@@ -172,7 +182,10 @@ export function pageUrlFor(file: string): string {
 
 /**
  * Whether an image path was exported. A `nextImageExportOptimizer` variant
- * counts when its original exists: build:dev doesn't generate variants.
+ * counts when its original exists: build:dev doesn't generate variants. A
+ * page is not an image: targetFile serves /posts/ from posts/index.html, so an
+ * HTML target doesn't count (an og:image or cover set to a page URL), whatever
+ * the case of its .html or .htm extension.
  */
 export function imageExists(
   sitePath: string,
@@ -180,7 +193,8 @@ export function imageExists(
   stems: Set<string>,
   onDisk: (file: string) => boolean = () => false,
 ): boolean {
-  if (targetFile(sitePath, files, onDisk)) return true;
+  const file = targetFile(sitePath, files, onDisk);
+  if (file) return !HTML_FILE.test(file);
   const optimized = sitePath.match(OPTIMIZED_IMAGE);
   return !!optimized && stems.has(`${optimized[1]}${optimized[2]}`.replace(/^\/+/, ''));
 }
