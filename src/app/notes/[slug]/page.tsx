@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     publishedTime: note.date,
     canonicalUrl: seo.canonicalUrl,
     languageAlternates: seo.languageAlternates,
-    ogImage: card.source === 'card' ? card.url : undefined,
+    ogImage: card.source === 'card' ? card : undefined,
     twitterCard: card.source === 'card' ? 'summary_large_image' : 'none',
   });
 }

@@ -17,7 +17,7 @@ import { getTwinnedPathManifest } from "@/lib/locale-routes";
 import { getAllSeries, getSeriesData } from '@/lib/content/series';
 import { getAllBooks } from '@/lib/content/books';
 import { resolveLocaleValue } from "@/lib/i18n";
-import { siteTwitterHandles, withSiteAlternates } from "@/lib/metadata";
+import { ogImageEntry, siteShareImage, siteTwitterHandles, withSiteAlternates } from "@/lib/metadata";
 import "./globals.css";
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
@@ -90,7 +90,7 @@ export const metadata: Metadata = {
     siteName: resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE),
     locale: siteConfig.i18n.defaultLocale,
     type: 'website',
-    images: [{ url: siteConfig.ogImage, width: 1200, height: 630 }],
+    images: [ogImageEntry(siteShareImage())],
   },
   twitter: {
     card: 'summary',

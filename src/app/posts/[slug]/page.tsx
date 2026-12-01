@@ -90,7 +90,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     authors: post.authors,
     canonicalUrl: seo.canonicalUrl,
     languageAlternates: seo.languageAlternates,
-    ogImage: getShareImage({ kind: 'post', pagePath: canonicalUrl, coverImage: post.coverImage }).url,
+    ogImage: getShareImage({ kind: 'post', pagePath: canonicalUrl, coverImage: post.coverImage }),
     twitterCard: 'summary_large_image',
   });
 }

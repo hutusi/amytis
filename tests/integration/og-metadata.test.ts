@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { imageSize } from 'image-size';
 import type { Metadata } from 'next';
 import type { ReactElement, ReactNode } from 'react';
 import { generateMetadata as postsSlugMetadata } from '../../src/app/posts/[slug]/page';
@@ -12,14 +15,18 @@ import BookLandingBody from '../../src/components/page-bodies/BookLandingBody';
 import RenderPostPage from '../../src/components/RenderPostPage';
 import BookChapterBody from '../../src/components/page-bodies/BookChapterBody';
 import { getPostBySlug } from '../../src/lib/content/posts';
+import { buildArticleMetadata, siteOpenGraph } from '../../src/lib/metadata';
+import { getCoverShareImage } from '../../src/lib/og-images';
 import { siteConfig } from '../../site.config';
 
 const SITE = siteConfig.baseUrl.replace(/\/+$/, '');
 const CDN = 'https://cdn.example.org/images';
+const SITE_OG_IMAGE = siteConfig.ogImage;
 
 afterEach(() => {
   siteConfig.generateOgImages = true;
   siteConfig.images.cdnBaseUrl = '';
+  siteConfig.ogImage = SITE_OG_IMAGE;
 });
 
 function shareImages(md: Metadata) {
@@ -27,6 +34,19 @@ function shareImages(md: Metadata) {
   const ogUrl = Array.isArray(og) ? (og[0] as { url: string } | undefined)?.url : undefined;
   const twitter = md.twitter as { card?: string; images?: string[] } | undefined;
   return { og: ogUrl, card: twitter?.card, twitter: twitter?.images?.[0] };
+}
+
+/** og:image:width and og:image:height as the page declares them. */
+function ogSize(md: Metadata) {
+  const og = md.openGraph?.images;
+  const first = Array.isArray(og) ? (og[0] as { width?: number; height?: number } | undefined) : undefined;
+  return { width: first?.width, height: first?.height };
+}
+
+/** A public/ image's real size, read here rather than through the code under test. */
+function sizeOfPublic(sitePath: string) {
+  const { width, height } = imageSize(fs.readFileSync(path.join('public', sitePath)));
+  return { width, height };
 }
 
 /** The JSON-LD graph a page body emits, found in its element tree without rendering it. */
@@ -159,5 +179,61 @@ describe('og:image with images.cdnBaseUrl', () => {
     siteConfig.images.cdnBaseUrl = CDN;
     const md = await seriesMetadata({ params: Promise.resolve({ slug: 'nextjs-deep-dive' }) });
     expect(shareImages(md)).toMatchObject({ og: `${CDN}/images/cappadocia.jpg`, card: 'summary_large_image' });
+  });
+});
+
+// Facebook and LinkedIn lay out the preview from og:image:width/height, so a
+// share image declares its real size, or none when the build can't read it.
+describe('og:image size', () => {
+  test('a cover declares its real size, not 1200×630', async () => {
+    expect(ogSize(await post('understanding-react-hooks'))).toEqual(sizeOfPublic('/images/antelope-canyon.jpg'));
+  });
+
+  test('a generated card declares 1200×630', async () => {
+    expect(ogSize(await post('code-block-features-showcase'))).toEqual({ width: 1200, height: 630 });
+  });
+
+  test("a chapter declares its book cover's real size", async () => {
+    const md = await chapterMetadata({ params: Promise.resolve({ slug: 'sample-book', chapter: ['setup'] }) });
+    expect(ogSize(md)).toEqual(sizeOfPublic('/images/flowers.jpg'));
+  });
+
+  test('a series landing page declares its cover size', async () => {
+    const md = await seriesMetadata({ params: Promise.resolve({ slug: 'nextjs-deep-dive' }) });
+    expect(ogSize(md)).toEqual(sizeOfPublic('/images/cappadocia.jpg'));
+  });
+
+  test('a cover served from the CDN is measured from its local copy', async () => {
+    siteConfig.images.cdnBaseUrl = CDN;
+    const md = await post('understanding-react-hooks');
+    expect(shareImages(md).og).toBe(`${CDN}/images/antelope-canyon.jpg`);
+    expect(ogSize(md)).toEqual(sizeOfPublic('/images/antelope-canyon.jpg'));
+  });
+
+  test('a cover that lives only on the CDN declares no size', () => {
+    siteConfig.images.cdnBaseUrl = CDN;
+    const share = getCoverShareImage('/images/only-on-the-cdn.jpg');
+    expect(share).toEqual({ url: `${CDN}/images/only-on-the-cdn.jpg`, source: 'cover' });
+    const md = buildArticleMetadata({ locale: 'en', title: 'T', ogImage: share });
+    expect(md.openGraph?.images).toEqual([{ url: `${CDN}/images/only-on-the-cdn.jpg`, alt: 'T' }]);
+    expect((md.twitter as { card?: string }).card).toBe('summary_large_image');
+  });
+
+  test('the site default declares the real size of ogImage', () => {
+    expect(siteOpenGraph('en').images).toEqual([{ url: siteConfig.ogImage, ...sizeOfPublic(siteConfig.ogImage) }]);
+  });
+
+  test('a cache-busted ogImage keeps its query in the URL and still declares its size', () => {
+    siteConfig.ogImage = `${SITE_OG_IMAGE}?v=2`;
+    expect(siteOpenGraph('en').images).toEqual([{ url: `${SITE_OG_IMAGE}?v=2`, ...sizeOfPublic(SITE_OG_IMAGE) }]);
+    expect(getCoverShareImage(undefined)).toEqual({ url: `${SITE}${SITE_OG_IMAGE}?v=2`, source: 'site', ...sizeOfPublic(SITE_OG_IMAGE) });
+  });
+
+  test('a cache-busted cover is measured when served from the site, not from a CDN', () => {
+    const cover = '/images/antelope-canyon.jpg';
+    expect(getCoverShareImage(`${cover}?v=2`)).toEqual({ url: `${SITE}${cover}?v=2`, source: 'cover', ...sizeOfPublic(cover) });
+    // On a CDN a query can be a resize transform, so the file's size may not be what is served.
+    siteConfig.images.cdnBaseUrl = CDN;
+    expect(getCoverShareImage(`${cover}?w=600`)).toEqual({ url: `${CDN}${cover}?w=600`, source: 'cover' });
   });
 });

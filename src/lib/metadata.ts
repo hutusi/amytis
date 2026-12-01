@@ -3,6 +3,7 @@ import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import type { TranslationKey } from '@/i18n/translations';
 import { siteConfig } from '../../site.config';
 import { withTrailingSlash } from '@/lib/urls';
+import { measurePublicImage } from '@/lib/public-image-size';
 
 interface ListingMetadataOptions {
   /** Locale the title/description strings resolve in. */
@@ -128,9 +129,34 @@ export function buildRedirectMetadata({ title, to }: { title: string; to: string
   };
 }
 
-/** Standard OpenGraph image dimensions, shared by every article route. */
+/** The size of a generated share card, and the recommended size for `ogImage`. */
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
+
+/** A share image and, when the build can tell, its pixel size. */
+export interface ShareImage {
+  url: string;
+  width?: number;
+  height?: number;
+}
+
+/**
+ * The openGraph `images` entry for a share image, with og:image:width and
+ * og:image:height only when the size is known. Facebook and LinkedIn lay out
+ * the preview from the declared size, so a wrong one (every cover used to
+ * claim 1200×630) crops or stretches it. No size is safe; the real one is best.
+ */
+export function ogImageEntry({ url, width, height }: ShareImage, alt?: string) {
+  return { url, ...(width && height ? { width, height } : {}), ...(alt ? { alt } : {}) };
+}
+
+/**
+ * `siteConfig.ogImage`, with its size read from its file in public/. It is
+ * served from this site, so a `?v=2` cache-buster names the same file.
+ */
+export function siteShareImage(): ShareImage {
+  return { url: siteConfig.ogImage, ...measurePublicImage(siteConfig.ogImage, { ignoreQuery: true }) };
+}
 
 /**
  * The site-level OpenGraph object with a per-locale siteName and locale —
@@ -143,7 +169,7 @@ export function siteOpenGraph(locale: string): NonNullable<Metadata['openGraph']
     siteName: resolveLocaleValue(siteConfig.title, locale),
     locale,
     type: 'website',
-    images: [{ url: siteConfig.ogImage, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT }],
+    images: [ogImageEntry(siteShareImage())],
   };
 }
 
@@ -168,8 +194,8 @@ interface ArticleMetadataOptions {
   canonicalUrl?: string;
   /** Per-locale alternate URLs, emitted as `alternates.languages` (hreflang). */
   languageAlternates?: Record<string, string>;
-  /** Absolute OG image (resolve via resolveImageUrl). Omit to emit no images. */
-  ogImage?: string;
+  /** Absolute OG image and its size (from getShareImage / getCoverShareImage). Omit to emit no images. */
+  ogImage?: ShareImage;
   /** 'none' omits the twitter block entirely (notes). */
   twitterCard?: 'summary' | 'summary_large_image' | 'none';
 }
@@ -209,7 +235,7 @@ export function buildArticleMetadata({
       ...(authors ? { authors } : {}),
       ...(url ? { url } : {}),
       ...(ogImage
-        ? { images: [{ url: ogImage, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt: title }] }
+        ? { images: [ogImageEntry(ogImage, title)] }
         : {}),
       siteName: siteTitle,
     },
@@ -220,7 +246,7 @@ export function buildArticleMetadata({
       card: twitterCard,
       title,
       description,
-      ...(ogImage ? { images: [ogImage] } : {}),
+      ...(ogImage ? { images: [ogImage.url] } : {}),
       ...siteTwitterHandles(),
     };
   }

@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     url: seo.canonicalUrl,
     canonicalUrl: seo.canonicalUrl,
     languageAlternates: seo.languageAlternates,
-    ogImage: share.url,
+    ogImage: share,
     twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
   });
 }

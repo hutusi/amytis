@@ -1,4 +1,7 @@
 import { afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { imageSize } from 'image-size';
 import { getAllPosts } from '@/lib/content/posts';
 import { getAllNotes } from '@/lib/content/notes';
 import { getAllBooks, getBookChapter } from '@/lib/content/books';
@@ -10,6 +13,12 @@ import { siteConfig } from '../../site.config';
 
 const SITE = siteConfig.baseUrl.replace(/\/+$/, '');
 const realFetch = globalThis.fetch;
+
+/** A public/ image's real size, read here rather than through the code under test. */
+function sizeOfPublic(sitePath: string) {
+  const { width, height } = imageSize(fs.readFileSync(path.join('public', sitePath)));
+  return { width, height };
+}
 
 // Outside production getOgCards re-reads all content (~1s), so read it once.
 let cards: Map<string, OgCard>;
@@ -123,6 +132,8 @@ describe('getShareImage', () => {
     expect(getShareImage({ kind: 'post', pagePath: '/posts/code-block-features-showcase' })).toEqual({
       url: `${SITE}/og/posts/code-block-features-showcase.png`,
       source: 'card',
+      width: 1200,
+      height: 630,
     });
   });
 
@@ -135,7 +146,7 @@ describe('getShareImage', () => {
   test('a real cover wins; a text: cover does not', () => {
     expect(
       getShareImage({ kind: 'post', pagePath: '/posts/understanding-react-hooks', coverImage: '/images/antelope-canyon.jpg' }),
-    ).toEqual({ url: `${SITE}/images/antelope-canyon.jpg`, source: 'cover' });
+    ).toEqual({ url: `${SITE}/images/antelope-canyon.jpg`, source: 'cover', ...sizeOfPublic('/images/antelope-canyon.jpg') });
     expect(getShareImage({ kind: 'post', pagePath: '/posts/x', coverImage: 'text:Code' }).source).toBe('card');
   });
 
@@ -144,6 +155,7 @@ describe('getShareImage', () => {
     expect(getShareImage({ kind: 'note', pagePath: '/notes/tailwind-v4' })).toEqual({
       url: `${SITE}${siteConfig.ogImage}`,
       source: 'site',
+      ...sizeOfPublic(siteConfig.ogImage),
     });
     expect(getOgCards().size).toBe(0);
   });

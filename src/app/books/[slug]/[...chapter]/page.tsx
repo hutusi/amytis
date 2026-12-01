@@ -5,7 +5,7 @@ import { Metadata } from 'next';
 import { siteConfig } from '../../../../../site.config';
 import BookChapterBody from '@/components/page-bodies/BookChapterBody';
 import { resolveLocaleValue } from '@/lib/i18n';
-import { siteTwitterHandles, withSiteAlternates } from '@/lib/metadata';
+import { ogImageEntry, siteTwitterHandles, withSiteAlternates } from '@/lib/metadata';
 import { getShareImage } from '@/lib/og-images';
 import { getBookChapterUrl } from '@/lib/urls';
 import { chapterContentLocales, contentSeoUrls } from '@/lib/locale-routes';
@@ -87,7 +87,7 @@ export async function generateMetadata({ params }: { params: ChapterPageParams }
       type: 'article',
       url: `${siteConfig.baseUrl}${getBookChapterUrl(slug, chapterSlug)}`,
       siteName: resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE),
-      images: [{ url: share.url, width: 1200, height: 630, alt: chapter.title }],
+      images: [ogImageEntry(share, chapter.title)],
     },
     twitter: {
       card: share.source === 'site' ? 'summary' : 'summary_large_image',

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../../site.config';
 import { getBookChapterUrl, getBookUrl, getNoteUrl, getPostUrl, getPostsBasePath, getSeriesUrl, isNonDefaultLocale, localizeUrl, withTrailingSlash } from '@/lib/urls';
-import { buildArticleMetadata, siteOpenGraph, siteTwitterHandles, withSiteAlternates } from '@/lib/metadata';
+import { buildArticleMetadata, ogImageEntry, siteOpenGraph, siteTwitterHandles, withSiteAlternates } from '@/lib/metadata';
 import { getCoverShareImage, getShareImage } from '@/lib/og-images';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import RenderPostPage from '@/components/RenderPostPage';
@@ -75,7 +75,7 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
         authors: resolution.post.authors,
         canonicalUrl: seo.canonicalUrl,
         languageAlternates: seo.languageAlternates,
-        ogImage: getShareImage({ kind: 'post', pagePath: getPostUrl(resolution.post), coverImage: resolution.post.coverImage }).url,
+        ogImage: getShareImage({ kind: 'post', pagePath: getPostUrl(resolution.post), coverImage: resolution.post.coverImage }),
         twitterCard: 'summary_large_image',
       });
     }
@@ -107,7 +107,7 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
         type: 'website',
         url: pageUrl,
         canonicalUrl: pageUrl,
-        ogImage: share.url,
+        ogImage: share,
         twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
       });
     }
@@ -129,7 +129,7 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
         url: seo.canonicalUrl,
         canonicalUrl: seo.canonicalUrl,
         languageAlternates: seo.languageAlternates,
-        ogImage: share.url,
+        ogImage: share,
         twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
       });
     }
@@ -155,7 +155,7 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
           url: seo.canonicalUrl,
           siteName: siteTitle,
           locale,
-          images: [{ url: share.url, width: 1200, height: 630, alt: resolution.chapter.title }],
+          images: [ogImageEntry(share, resolution.chapter.title)],
         },
         twitter: {
           card: share.source === 'site' ? 'summary' : 'summary_large_image',
@@ -177,7 +177,7 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
         publishedTime: resolution.note.date,
         canonicalUrl: seo.canonicalUrl,
         languageAlternates: seo.languageAlternates,
-        ogImage: card.source === 'card' ? card.url : undefined,
+        ogImage: card.source === 'card' ? card : undefined,
         twitterCard: card.source === 'card' ? 'summary_large_image' : 'none',
       });
     }

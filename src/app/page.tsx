@@ -3,7 +3,7 @@ import { siteConfig } from '../../site.config';
 import HomeBody from '@/components/page-bodies/HomeBody';
 import { resolveLocaleValue } from '@/lib/i18n';
 import { buildWebsiteJsonLd, serializeJsonLd } from '@/lib/json-ld';
-import { siteTwitterHandles } from '@/lib/metadata';
+import { ogImageEntry, siteShareImage, siteTwitterHandles } from '@/lib/metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     siteName: resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE),
     url: siteConfig.baseUrl,
     type: 'website',
-    images: [{ url: siteConfig.ogImage, width: 1200, height: 630 }],
+    images: [ogImageEntry(siteShareImage())],
   },
   twitter: {
     card: 'summary_large_image',

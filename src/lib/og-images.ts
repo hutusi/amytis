@@ -7,6 +7,8 @@ import { isFeatureEnabled } from '@/lib/features';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { hasOwnCover } from '@/lib/image-utils';
 import { resolveImageUrl } from '@/lib/json-ld';
+import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, type ShareImage } from '@/lib/metadata';
+import { measurePublicImage } from '@/lib/public-image-size';
 import { getBookChapterUrl, getDefaultLocale, getNonDefaultLocales, getNoteUrl, getPostUrl, localizeUrl } from '@/lib/urls';
 import { siteConfig } from '../../site.config';
 
@@ -146,15 +148,22 @@ export type ShareImageSource = 'cover' | 'card' | 'site';
  * The image a page with no generated card shares: its own cover, served from
  * `images.cdnBaseUrl` when one is set, else the site default. Series and book
  * landing pages use it directly; getShareImage falls back to it.
+ *
+ * The size is read from the file in public/, by its site path rather than
+ * its CDN URL. A cover that lives only on the CDN, or off-site, gets none.
+ * An image served from this site is measured past a `?v=2` cache-buster; one
+ * served from the CDN is not, since there a query can resize it.
  */
-export function getCoverShareImage(coverImage: string | undefined): {
-  url: string;
-  source: Exclude<ShareImageSource, 'card'>;
-} {
+export function getCoverShareImage(
+  coverImage: string | undefined,
+): ShareImage & { source: Exclude<ShareImageSource, 'card'> } {
   const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
+  const ownCover = hasOwnCover(coverImage);
+  const cdnBaseUrl = siteConfig.images?.cdnBaseUrl ?? '';
   return {
-    url: resolveImageUrl(coverImage, siteConfig.ogImage, siteUrl, siteConfig.images?.cdnBaseUrl ?? ''),
-    source: hasOwnCover(coverImage) ? 'cover' : 'site',
+    url: resolveImageUrl(coverImage, siteConfig.ogImage, siteUrl, cdnBaseUrl),
+    source: ownCover ? 'cover' : 'site',
+    ...measurePublicImage(ownCover ? coverImage : siteConfig.ogImage, { ignoreQuery: !(ownCover && cdnBaseUrl) }),
   };
 }
 
@@ -167,8 +176,15 @@ export function getShareImage({ kind, pagePath, coverImage }: {
   kind: OgCardKind;
   pagePath: string;
   coverImage?: string;
-}): { url: string; source: ShareImageSource } {
+}): ShareImage & { source: ShareImageSource } {
   const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-  if (getsOgCard(kind, coverImage)) return { url: `${siteUrl}${encodeURI(ogImagePathFor(pagePath))}`, source: 'card' };
+  if (getsOgCard(kind, coverImage)) {
+    return {
+      url: `${siteUrl}${encodeURI(ogImagePathFor(pagePath))}`,
+      source: 'card',
+      width: OG_IMAGE_WIDTH,
+      height: OG_IMAGE_HEIGHT,
+    };
+  }
   return getCoverShareImage(coverImage);
 }

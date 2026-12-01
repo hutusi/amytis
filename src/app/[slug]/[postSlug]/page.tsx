@@ -84,7 +84,7 @@ function localizedMetadata(locale: string, resolution: LocalizedResolution): Met
         type: 'website',
         url: landingUrl,
         canonicalUrl: landingUrl,
-        ogImage: share.url,
+        ogImage: share,
         twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
       });
     }
@@ -167,7 +167,7 @@ export async function generateMetadata({
     authors: post.authors,
     canonicalUrl: seo.canonicalUrl,
     languageAlternates: seo.languageAlternates,
-    ogImage: getShareImage({ kind: 'post', pagePath: getPostUrl(post), coverImage: post.coverImage }).url,
+    ogImage: getShareImage({ kind: 'post', pagePath: getPostUrl(post), coverImage: post.coverImage }),
     twitterCard: 'summary_large_image',
   });
 }
