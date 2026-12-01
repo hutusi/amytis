@@ -1,4 +1,4 @@
-import { hasOwnCover } from './image-utils';
+import { getCdnImageUrl, hasOwnCover } from './image-utils';
 
 // ── Schema shape types ────────────────────────────────────────────────────────
 
@@ -102,14 +102,21 @@ function buildAuthors(names: string[]): SchemaPerson[] {
 }
 
 /**
- * Resolve an absolute image URL for structured data.
+ * Resolve an absolute image URL for structured data and share tags.
  * Accepts external URLs (http/https) and site-relative paths (/books/..., /posts/...).
  * Rejects relative paths (./images/...) and text placeholders (text:...).
+ *
+ * A local cover takes the `images.cdnBaseUrl` prefix, as it does where the
+ * page renders it (CoverImage): with a CDN configured, the cover may not be
+ * on the site at all, and a share image pointing there 404s. The default
+ * image is a site asset (copy-assets checks it in public/) and stays on the
+ * site. `cdnBaseUrl` is required so no caller can forget it.
  */
 export function resolveImageUrl(
   coverImage: string | undefined,
   defaultOgImage: string,
   siteUrl: string,
+  cdnBaseUrl: string,
 ): string {
   const toAbsolute = (url: string) => {
     if (url.startsWith('http')) return url;
@@ -119,7 +126,7 @@ export function resolveImageUrl(
   };
 
   if (hasOwnCover(coverImage)) {
-    return toAbsolute(coverImage);
+    return toAbsolute(getCdnImageUrl(coverImage, cdnBaseUrl));
   }
   return toAbsolute(defaultOgImage);
 }
@@ -179,6 +186,8 @@ export interface PostJsonLdParams {
   siteTitle: string;
   siteUrl: string;
   defaultOgImage: string;
+  /** `images.cdnBaseUrl`: a local cover is served from it. */
+  cdnBaseUrl: string;
   /** BCP-47 language of the post (schema.org inLanguage); omitted when unset. */
   inLanguage?: string;
   /** The visible breadcrumb trail; adds a BreadcrumbList node. */
@@ -197,6 +206,8 @@ export interface BookJsonLdParams {
   siteTitle: string;
   siteUrl: string;
   defaultOgImage: string;
+  /** `images.cdnBaseUrl`: a local cover is served from it. */
+  cdnBaseUrl: string;
   /** BCP-47 language of the book (schema.org inLanguage); omitted when unset. */
   inLanguage?: string;
 }
@@ -241,7 +252,7 @@ export function buildWebsiteJsonLd(params: WebsiteJsonLdParams): SchemaGraph {
 }
 
 export function buildPostJsonLd(params: PostJsonLdParams): SchemaGraph {
-  const { post, postUrl, siteTitle, siteUrl, defaultOgImage, inLanguage, breadcrumbs = [] } = params;
+  const { post, postUrl, siteTitle, siteUrl, defaultOgImage, cdnBaseUrl, inLanguage, breadcrumbs = [] } = params;
   const base = siteUrl.replace(/\/+$/, '');
 
   const node: SchemaBlogPosting = {
@@ -253,7 +264,7 @@ export function buildPostJsonLd(params: PostJsonLdParams): SchemaGraph {
     dateModified: post.date,
     author: buildAuthors(post.authors),
     publisher: buildPublisher(siteTitle, base),
-    image: { '@type': 'ImageObject', url: resolveImageUrl(post.coverImage, defaultOgImage, base) },
+    image: { '@type': 'ImageObject', url: resolveImageUrl(post.coverImage, defaultOgImage, base, cdnBaseUrl) },
     keywords: post.tags.length > 0 ? post.tags.join(', ') : undefined,
     inLanguage: inLanguage || undefined,
     mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl },
@@ -264,9 +275,9 @@ export function buildPostJsonLd(params: PostJsonLdParams): SchemaGraph {
 }
 
 export function buildBookJsonLd(params: BookJsonLdParams): SchemaGraph {
-  const { book, bookUrl, siteTitle, siteUrl, defaultOgImage, inLanguage } = params;
+  const { book, bookUrl, siteTitle, siteUrl, defaultOgImage, cdnBaseUrl, inLanguage } = params;
   const base = siteUrl.replace(/\/+$/, '');
-  const imageUrl = resolveImageUrl(book.coverImage, defaultOgImage, base);
+  const imageUrl = resolveImageUrl(book.coverImage, defaultOgImage, base, cdnBaseUrl);
 
   const node: SchemaBook = {
     '@type': 'Book',

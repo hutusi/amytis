@@ -8,7 +8,7 @@ import SeriesLandingBody from '@/components/page-bodies/SeriesLandingBody';
 import RedirectPage from '@/components/RedirectPage';
 import { seriesSlugParams, resolveSeriesParam } from '@/lib/route-aliases';
 import { isFeatureEnabled } from '@/lib/features';
-import { resolveImageUrl } from '@/lib/json-ld';
+import { getCoverShareImage } from '@/lib/og-images';
 import { buildRedirectMetadata, buildArticleMetadata } from '@/lib/metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
@@ -47,8 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 
   const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-  const ogImage = resolveImageUrl(seriesData.coverImage, siteConfig.ogImage, siteUrl);
-  const defaultOgImage = resolveImageUrl(undefined, siteConfig.ogImage, siteUrl);
+  const share = getCoverShareImage(seriesData.coverImage);
 
   const canonicalUrl = withTrailingSlash(`${siteUrl}${getSeriesUrl(slug)}`);
   return buildArticleMetadata({
@@ -59,8 +58,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     type: 'website',
     url: canonicalUrl,
     canonicalUrl,
-    ogImage,
-    twitterCard: ogImage !== defaultOgImage ? 'summary_large_image' : 'summary',
+    ogImage: share.url,
+    twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
   });
 }
 

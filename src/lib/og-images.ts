@@ -143,6 +143,22 @@ export function getRenderedOgCards(
 export type ShareImageSource = 'cover' | 'card' | 'site';
 
 /**
+ * The image a page with no generated card shares: its own cover, served from
+ * `images.cdnBaseUrl` when one is set, else the site default. Series and book
+ * landing pages use it directly; getShareImage falls back to it.
+ */
+export function getCoverShareImage(coverImage: string | undefined): {
+  url: string;
+  source: Exclude<ShareImageSource, 'card'>;
+} {
+  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
+  return {
+    url: resolveImageUrl(coverImage, siteConfig.ogImage, siteUrl, siteConfig.images?.cdnBaseUrl ?? ''),
+    source: hasOwnCover(coverImage) ? 'cover' : 'site',
+  };
+}
+
+/**
  * The image a page shares: its own cover (for a chapter, its book's), else
  * its generated card, else the site default. Only 'site' is generic, so the
  * other two earn a large Twitter card.
@@ -154,8 +170,5 @@ export function getShareImage({ kind, pagePath, coverImage }: {
 }): { url: string; source: ShareImageSource } {
   const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   if (getsOgCard(kind, coverImage)) return { url: `${siteUrl}${encodeURI(ogImagePathFor(pagePath))}`, source: 'card' };
-  return {
-    url: resolveImageUrl(coverImage, siteConfig.ogImage, siteUrl),
-    source: hasOwnCover(coverImage) ? 'cover' : 'site',
-  };
+  return getCoverShareImage(coverImage);
 }

@@ -1,10 +1,9 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
-import { resolveImageUrl } from '@/lib/json-ld';
 import { getPostUrl, getPostsBasePath, getStaticPageUrl, isNonDefaultLocale, localizeUrl, withTrailingSlash } from '@/lib/urls';
 import { buildRedirectMetadata, buildArticleMetadata, createListingMetadata, siteOpenGraph, withSiteAlternates } from '@/lib/metadata';
-import { getShareImage } from '@/lib/og-images';
+import { getCoverShareImage, getShareImage } from '@/lib/og-images';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { getPageContentLocales, getPostContentLocales } from '@/lib/content/posts';
 import RedirectPage from '@/components/RedirectPage';
@@ -75,8 +74,7 @@ function localizedMetadata(locale: string, resolution: LocalizedResolution): Met
       // Entity OG like the /zh/series/<slug> landing — same series, same
       // treatment, just the prefix URL form.
       const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-      const ogImage = resolveImageUrl(seriesData.coverImage, siteConfig.ogImage, siteUrl);
-      const defaultOgImage = resolveImageUrl(undefined, siteConfig.ogImage, siteUrl);
+      const share = getCoverShareImage(seriesData.coverImage);
       const landingUrl = withTrailingSlash(`${siteUrl}${localizeUrl(`/${resolution.prefix}`, locale)}`);
       return buildArticleMetadata({
         locale,
@@ -86,8 +84,8 @@ function localizedMetadata(locale: string, resolution: LocalizedResolution): Met
         type: 'website',
         url: landingUrl,
         canonicalUrl: landingUrl,
-        ogImage,
-        twitterCard: ogImage !== defaultOgImage ? 'summary_large_image' : 'summary',
+        ogImage: share.url,
+        twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
       });
     }
     default:

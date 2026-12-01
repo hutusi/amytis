@@ -1,10 +1,9 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../../site.config';
-import { resolveImageUrl } from '@/lib/json-ld';
 import { getBookChapterUrl, getBookUrl, getNoteUrl, getPostUrl, getPostsBasePath, getSeriesUrl, isNonDefaultLocale, localizeUrl, withTrailingSlash } from '@/lib/urls';
 import { buildArticleMetadata, siteOpenGraph, siteTwitterHandles, withSiteAlternates } from '@/lib/metadata';
-import { getShareImage } from '@/lib/og-images';
+import { getCoverShareImage, getShareImage } from '@/lib/og-images';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import RenderPostPage from '@/components/RenderPostPage';
 import PostsListingBody from '@/components/page-bodies/PostsListingBody';
@@ -94,8 +93,7 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
       // per-cover twitter card. The URL reflects the ACTUAL route variant
       // (/series/<s> vs /<prefix>) and page number — a paginated page must
       // not identify itself as page 1.
-      const ogImage = resolveImageUrl(seriesData.coverImage, siteConfig.ogImage, siteUrl);
-      const defaultOgImage = resolveImageUrl(undefined, siteConfig.ogImage, siteUrl);
+      const share = getCoverShareImage(seriesData.coverImage);
       const landingPath = resolution.kind === 'seriesPrefixListing'
         ? `/${resolution.prefix}`
         : getSeriesUrl(resolution.seriesSlug);
@@ -109,8 +107,8 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
         type: 'website',
         url: pageUrl,
         canonicalUrl: pageUrl,
-        ogImage,
-        twitterCard: ogImage !== defaultOgImage ? 'summary_large_image' : 'summary',
+        ogImage: share.url,
+        twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
       });
     }
     case 'postsListing':
@@ -122,8 +120,7 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
         localizeUrl(getBookUrl(resolution.book.slug), locale),
         bookContentLocales(resolution.book.slug)
       );
-      const ogImage = resolveImageUrl(resolution.book.coverImage, siteConfig.ogImage, siteUrl);
-      const defaultOgImage = resolveImageUrl(undefined, siteConfig.ogImage, siteUrl);
+      const share = getCoverShareImage(resolution.book.coverImage);
       return buildArticleMetadata({
         locale,
         title: resolution.book.title,
@@ -132,8 +129,8 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
         url: seo.canonicalUrl,
         canonicalUrl: seo.canonicalUrl,
         languageAlternates: seo.languageAlternates,
-        ogImage,
-        twitterCard: ogImage !== defaultOgImage ? 'summary_large_image' : 'summary',
+        ogImage: share.url,
+        twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
       });
     }
     case 'chapter': {

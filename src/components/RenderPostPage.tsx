@@ -33,6 +33,7 @@ export default function RenderPostPage({ post, locale }: { post: PostData; local
     siteUrl,
     // A cover still wins inside buildPostJsonLd; this is what the page's og:image falls back to.
     defaultOgImage: getShareImage({ kind: 'post', pagePath: getPostUrl(post), coverImage: post.coverImage }).url,
+    cdnBaseUrl: siteConfig.images?.cdnBaseUrl ?? '',
     inLanguage: post.locale,
     breadcrumbs,
   });

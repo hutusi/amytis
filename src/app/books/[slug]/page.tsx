@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
 import BookLandingBody from '@/components/page-bodies/BookLandingBody';
-import { resolveImageUrl } from '@/lib/json-ld';
+import { getCoverShareImage } from '@/lib/og-images';
 import { buildArticleMetadata } from '@/lib/metadata';
 import { getBookUrl } from '@/lib/urls';
 import { bookContentLocales, contentSeoUrls } from '@/lib/locale-routes';
@@ -29,9 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return { title: 'Book Not Found' };
   }
 
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-  const ogImage = resolveImageUrl(book.coverImage, siteConfig.ogImage, siteUrl);
-  const defaultOgImage = resolveImageUrl(undefined, siteConfig.ogImage, siteUrl);
+  const share = getCoverShareImage(book.coverImage);
 
   // Twinned books advertise the reciprocal hreflang set; the canonical stays
   // this unprefixed URL either way (byte-identical for single-locale books).
@@ -44,8 +42,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     url: seo.canonicalUrl,
     canonicalUrl: seo.canonicalUrl,
     languageAlternates: seo.languageAlternates,
-    ogImage,
-    twitterCard: ogImage !== defaultOgImage ? 'summary_large_image' : 'summary',
+    ogImage: share.url,
+    twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
   });
 }
 

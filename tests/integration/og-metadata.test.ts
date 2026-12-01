@@ -6,15 +6,20 @@ import { generateMetadata as secondLevelMetadata } from '../../src/app/[slug]/[p
 import { generateMetadata as deepMetadata } from '../../src/app/[slug]/[postSlug]/[...rest]/page';
 import { generateMetadata as noteMetadata } from '../../src/app/notes/[slug]/page';
 import { generateMetadata as chapterMetadata } from '../../src/app/books/[slug]/[...chapter]/page';
+import { generateMetadata as bookMetadata } from '../../src/app/books/[slug]/page';
+import { generateMetadata as seriesMetadata } from '../../src/app/series/[slug]/page';
+import BookLandingBody from '../../src/components/page-bodies/BookLandingBody';
 import RenderPostPage from '../../src/components/RenderPostPage';
 import BookChapterBody from '../../src/components/page-bodies/BookChapterBody';
 import { getPostBySlug } from '../../src/lib/content/posts';
 import { siteConfig } from '../../site.config';
 
 const SITE = siteConfig.baseUrl.replace(/\/+$/, '');
+const CDN = 'https://cdn.example.org/images';
 
 afterEach(() => {
   siteConfig.generateOgImages = true;
+  siteConfig.images.cdnBaseUrl = '';
 });
 
 function shareImages(md: Metadata) {
@@ -110,5 +115,49 @@ describe('og:image for book chapters', () => {
   test('the chapter JSON-LD carries the same image', () => {
     const body = BookChapterBody({ locale: 'en', bookSlug: 'notes-on-thinking', chapterId: 'mental-models' });
     expect(jsonLdOf(body)['@graph'][0].image?.url).toBe(`${SITE}/og/books/notes-on-thinking/mental-models.png`);
+  });
+});
+
+// With images.cdnBaseUrl set, the page renders its cover from the CDN, so the
+// share tags must point there too: the site may not hold the file at all, and
+// a share image that 404s leaves social previews with no picture.
+describe('og:image with images.cdnBaseUrl', () => {
+  test('a post shares its cover from the CDN in og, twitter and JSON-LD', async () => {
+    siteConfig.images.cdnBaseUrl = CDN;
+    const url = `${CDN}/images/antelope-canyon.jpg`;
+    expect(shareImages(await post('understanding-react-hooks'))).toEqual({ og: url, card: 'summary_large_image', twitter: url });
+    const page = RenderPostPage({ post: getPostBySlug('understanding-react-hooks')!, locale: 'en' });
+    expect(jsonLdOf(page)['@graph'][0].image?.url).toBe(url);
+  });
+
+  test('a coverless post still shares its generated card from the site', async () => {
+    siteConfig.images.cdnBaseUrl = CDN;
+    expect(shareImages(await post('code-block-features-showcase')).og).toBe(`${SITE}/og/posts/code-block-features-showcase.png`);
+  });
+
+  test('the site default image stays on the site', async () => {
+    siteConfig.images.cdnBaseUrl = CDN;
+    siteConfig.generateOgImages = false;
+    expect(shareImages(await post('code-block-features-showcase')).og).toBe(`${SITE}${siteConfig.ogImage}`);
+  });
+
+  test("a chapter shares its book's cover from the CDN", async () => {
+    siteConfig.images.cdnBaseUrl = CDN;
+    const md = await chapterMetadata({ params: Promise.resolve({ slug: 'sample-book', chapter: ['setup'] }) });
+    expect(shareImages(md).og).toBe(`${CDN}/images/flowers.jpg`);
+  });
+
+  test('a book landing page shares its cover from the CDN, JSON-LD included', async () => {
+    siteConfig.images.cdnBaseUrl = CDN;
+    const md = await bookMetadata({ params: Promise.resolve({ slug: 'sample-book' }) });
+    expect(shareImages(md)).toMatchObject({ og: `${CDN}/images/flowers.jpg`, card: 'summary_large_image' });
+    const body = BookLandingBody({ locale: 'en', bookSlug: 'sample-book' });
+    expect(jsonLdOf(body)['@graph'][0].image?.url).toBe(`${CDN}/images/flowers.jpg`);
+  });
+
+  test('a series landing page shares its cover from the CDN', async () => {
+    siteConfig.images.cdnBaseUrl = CDN;
+    const md = await seriesMetadata({ params: Promise.resolve({ slug: 'nextjs-deep-dive' }) });
+    expect(shareImages(md)).toMatchObject({ og: `${CDN}/images/cappadocia.jpg`, card: 'summary_large_image' });
   });
 });

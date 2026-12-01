@@ -10,6 +10,8 @@ import {
 
 const SITE_URL = 'https://example.com';
 const DEFAULT_OG = '/og-image.png';
+const NO_CDN = '';
+const CDN = 'https://cdn.example.net/images';
 
 const basePost = {
   title: 'Hello World',
@@ -25,51 +27,64 @@ const basePostParams = {
   siteTitle: 'Example Garden',
   siteUrl: SITE_URL,
   defaultOgImage: DEFAULT_OG,
+  cdnBaseUrl: NO_CDN,
 };
 
 describe('resolveImageUrl', () => {
   test('passes external http(s) URLs through unchanged', () => {
-    expect(resolveImageUrl('https://cdn.example.org/a.jpg', DEFAULT_OG, SITE_URL)).toBe(
+    expect(resolveImageUrl('https://cdn.example.org/a.jpg', DEFAULT_OG, SITE_URL, NO_CDN)).toBe(
       'https://cdn.example.org/a.jpg'
     );
-    expect(resolveImageUrl('http://cdn.example.org/a.jpg', DEFAULT_OG, SITE_URL)).toBe(
+    expect(resolveImageUrl('http://cdn.example.org/a.jpg', DEFAULT_OG, SITE_URL, NO_CDN)).toBe(
       'http://cdn.example.org/a.jpg'
     );
   });
 
   test('treats protocol-relative URLs as external (https), not as site paths', () => {
-    expect(resolveImageUrl('//cdn.example.org/a.jpg', DEFAULT_OG, SITE_URL)).toBe('https://cdn.example.org/a.jpg');
-    expect(resolveImageUrl(undefined, '//cdn.example.org/og.png', SITE_URL)).toBe('https://cdn.example.org/og.png');
+    expect(resolveImageUrl('//cdn.example.org/a.jpg', DEFAULT_OG, SITE_URL, NO_CDN)).toBe('https://cdn.example.org/a.jpg');
+    expect(resolveImageUrl(undefined, '//cdn.example.org/og.png', SITE_URL, NO_CDN)).toBe('https://cdn.example.org/og.png');
   });
 
   test('prefixes site-relative paths with the site URL', () => {
-    expect(resolveImageUrl('/books/x/cover.jpg', DEFAULT_OG, SITE_URL)).toBe(
+    expect(resolveImageUrl('/books/x/cover.jpg', DEFAULT_OG, SITE_URL, NO_CDN)).toBe(
       `${SITE_URL}/books/x/cover.jpg`
     );
   });
 
   test('inserts a slash for bare relative paths', () => {
-    expect(resolveImageUrl('images/cover.jpg', DEFAULT_OG, SITE_URL)).toBe(
+    expect(resolveImageUrl('images/cover.jpg', DEFAULT_OG, SITE_URL, NO_CDN)).toBe(
       `${SITE_URL}/images/cover.jpg`
     );
   });
 
   test('falls back to the default OG image for text: placeholders', () => {
-    expect(resolveImageUrl('text:Hello', DEFAULT_OG, SITE_URL)).toBe(`${SITE_URL}${DEFAULT_OG}`);
+    expect(resolveImageUrl('text:Hello', DEFAULT_OG, SITE_URL, NO_CDN)).toBe(`${SITE_URL}${DEFAULT_OG}`);
   });
 
   test('falls back to the default OG image for ./ relative paths', () => {
-    expect(resolveImageUrl('./images/cover.jpg', DEFAULT_OG, SITE_URL)).toBe(
+    expect(resolveImageUrl('./images/cover.jpg', DEFAULT_OG, SITE_URL, NO_CDN)).toBe(
       `${SITE_URL}${DEFAULT_OG}`
     );
   });
 
   test('falls back to the default OG image when cover is undefined', () => {
-    expect(resolveImageUrl(undefined, DEFAULT_OG, SITE_URL)).toBe(`${SITE_URL}${DEFAULT_OG}`);
+    expect(resolveImageUrl(undefined, DEFAULT_OG, SITE_URL, NO_CDN)).toBe(`${SITE_URL}${DEFAULT_OG}`);
+  });
+
+  test('a local cover is served from the CDN when one is set', () => {
+    expect(resolveImageUrl('/arts/cover.jpg', DEFAULT_OG, SITE_URL, CDN)).toBe(`${CDN}/arts/cover.jpg`);
+    expect(resolveImageUrl('images/cover.jpg', DEFAULT_OG, SITE_URL, `${CDN}/`)).toBe(`${CDN}/images/cover.jpg`);
+  });
+
+  test('the CDN leaves external covers alone and never takes the default image', () => {
+    expect(resolveImageUrl('https://img.example.org/a.jpg', DEFAULT_OG, SITE_URL, CDN)).toBe('https://img.example.org/a.jpg');
+    expect(resolveImageUrl('//img.example.org/a.jpg', DEFAULT_OG, SITE_URL, CDN)).toBe('https://img.example.org/a.jpg');
+    expect(resolveImageUrl(undefined, DEFAULT_OG, SITE_URL, CDN)).toBe(`${SITE_URL}${DEFAULT_OG}`);
+    expect(resolveImageUrl('text:Hello', DEFAULT_OG, SITE_URL, CDN)).toBe(`${SITE_URL}${DEFAULT_OG}`);
   });
 
   test('an absolute default OG image is not prefixed', () => {
-    expect(resolveImageUrl(undefined, 'https://cdn.example.org/og.png', SITE_URL)).toBe(
+    expect(resolveImageUrl(undefined, 'https://cdn.example.org/og.png', SITE_URL, NO_CDN)).toBe(
       'https://cdn.example.org/og.png'
     );
   });
@@ -176,6 +191,17 @@ describe('buildPostJsonLd', () => {
     });
   });
 
+  test('a local cover image is served from the CDN when one is set', () => {
+    const graph = buildPostJsonLd({
+      ...basePostParams,
+      cdnBaseUrl: CDN,
+      post: { ...basePost, coverImage: '/posts/hello/cover.jpg' },
+    });
+    const [node] = graph['@graph'];
+    if (node['@type'] !== 'BlogPosting') throw new Error('expected BlogPosting node');
+    expect(node.image.url).toBe(`${CDN}/posts/hello/cover.jpg`);
+  });
+
   test('image resolves to an absolute URL', () => {
     const withCover = buildPostJsonLd({
       ...basePostParams,
@@ -229,6 +255,7 @@ describe('buildBookJsonLd', () => {
     siteTitle: 'Example Garden',
     siteUrl: SITE_URL,
     defaultOgImage: DEFAULT_OG,
+    cdnBaseUrl: NO_CDN,
   };
 
   test('builds a Book node with name, url, date, author, and publisher', () => {
@@ -251,6 +278,12 @@ describe('buildBookJsonLd', () => {
       '@type': 'ImageObject',
       url: `${SITE_URL}/books/long/cover.jpg`,
     });
+  });
+
+  test('a local book cover is served from the CDN when one is set', () => {
+    const [node] = buildBookJsonLd({ ...baseBookParams, cdnBaseUrl: CDN })['@graph'];
+    if (node['@type'] !== 'Book') throw new Error('expected Book node');
+    expect(node.image?.url).toBe(`${CDN}/books/long/cover.jpg`);
   });
 
   test('falls back to the default OG image when the book has no cover', () => {
