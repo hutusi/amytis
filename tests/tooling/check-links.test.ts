@@ -113,6 +113,20 @@ describe('targetFile and pageUrlFor', () => {
     expect(pageUrlFor('posts/a/index.html')).toBe('/posts/a/');
     expect(pageUrlFor('404.html')).toBe('/404.html');
   });
+
+  test('only a file named index.html is a directory index', () => {
+    expect(pageUrlFor('subindex.html')).toBe('/subindex.html');
+    expect(pageUrlFor('docs/myindex.html')).toBe('/docs/myindex.html');
+  });
+
+  test('a page named like an index keeps its self-links and anchors', () => {
+    const dir = makeSite({
+      'subindex.html': page('<a href="#">top</a><a href="#here">here</a><a href="#nope">nope</a><h2 id="here">Here</h2>'),
+    });
+    const report = checkSite(dir, { siteHost: SITE_HOST });
+    expect(report.brokenLinks).toEqual([]);
+    expect(report.missingAnchors).toEqual([{ page: '/subindex.html', target: '#nope' }]);
+  });
 });
 
 describe('scanPage', () => {

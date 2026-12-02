@@ -203,9 +203,13 @@ export function targetFile(
   return candidates.find((candidate) => files.has(candidate)) ?? candidates.find(onDisk) ?? null;
 }
 
-/** The URL path a page file is served at: about/index.html → /about/. */
+/**
+ * The URL path a page file is served at: about/index.html → /about/. Only a
+ * file named index.html is a directory index; subindex.html is itself.
+ */
 export function pageUrlFor(file: string): string {
-  return file.endsWith('index.html') ? `/${file.slice(0, -'index.html'.length)}` : `/${file}`;
+  const isIndex = file === 'index.html' || file.endsWith('/index.html');
+  return isIndex ? `/${file.slice(0, -'index.html'.length)}` : `/${file}`;
 }
 
 /**
