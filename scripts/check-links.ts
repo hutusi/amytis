@@ -32,6 +32,8 @@ export interface PageScan {
   ids: Set<string>;
   /** Set on redirect stubs (meta refresh). */
   redirectTo?: string;
+  /** The first `<base href>`, as written: relative URLs resolve against it. */
+  base?: string;
 }
 
 export interface Finding {
@@ -53,6 +55,7 @@ export interface LinkReport {
 // Resolves relative hrefs; any host other than this one is external.
 const BASE_ORIGIN = 'http://site.invalid';
 const SKIPPED_SCHEMES = /^(mailto|tel|sms|javascript|data|blob):/i;
+const BARE_HREF = /^\s*#?\s*$/;
 const OPTIMIZED_IMAGE = /^(.*\/)nextImageExportOptimizer\/(.+)-opt-\d+\.[A-Za-z0-9]+$/;
 
 function safeDecode(value: string): string {
@@ -103,6 +106,10 @@ export function scanPage(html: string): PageScan {
       // remark-wikilinks: title="[[target]] not found"
       const title = stringProp(node, 'title') ?? '';
       scan.brokenWikilinks.push(title.match(/^\[\[(.*)\]\]/)?.[1] ?? title);
+    } else if (node.tagName === 'base' && scan.base === undefined) {
+      // Browsers use the first <base> that has an href; later ones are ignored.
+      const href = stringProp(node, 'href');
+      if (href !== undefined) scan.base = href;
     } else if (node.tagName === 'meta' && String(node.properties?.httpEquiv ?? '').toLowerCase() === 'refresh') {
       // httpEquiv is a token list in hast (['refresh']), hence String().
       const content = stringProp(node, 'content') ?? '';
@@ -119,25 +126,46 @@ export function scanPage(html: string): PageScan {
 
 /**
  * An href's site path and fragment, or null when it isn't checked: other
- * hosts, mail/script/data schemes, an empty or bare "#" href. Relative hrefs
- * resolve against the page's URL; absolute URLs on the site's own host count
- * as internal.
+ * hosts or schemes (an ftp: URL on the site's host included), mail/script/data
+ * links, and URLs that don't resolve. Relative hrefs resolve against
+ * `baseUrl`: the page's URL path, or the absolute URL documentBase gives for a
+ * page with a `<base href>`. An empty or bare "#" href resolves to the base
+ * itself. Absolute http(s) URLs on the site's own host count as internal.
  */
 export function resolveInternal(
   href: string,
-  pageUrl: string,
+  baseUrl: string,
   siteHost: string | null,
 ): { path: string; fragment: string } | null {
   const trimmed = href.trim();
-  if (!trimmed || trimmed === '#' || SKIPPED_SCHEMES.test(trimmed)) return null;
+  if (SKIPPED_SCHEMES.test(trimmed)) return null;
   let url: URL;
   try {
-    url = new URL(trimmed, BASE_ORIGIN + pageUrl);
+    url = new URL(trimmed, new URL(baseUrl, BASE_ORIGIN));
   } catch {
     return null;
   }
-  if (url.origin !== BASE_ORIGIN && url.host !== siteHost) return null;
+  const ownHost = (url.protocol === 'http:' || url.protocol === 'https:') && url.host === siteHost;
+  if (url.origin !== BASE_ORIGIN && !ownHost) return null;
   return { path: safeDecode(url.pathname), fragment: safeDecode(url.hash.slice(1)) };
+}
+
+/**
+ * The URL a page's relative URLs resolve against, as a browser resolves them:
+ * its `<base href>` (itself relative to the page), else the page's own path.
+ * A base on another host or scheme (`ftp:`, `file:`) makes the page's
+ * relative URLs external, so they go unchecked. The HTML standard has
+ * browsers ignore only a base that doesn't parse or is a `data:` or
+ * `javascript:` URL, and so does this.
+ */
+export function documentBase(pageUrl: string, baseHref: string | undefined): string {
+  if (baseHref === undefined) return pageUrl;
+  try {
+    const base = new URL(baseHref.trim(), BASE_ORIGIN + pageUrl);
+    return base.protocol === 'data:' || base.protocol === 'javascript:' ? pageUrl : base.href;
+  } catch {
+    return pageUrl;
+  }
 }
 
 /** Every file under the export, as slash-separated paths relative to it. */
@@ -248,11 +276,15 @@ export function checkSite(outDir: string, options: { siteHost: string | null }):
 
   for (const [file, scan] of scans) {
     const page = pageUrlFor(file);
+    const base = documentBase(page, scan.base);
     for (const href of scan.links) {
-      const resolved = resolveInternal(href, page, options.siteHost);
+      const resolved = resolveInternal(href, base, options.siteHost);
       if (!resolved) continue;
-      report.checkedLinks++;
       const target = targetFile(resolved.path, files, onDisk);
+      // An empty or bare "#" href goes to the document's base URL. Unless a
+      // <base href> points elsewhere, that is this page, which needs no check.
+      if (BARE_HREF.test(href) && target === file) continue;
+      report.checkedLinks++;
       if (!target) {
         add('brokenLinks', page, href);
         continue;
@@ -265,7 +297,7 @@ export function checkSite(outDir: string, options: { siteHost: string | null }):
         // A stub redirecting to its own URL loops forever. On case-insensitive
         // filesystems (macOS, Windows) a legacy route differing only in case
         // can overwrite the real page with exactly that stub.
-        const redirect = resolveInternal(targetScan.redirectTo, pageUrlFor(target), options.siteHost);
+        const redirect = resolveInternal(targetScan.redirectTo, documentBase(pageUrlFor(target), targetScan.base), options.siteHost);
         if (redirect && targetFile(redirect.path, files, onDisk) === target) {
           add('brokenLinks', page, `${href} (redirects to itself)`);
           continue;
@@ -277,7 +309,9 @@ export function checkSite(outDir: string, options: { siteHost: string | null }):
       }
     }
     for (const src of scan.images) {
-      const resolved = resolveInternal(src, page, options.siteHost);
+      // No such shortcut here: an image at "#" is this page, and a page is not
+      // an image (imageExists).
+      const resolved = resolveInternal(src, base, options.siteHost);
       if (!resolved) continue;
       if (!imageExists(resolved.path, files, stems, onDisk)) add('missingImages', page, src);
     }

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   checkSite,
+  documentBase,
   formatReport,
   pageUrlFor,
   resolveInternal,
@@ -53,10 +54,41 @@ describe('resolveInternal', () => {
     expect(resolveInternal('/%E4%B8%AD%E6%96%87/#%E6%A0%87', '/', SITE_HOST)).toEqual({ path: '/中文/', fragment: '标' });
   });
 
-  test('other hosts, mail and script schemes, and bare "#" are skipped', () => {
-    for (const href of ['https://example.com/a', '//cdn.example.com/x.js', 'mailto:a@b.c', 'tel:123', 'javascript:void(0)', '#', '']) {
+  test('an empty or bare "#" href resolves to the base itself', () => {
+    expect(resolveInternal('#', '/blog/x/', SITE_HOST)).toEqual({ path: '/blog/x/', fragment: '' });
+    expect(resolveInternal('', '/blog/x/', SITE_HOST)).toEqual({ path: '/blog/x/', fragment: '' });
+  });
+
+  test('other hosts and schemes, and mail and script links, are skipped', () => {
+    for (const href of ['https://example.com/a', '//cdn.example.com/x.js', 'ftp://site.test/a.txt', 'mailto:a@b.c', 'tel:123', 'javascript:void(0)']) {
       expect(resolveInternal(href, '/', SITE_HOST)).toBeNull();
     }
+  });
+});
+
+describe('documentBase', () => {
+  test('a page without <base href> resolves against itself', () => {
+    expect(documentBase('/blog/x/', undefined)).toBe('/blog/x/');
+  });
+
+  test('a <base href> resolves against the page, and relative URLs against it', () => {
+    const base = documentBase('/guide.HTM', '/assets/');
+    expect(resolveInternal('intro.htm', base, SITE_HOST)).toEqual({ path: '/assets/intro.htm', fragment: '' });
+    expect(resolveInternal('../top/', documentBase('/blog/x/', 'sub/'), SITE_HOST)).toEqual({ path: '/blog/x/top/', fragment: '' });
+    expect(resolveInternal('a/', documentBase('/', 'https://site.test/docs/'), SITE_HOST)).toEqual({ path: '/docs/a/', fragment: '' });
+  });
+
+  test('a base on another host or scheme makes relative URLs external', () => {
+    expect(resolveInternal('a.png', documentBase('/', 'https://cdn.example.com/x/'), SITE_HOST)).toBeNull();
+    // The HTML standard lets any scheme but data: and javascript: be a base.
+    expect(resolveInternal('intro.txt', documentBase('/', 'ftp://files.example.org/manuals/'), SITE_HOST)).toBeNull();
+    expect(resolveInternal('intro.txt', documentBase('/', 'ftp://site.test/manuals/'), SITE_HOST)).toBeNull();
+  });
+
+  test('a data:, javascript: or unparseable base is ignored, as browsers ignore it', () => {
+    expect(documentBase('/blog/', 'javascript:void(0)')).toBe('/blog/');
+    expect(documentBase('/blog/', 'data:text/html,x')).toBe('/blog/');
+    expect(documentBase('/blog/', 'http://[bad')).toBe('/blog/');
   });
 });
 
@@ -100,6 +132,11 @@ describe('scanPage', () => {
     expect([...scan.ids].sort()).toEqual(['intro', 'old-anchor']);
     expect(scan.brokenWikilinks).toEqual(['future-note']);
     expect(scan.redirectTo).toBe('/new/');
+  });
+
+  test('records the first <base> that has an href, as browsers use it', () => {
+    expect(scanPage(page('', '<base target="_blank"><base href="/assets/"><base href="/later/">')).base).toBe('/assets/');
+    expect(scanPage(page('<a href="/a/">a</a>')).base).toBeUndefined();
   });
 
   test('collects og:image and twitter:image, but not their width or alt', () => {
@@ -223,6 +260,64 @@ describe('checkSite: .htm and upper-case .HTML pages', () => {
     expect(report.brokenLinks).toEqual([{ page: '/notes.htm', target: '/gone/' }]);
     expect(report.missingImages).toEqual([{ page: '/OLD.HTML', target: '/missing.png' }]);
     expect(report.missingAnchors).toEqual([{ page: '/', target: '/notes.htm#nope' }]);
+  });
+});
+
+describe('checkSite: <base href>', () => {
+  test('links and images resolve against the base, on .htm and .html pages alike', () => {
+    const dir = makeSite({
+      'guide.HTM': page(
+        '<a href="intro.htm">ok</a><a href="missing.htm">broken</a><img src="pic.png" alt="">',
+        '<base href="/assets/">',
+      ),
+      'blog/index.html': page(
+        '<a href="a/">ok</a><img src="gone.png" alt=""><a href="https://cdn.example.com/x/">external</a>',
+        '<base href="https://site.test/docs/">',
+      ),
+      'cdn/index.html': page('<a href="nowhere/">resolves off-site</a>', '<base href="https://cdn.example.com/">'),
+      'assets/intro.htm': page('intro'),
+      'assets/pic.png': 'png',
+      'docs/a/index.html': page('a'),
+    });
+    const report = checkSite(dir, { siteHost: SITE_HOST });
+    expect(report.brokenLinks).toEqual([{ page: '/guide.HTM', target: 'missing.htm' }]);
+    expect(report.missingImages).toEqual([{ page: '/blog/', target: 'gone.png' }]);
+  });
+
+  test('an empty or bare "#" href is checked when the base moves it off the page', () => {
+    const dir = makeSite({
+      'index.html': page('<a href="">reload</a><a href="#">top</a>'),
+      'moved/index.html': page('<a href="">empty</a><a href="#">bare</a>', '<base href="/missing/">'),
+      'here/index.html': page('<a href="#">top</a>', '<base href="https://site.test/here/">'),
+    });
+    const report = checkSite(dir, { siteHost: SITE_HOST });
+    expect(report.brokenLinks).toEqual([
+      { page: '/moved/', target: '' },
+      { page: '/moved/', target: '#' },
+    ]);
+    // Links back to their own page aren't counted as checked.
+    expect(report.checkedLinks).toBe(2);
+  });
+
+  test('relative URLs under an ftp: base are off-site, not local', () => {
+    const dir = makeSite({
+      'index.html': page('<a href="intro.txt">manual</a><img src="cover.png" alt="">', '<base href="ftp://files.example.org/manuals/">'),
+    });
+    const report = checkSite(dir, { siteHost: SITE_HOST });
+    expect(report.brokenLinks).toEqual([]);
+    expect(report.missingImages).toEqual([]);
+    expect(report.checkedLinks).toBe(0);
+  });
+
+  test('an image at "#" is its own page, and a page is not an image', () => {
+    const dir = makeSite({
+      'index.html': page('<img src="#" alt="">'),
+      'shared/index.html': page('shared', '<meta property="og:image" content="#">'),
+    });
+    expect(checkSite(dir, { siteHost: SITE_HOST }).missingImages).toEqual([
+      { page: '/', target: '#' },
+      { page: '/shared/', target: '#' },
+    ]);
   });
 });
 
