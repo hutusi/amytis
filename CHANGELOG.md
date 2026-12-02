@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.3.0] - 2026-12-02
 
 ### Upgrading from 2.2.0
 - **Share-card font grows to 6.9MB.** The upgrade replaces `src/fonts/og/NotoSerifSC-Bold.otf` with the wider one unless you rebuilt it yourself. A binary can't be merged, so a font you rebuilt stays and the new one lands beside it as `NotoSerifSC-Bold.otf.amytis-new`. Use that one, or rerun `scripts/build-og-fonts.py` to rebuild yours with the wider set.
