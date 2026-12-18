@@ -40,9 +40,12 @@ export function syncEmbedTheme(iframe: HTMLIFrameElement, theme: EmbedTheme) {
 
 /**
  * Keep a same-origin iframe as tall as its content, from each load on.
- * Returns the cleanup. Cross-origin and sandboxed demos keep their authored
- * height: their document is out of reach. A demo that navigates to such a
- * page gets that height back, rather than keeping its last fit.
+ * Returns the cleanup. A cross-origin demo, or one sandboxed without
+ * `allow-same-origin` (an opaque origin), keeps its authored height: its
+ * document is out of reach. A sandbox with `allow-same-origin` keeps the
+ * site's origin, so it fits like any local demo. A demo that navigates to
+ * an unreachable page gets the authored height back, rather than keeping
+ * its last fit.
  */
 export function fitEmbedHeight(iframe: HTMLIFrameElement): () => void {
   // The height the page rendered with (the authored `height`), before any fit.

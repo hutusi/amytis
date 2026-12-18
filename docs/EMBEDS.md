@@ -73,11 +73,13 @@ or for an embed code that already has its own wrapper `<div>`.
 
 `data-autoheight` fits the frame to the demo's content height whenever the
 content resizes: when it loads, and when it expands a panel or adds rows. It
-works only for a demo on your own site (same origin) without a `sandbox`
-attribute; a cross-origin or sandboxed demo stays at its `height`, and a
-demo that navigates to such a page goes back to it. That `height` is also
-what readers without JavaScript and other Markdown tools see, so give a
-sensible one.
+works only for a demo the page can read: one on your own site, either with
+no `sandbox` attribute or with a `sandbox` that includes `allow-same-origin`.
+A cross-origin demo, or one sandboxed without `allow-same-origin` (which
+gives it an opaque origin of its own), stays at its `height`, and a demo
+that navigates to such a page goes back to it. That `height` is also what
+readers without JavaScript and other Markdown tools see, so give a sensible
+one.
 
 Don't size the demo's page to the viewport (`height: 100vh`, or
 `html, body { height: 100% }`) when you use it: its content then follows the
@@ -155,8 +157,10 @@ URL directly, without the sandbox.
 `sandbox="allow-scripts"` to stop it from navigating the page. Amytis then
 never links to it: it shows no "Open in new tab" link, prints no URL, and
 stays an iframe in feeds, because a page opened on its own would run without
-the sandbox you asked for. A sandboxed demo still gets the theme message, but
-not automatic height or the `data-theme` attributes. Combining
+the sandbox you asked for. A sandboxed demo still gets the theme message.
+Without `allow-same-origin` it runs at an opaque origin of its own, so
+automatic height and the `data-theme` attributes can't reach it. With
+`allow-same-origin` they work as for any demo of your site. Combining
 `allow-scripts` with `allow-same-origin` removes the sandbox's protection: the
 demo can remove the attribute itself.
 
