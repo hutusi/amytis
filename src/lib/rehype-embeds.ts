@@ -68,6 +68,25 @@ export function classifyEmbedSizing(props: Properties): EmbedSizing {
 }
 
 /**
+ * Whether an absolute URL is on the site: the same origin (URL parsing folds
+ * scheme and host case and drops a default port, so `HTTPS://SITE.TEST:443`
+ * matches `https://site.test`) and inside the site's base path, if it has one.
+ */
+function isUnderSite(src: string, siteUrl: string): boolean {
+  let url: URL;
+  let site: URL;
+  try {
+    url = new URL(src);
+    site = new URL(siteUrl);
+  } catch {
+    return false;
+  }
+  if (url.origin === 'null' || url.origin !== site.origin) return false;
+  const base = site.pathname.replace(/\/+$/, '');
+  return base === '' || url.pathname === base || url.pathname.startsWith(`${base}/`);
+}
+
+/**
  * Whether an iframe src names a page of this site: relative or site-absolute,
  * or absolute under `siteUrl`. Those are the author's own demos, which get a
  * figure with an "open in new tab" link, print and feed fallbacks and the
@@ -77,7 +96,7 @@ export function isLocalEmbedSrc(rawSrc: unknown, siteUrl?: string): rawSrc is st
   if (typeof rawSrc !== 'string') return false;
   const src = stripUrlWhitespace(rawSrc);
   if (!src || src.startsWith('#')) return false;
-  if (siteUrl && (src === siteUrl || src.startsWith(`${siteUrl}/`))) return true;
+  if (siteUrl && isUnderSite(src, siteUrl)) return true;
   return !URL_SCHEME_OR_PROTOCOL_RELATIVE.test(src);
 }
 

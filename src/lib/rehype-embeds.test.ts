@@ -61,6 +61,20 @@ describe('isLocalEmbedSrc', () => {
     expect(isLocalEmbedSrc('https://site.test/posts/x/demo.html', 'https://site.test')).toBe(true);
   });
 
+  test('an absolute URL on the site matches whatever its case or default port', () => {
+    expect(isLocalEmbedSrc('HTTPS://SITE.TEST/demos/a.html', 'https://site.test')).toBe(true);
+    expect(isLocalEmbedSrc('https://site.test:443/demos/a.html', 'https://site.test')).toBe(true);
+    expect(isLocalEmbedSrc('https://site.test:8443/demos/a.html', 'https://site.test')).toBe(false);
+    expect(isLocalEmbedSrc('http://site.test/demos/a.html', 'https://site.test')).toBe(false);
+  });
+
+  test('a site with a base path owns only the URLs inside it', () => {
+    expect(isLocalEmbedSrc('https://user.github.io/blog/demos/a.html', 'https://user.github.io/blog')).toBe(true);
+    expect(isLocalEmbedSrc('https://user.github.io/blog', 'https://user.github.io/blog/')).toBe(true);
+    expect(isLocalEmbedSrc('https://user.github.io/blogger/a.html', 'https://user.github.io/blog')).toBe(false);
+    expect(isLocalEmbedSrc('https://user.github.io/other/a.html', 'https://user.github.io/blog')).toBe(false);
+  });
+
   test('the whitespace browsers strip around a URL does not make it local', () => {
     expect(isLocalEmbedSrc(' https://example.com/embed ')).toBe(false);
     expect(isLocalEmbedSrc('\n//player.bilibili.com/player.html')).toBe(false);
