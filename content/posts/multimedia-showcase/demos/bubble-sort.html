@@ -56,7 +56,9 @@
   function draw() {
     barsEl.replaceChildren(...values.map((value, index) => {
       const bar = document.createElement('div');
-      bar.className = 'bar' + (index > end ? ' done' : index === i || index === i + 1 ? ' hot' : '');
+      // Once the last pass ends, every bar is in place: none is being compared.
+      const done = end <= 0 || index > end;
+      bar.className = 'bar' + (done ? ' done' : index === i || index === i + 1 ? ' hot' : '');
       bar.style.height = value + '%';
       return bar;
     }));
