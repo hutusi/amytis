@@ -52,10 +52,12 @@ function normalizeSitePath(sitePath: string): string | null {
 }
 
 /**
- * Raw-HTML media elements whose `src` names a file, resolved like an image
- * src. (A `<source>` inside `<picture>` carries srcset, never src.)
+ * Raw-HTML elements whose `src` names a co-located file, resolved like an
+ * image src: media (`<video>`, `<audio>`, `<source>`, `<track>`) and embedded
+ * pages (`<iframe src="./demo.html">`, docs/EMBEDS.md). (A `<source>` inside
+ * `<picture>` carries srcset, never src.)
  */
-export const MEDIA_SRC_TAGS: ReadonlySet<string> = new Set(['video', 'audio', 'source', 'track']);
+export const MEDIA_SRC_TAGS: ReadonlySet<string> = new Set(['video', 'audio', 'source', 'track', 'iframe']);
 
 /**
  * Public site path ('/posts/my-post/images/x.png') for an image src as

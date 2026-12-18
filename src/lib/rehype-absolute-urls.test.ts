@@ -40,6 +40,11 @@ describe('rehypeAbsoluteUrls', () => {
       .toBe('<audio><source src="https://site.test/posts/my-post/a.ogg"><track src="https://site.test/posts/my-post/a.vtt"></audio>');
   });
 
+  test('a co-located embedded page resolves against the asset base, without the CDN prefix', () => {
+    expect(run('<iframe src="./demos/a.html"></iframe>', { ...base, cdnBaseUrl: 'https://cdn.test' }))
+      .toBe('<iframe src="https://site.test/posts/my-post/demos/a.html"></iframe>');
+  });
+
   test('the CDN prefix applies to posters but not to media files', () => {
     expect(run('<video poster="p.jpg" src="v.mp4"></video>', { ...base, cdnBaseUrl: 'https://cdn.test' }))
       .toBe('<video poster="https://cdn.test/posts/my-post/p.jpg" src="https://site.test/posts/my-post/v.mp4"></video>');

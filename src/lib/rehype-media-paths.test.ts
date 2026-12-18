@@ -45,8 +45,16 @@ describe('rehypeMediaPaths', () => {
       .toBe('<video src="./clip.mp4" poster="./clip.jpg"></video>');
   });
 
+  test('resolves a co-located embedded page like a media file', () => {
+    expect(run('<iframe src="./demos/embed.html"></iframe>')).toBe('<iframe src="/flows/2026/11/16/demos/embed.html"></iframe>');
+    expect(run('<iframe src="./embed.html" title="Demo"></iframe>', { slug: 'posts/talk', cdnBaseUrl: 'https://cdn.test/' }))
+      .toBe('<iframe src="/posts/talk/embed.html" title="Demo"></iframe>');
+    const external = '<iframe src="https://www.youtube.com/embed/x"></iframe>';
+    expect(run(external)).toBe(external);
+  });
+
   test('ignores picture sources (srcset) and non-media src attributes', () => {
-    const html = '<picture><source srcset="./a.webp"></picture><iframe src="./embed.html"></iframe><script src="./x.js"></script>';
+    const html = '<picture><source srcset="./a.webp"></picture><script src="./x.js"></script>';
     expect(run(html)).toBe(html);
   });
 });
