@@ -159,6 +159,28 @@ describe('rehypeEmbeds (page)', () => {
     expect(html).toContain(openLink('/a/one.html'));
   });
 
+  test('a sandboxed demo is never linked to: no open link, no printed URL', () => {
+    // Opened on its own, the page would run at the site's origin without the
+    // sandbox; the figure still mounts the runtime for the theme message.
+    for (const sandbox of ['sandbox', 'sandbox="allow-scripts"']) {
+      const bare = run(`<iframe src="/a/demo.html" ${sandbox} title="Demo"></iframe>`);
+      expect(bare).toStartWith('<figure data-embed="">');
+      expect(bare).toContain(`<div data-embed-frame="" class="${EMBED_FRAME_LOCAL}">`);
+      expect(bare).not.toContain('data-embed-open');
+      expect(bare).not.toContain('data-embed-print');
+      expect(bare).not.toContain('<figcaption');
+    }
+    expect(run('<figure><iframe src="/a/demo.html" sandbox="allow-scripts"></iframe><figcaption>Untrusted</figcaption></figure>'))
+      .toBe(`<figure data-embed=""><div data-embed-frame="" class="${EMBED_FRAME_LOCAL}"><iframe src="/a/demo.html" sandbox="allow-scripts" title="Untrusted" data-embed-sizing="default"></iframe></div><figcaption>Untrusted</figcaption></figure>`);
+  });
+
+  test('a figure links only its unsandboxed demo', () => {
+    const html = run('<figure><iframe src="/a/untrusted.html" sandbox></iframe><iframe src="/a/mine.html"></iframe><figcaption>Pair</figcaption></figure>');
+    expect(html.match(/data-embed-open/g)).toHaveLength(1);
+    expect(html).toContain(openLink('/a/mine.html'));
+    expect(html).not.toContain('Interactive demo: https://site.test/a/untrusted.html');
+  });
+
   test('embeds nested in other markup are found', () => {
     expect(run('<div class="grid"><iframe src="/a/demo.html"></iframe></div>')).toContain('<div class="grid"><figure data-embed="">');
   });
@@ -174,6 +196,11 @@ describe('rehypeEmbeds (feed)', () => {
     );
     expect(run('<iframe src="https://site.test/a/demo.html"></iframe>', { feed: true }))
       .toBe('<p><a href="https://site.test/a/demo.html">Open the interactive demo: demo.html</a></p>');
+  });
+
+  test('a sandboxed local demo stays an iframe, not a link that would drop its sandbox', () => {
+    const html = '<iframe src="https://site.test/a/demo.html" sandbox="allow-scripts" title="Demo"></iframe>';
+    expect(run(html, { feed: true })).toBe(html);
   });
 
   test('external iframes pass through unchanged', () => {

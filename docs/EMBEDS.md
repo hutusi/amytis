@@ -127,6 +127,8 @@ complete example.
   Atom a demo becomes a link, "Open the interactive demo: <title>", followed
   by its caption. External embeds (YouTube etc.) stay iframes; some readers
   show them.
+- **Sandboxed demos** get no link and no printed URL anywhere, and stay
+  iframes in feeds (see [Security](#security)).
 - **Search**: the caption is indexed with the post; the demo's own page is
   not (it has no `data-pagefind-body`).
 - **Link check**: the post-build link check (`linkCheck`) checks every
@@ -136,11 +138,26 @@ complete example.
 
 ## Security
 
-A same-origin demo runs with the site's origin: it can read the parent page
-and its `localStorage`. That is fine for demos you wrote. For HTML you didn't
-write, add `sandbox="allow-scripts"`. It then gets an opaque origin of its
-own, at the cost of automatic height and the `data-theme` attributes; the
-theme message still arrives.
+A demo kept in your site is a page of your site: its scripts run at your
+site's origin. They can read the embedding page and its `localStorage`, and
+the demo's URL can be opened on its own, where it can show anything under
+your domain. That is fine for demos you wrote. Treat it as publishing their
+code on your domain.
+
+**Host HTML you didn't write on another origin.** Use CodePen, a service
+like it, or a separate domain you control, and embed it as an external
+iframe. A `sandbox` attribute doesn't make such a file safe to keep in your
+site. It limits only the embedded copy, and anyone can still open the file's
+URL directly, without the sandbox.
+
+`sandbox` is still useful to limit what your own demo may do, for example
+`sandbox="allow-scripts"` to stop it from navigating the page. Amytis then
+never links to it: it shows no "Open in new tab" link, prints no URL, and
+stays an iframe in feeds, because a page opened on its own would run without
+the sandbox you asked for. A sandboxed demo still gets the theme message, but
+not automatic height or the `data-theme` attributes. Combining
+`allow-scripts` with `allow-same-origin` removes the sandbox's protection: the
+demo can remove the attribute itself.
 
 ## Implementation
 

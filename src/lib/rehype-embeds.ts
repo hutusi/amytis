@@ -141,6 +141,11 @@ function frame(iframe: Element, className: string): Element {
  * name.
  *
  * In feed mode, a local iframe is replaced by a link to it instead.
+ *
+ * A `sandbox`ed iframe is never linked to, on the page, on paper or in a
+ * feed: opened on its own, the page would run at the site's origin without
+ * the sandbox the author asked for. It keeps its frame and the theme
+ * message, and stays an iframe in feeds, like an external embed.
  */
 export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
   const { labels, siteUrl, feed = false } = options;
@@ -159,11 +164,13 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
     return caption ? collapse(textContent(caption)) : '';
   };
 
-  /** Page mode: the framed iframe and its print note, in place of the bare iframe. */
-  const localParts = (iframe: Element, src: string, sizing: EmbedSizing): ElementContent[] => [
+  /** Page mode: the framed iframe and (unless sandboxed) its print note, in place of the bare iframe. */
+  const localParts = (iframe: Element, src: string, sizing: EmbedSizing, sandboxed: boolean): ElementContent[] => [
     frame(iframe, sizing.kind === 'authored' ? EMBED_FRAME_AUTHORED : EMBED_FRAME_LOCAL),
-    element('p', { dataEmbedPrint: '', dataPagefindIgnore: '', className: EMBED_PRINT_NOTE.split(' ') }, [
-      { type: 'text', value: labels.printNote(absoluteUrl(src, siteUrl)) },
+    ...(sandboxed ? [] : [
+      element('p', { dataEmbedPrint: '', dataPagefindIgnore: '', className: EMBED_PRINT_NOTE.split(' ') }, [
+        { type: 'text', value: labels.printNote(absoluteUrl(src, siteUrl)) },
+      ]),
     ]),
   ];
 
@@ -184,6 +191,7 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
 
   const walk = (parent: Parents) => {
     const figure = parent.type === 'element' && parent.tagName === 'figure' ? parent : undefined;
+    let hasLocal = false;
     let openSrc: string | undefined;
 
     for (let i = 0; i < parent.children.length; i++) {
@@ -198,13 +206,15 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
       // As a browser reads it: a padded ` https://…` is external.
       const src = typeof iframe.properties.src === 'string' ? stripUrlWhitespace(iframe.properties.src) : undefined;
       const local = isLocalEmbedSrc(src, siteUrl);
+      // `sandbox` parses to a token list, empty for a bare attribute.
+      const sandboxed = iframe.properties.sandbox != null;
       const title = typeof iframe.properties.title === 'string' && iframe.properties.title.trim()
         ? iframe.properties.title
         : captionText(figure) || (local ? fileName(src) || src : '');
       if (title) iframe.properties.title = title;
 
       if (feed) {
-        if (!local) continue;
+        if (!local || sandboxed) continue;
         const link = element('p', {}, [
           element('a', { href: src }, [{ type: 'text', value: labels.feedLink(title || src) }]),
         ]);
@@ -221,21 +231,22 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
       }
 
       if (figure) {
-        const parts = localParts(iframe, src, sizing);
+        const parts = localParts(iframe, src, sizing, sandboxed);
         parent.children.splice(i, 1, ...parts);
         i += parts.length - 1;
-        openSrc ??= src;
+        hasLocal = true;
+        if (!sandboxed) openSrc ??= src;
         continue;
       }
 
-      const wrapper = element('figure', { dataEmbed: '' }, localParts(iframe, src, sizing));
-      addOpenLink(wrapper, src);
+      const wrapper = element('figure', { dataEmbed: '' }, localParts(iframe, src, sizing, sandboxed));
+      if (!sandboxed) addOpenLink(wrapper, src);
       parent.children[i] = wrapper;
     }
 
-    if (figure && openSrc) {
+    if (figure && hasLocal) {
       figure.properties = { ...figure.properties, dataEmbed: '' };
-      addOpenLink(figure, openSrc);
+      if (openSrc) addOpenLink(figure, openSrc);
     }
   };
 

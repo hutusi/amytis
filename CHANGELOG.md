@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Interactive Demos**: keep a demo as a standalone HTML page next to a post (`demos/raft.html`) and embed it with a plain `<figure><iframe src="./demos/raft.html" height="480" title="…"></iframe><figcaption>…</figcaption></figure>`. No new syntax; the file stays portable. Under the frame the caption is followed by an "Open in new tab" link. On paper the frame becomes its caption and URL, and in feeds a link to the demo. The demo follows the site's light and dark theme if it reads the theme, and `data-autoheight` fits the frame to the demo's content. See `docs/EMBEDS.md`; the showcase post has a working example.
+- **Interactive Demos**: keep a demo as a standalone HTML page next to a post (`demos/raft.html`) and embed it with a plain `<figure><iframe src="./demos/raft.html" height="480" title="…"></iframe><figcaption>…</figcaption></figure>`. No new syntax; the file stays portable. Under the frame the caption is followed by an "Open in new tab" link. On paper the frame becomes its caption and URL, and in feeds a link to the demo. The demo follows the site's light and dark theme if it reads the theme, and `data-autoheight` fits the frame to the demo's content. A demo with a `sandbox` attribute gets no link, since opened on its own it would run without the sandbox. Keep HTML you didn't write on another origin: a sandbox doesn't make it safe on yours. See `docs/EMBEDS.md`; the showcase post has a working example.
 - **The Link Check Covers Embeds**: the post-build link check now checks every iframe `src` like a link, so a demo missing from the export is reported, and fails the build under `linkCheck: 'error'`.
 
 ### Changed
