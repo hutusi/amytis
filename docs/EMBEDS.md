@@ -93,8 +93,12 @@ and whenever the reader switches theme. A demo that reads none of these
 stays as it is:
 
 - **`data-theme` on the iframe element.** A same-origin demo can read it
-  before its first paint, so it never flashes the wrong theme:
-  `window.frameElement?.dataset.theme`.
+  before its first paint: `window.frameElement?.dataset.theme`. The page
+  sets it once its own script has loaded, so a demo that loads before then
+  (near the top of a page, on a slow connection) finds nothing and starts
+  in its fallback, such as the system theme in the example below. The
+  `<html>` attribute and the message switch it as soon as the page's script
+  runs.
 - **`data-theme` on the demo's `<html>`**, for same-origin demos, so CSS can
   key off it: `html[data-theme="dark"] { … }`.
 - **A message**, which also reaches a sandboxed or cross-origin demo:

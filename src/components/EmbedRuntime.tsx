@@ -22,10 +22,10 @@ function sameOriginDocument(iframe: HTMLIFrameElement): Document | null {
 
 /**
  * Tell one embed the site theme: `data-theme` on the iframe element (a
- * same-origin demo can read `window.frameElement.dataset.theme` before its
- * first paint) and on the demo's `<html>`, plus a `postMessage` that also
- * reaches cross-origin and sandboxed demos. A demo that reads none of them
- * is left as it is.
+ * same-origin demo that loads after this runs can read
+ * `window.frameElement.dataset.theme` before its first paint) and on the
+ * demo's `<html>`, plus a `postMessage` that also reaches cross-origin and
+ * sandboxed demos. A demo that reads none of them is left as it is.
  */
 export function syncEmbedTheme(iframe: HTMLIFrameElement, theme: EmbedTheme) {
   iframe.dataset.theme = theme;
