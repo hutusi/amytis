@@ -85,6 +85,9 @@ export function fitEmbedHeight(iframe: HTMLIFrameElement): () => void {
   return () => {
     iframe.removeEventListener('load', attach);
     observer?.disconnect();
+    // Undo the fit: a remount (React Strict Mode mounts effects twice) must
+    // read the authored height again, not this run's fitted one.
+    iframe.style.height = authoredHeight;
   };
 }
 

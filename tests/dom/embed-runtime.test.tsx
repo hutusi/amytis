@@ -172,6 +172,22 @@ describe('fitEmbedHeight', () => {
     cleanup();
   });
 
+  test('cleanup puts the authored height back, so a remount starts from it', () => {
+    // React Strict Mode runs the effect, its cleanup, then the effect again.
+    nextFrame = () => sameOrigin(1432);
+    const iframe = document.createElement('iframe');
+    iframe.style.height = '250px';
+    fitEmbedHeight(iframe)();
+    expect(iframe.style.height).toBe('250px');
+
+    const cleanup = fitEmbedHeight(iframe);
+    expect(iframe.style.height).toBe('1432px');
+    fakeFor(iframe).doc = null;
+    iframe.dispatchEvent(new Event('load'));
+    expect(iframe.style.height).toBe('250px');
+    cleanup();
+  });
+
   test('a cross-origin demo keeps its height', () => {
     nextFrame = () => ({ doc: null, postMessage: mock(() => {}) });
     const iframe = document.createElement('iframe');
