@@ -8,6 +8,7 @@ import {
   EMBED_OPEN,
   EMBED_PRINT_NOTE,
 } from './ui-classes';
+import { stripUrlWhitespace } from './image-utils';
 
 /**
  * How an iframe takes its size (docs/EMBEDS.md):
@@ -72,8 +73,10 @@ export function classifyEmbedSizing(props: Properties): EmbedSizing {
  * figure with an "open in new tab" link, print and feed fallbacks and the
  * theme/auto-height runtime.
  */
-export function isLocalEmbedSrc(src: unknown, siteUrl?: string): src is string {
-  if (typeof src !== 'string' || !src.trim() || src.startsWith('#')) return false;
+export function isLocalEmbedSrc(rawSrc: unknown, siteUrl?: string): rawSrc is string {
+  if (typeof rawSrc !== 'string') return false;
+  const src = stripUrlWhitespace(rawSrc);
+  if (!src || src.startsWith('#')) return false;
   if (siteUrl && (src === siteUrl || src.startsWith(`${siteUrl}/`))) return true;
   return !URL_SCHEME_OR_PROTOCOL_RELATIVE.test(src);
 }
@@ -192,7 +195,8 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
       }
 
       const iframe = child;
-      const src = iframe.properties.src;
+      // As a browser reads it: a padded ` https://…` is external.
+      const src = typeof iframe.properties.src === 'string' ? stripUrlWhitespace(iframe.properties.src) : undefined;
       const local = isLocalEmbedSrc(src, siteUrl);
       const title = typeof iframe.properties.title === 'string' && iframe.properties.title.trim()
         ? iframe.properties.title

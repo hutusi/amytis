@@ -40,6 +40,11 @@ describe('rehypeMediaPaths', () => {
     }
   });
 
+  test('drops the whitespace browsers ignore around a src', () => {
+    expect(run('<iframe src=" https://example.com/embed "></iframe>')).toBe('<iframe src="https://example.com/embed"></iframe>');
+    expect(run('<video src="\n./clip.mp4 "></video>')).toBe('<video src="/flows/2026/11/16/clip.mp4"></video>');
+  });
+
   test('without an asset base, relative paths stay relative', () => {
     expect(run('<video src="./clip.mp4" poster="./clip.jpg"></video>', {}))
       .toBe('<video src="./clip.mp4" poster="./clip.jpg"></video>');

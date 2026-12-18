@@ -61,6 +61,13 @@ describe('isLocalEmbedSrc', () => {
     expect(isLocalEmbedSrc('https://site.test/posts/x/demo.html', 'https://site.test')).toBe(true);
   });
 
+  test('the whitespace browsers strip around a URL does not make it local', () => {
+    expect(isLocalEmbedSrc(' https://example.com/embed ')).toBe(false);
+    expect(isLocalEmbedSrc('\n//player.bilibili.com/player.html')).toBe(false);
+    expect(isLocalEmbedSrc('  ./demo.html ')).toBe(true);
+    expect(isLocalEmbedSrc('   ')).toBe(false);
+  });
+
   test('other hosts, schemes and empty values are not', () => {
     expect(isLocalEmbedSrc('https://www.youtube.com/embed/x', 'https://site.test')).toBe(false);
     expect(isLocalEmbedSrc('https://site.test.evil/x', 'https://site.test')).toBe(false);
@@ -128,6 +135,15 @@ describe('rehypeEmbeds (page)', () => {
     expect(run('<figure><iframe src="https://www.youtube.com/embed/x" title="Talk"></iframe><figcaption>Talk</figcaption></figure>')).toBe(
       `<figure><div data-embed-frame="" class="${EMBED_FRAME}"><iframe src="https://www.youtube.com/embed/x" title="Talk" data-embed-sizing="default"></iframe></div><figcaption>Talk</figcaption></figure>`,
     );
+  });
+
+  test('a padded external src stays external; a padded local one links without the padding', () => {
+    expect(run('<iframe src=" https://example.com/embed "></iframe>')).not.toContain('data-embed-open');
+    expect(run('<iframe src=" https://example.com/embed "></iframe>', { feed: true }))
+      .toBe('<iframe src=" https://example.com/embed "></iframe>');
+    const html = run('<iframe src="  ./demo.html "></iframe>');
+    expect(html).toContain(openLink('./demo.html'));
+    expect(html).toContain('title="demo.html"');
   });
 
   test('a relative src left unresolved still counts as local and prints as written', () => {

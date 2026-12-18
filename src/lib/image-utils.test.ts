@@ -57,6 +57,15 @@ describe('resolveContentImagePath', () => {
     expect(resolveContentImagePath('?v=2', 'posts/x')).toBeNull();
   });
 
+  test('strips the whitespace browsers strip around a URL attribute', () => {
+    // Pasted embed codes sometimes pad the URL; a browser still reads it as
+    // the external URL, so it must not resolve as a relative path.
+    expect(resolveContentImagePath(' https://example.com/embed ', 'posts/x')).toBeNull();
+    expect(resolveContentImagePath('\n\t//cdn.test/a.png ', 'posts/x')).toBeNull();
+    expect(resolveContentImagePath('  ./a.png\n', 'posts/x')).toBe('/posts/x/a.png');
+    expect(resolveContentImagePath('   ', 'posts/x')).toBeNull();
+  });
+
   test('treats backslashes as separators and keeps http-prefixed local filenames', () => {
     expect(resolveContentImagePath('images\\a.png', 'posts/x')).toBe('/posts/x/images/a.png');
     expect(resolveContentImagePath('http-flow.png', 'posts/x')).toBe('/posts/x/http-flow.png');

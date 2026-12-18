@@ -90,6 +90,27 @@ describe('Integration: video and audio embeds', () => {
     expect(html).toContain('<figcaption>Click a node to kill it.</figcaption>');
   });
 
+  // Browsers strip the whitespace around a URL attribute, so a padded
+  // external URL is still external: it must not resolve as a co-located file.
+  const PADDED = '<iframe src=" https://example.com/embed " title="Padded"></iframe>';
+
+  test('a padded external iframe src stays external on the page', async () => {
+    const html = await renderAsync(MarkdownRenderer({ content: PADDED, slug: 'posts/demo' }));
+    expect(html).not.toContain('/posts/demo/');
+    expect(html).not.toContain('data-embed-open');
+    // react-markdown drops a URL with a leading space as an unknown scheme;
+    // stripped like a browser strips it, the embed keeps its src.
+    expect(html).toContain('src="https://example.com/embed"');
+  });
+
+  test('a padded external iframe src stays external in a feed', () => {
+    const html = markdownToHtml(PADDED, {
+      absoluteUrls: { pageUrl: 'https://site.test/posts/demo/', siteUrl: 'https://site.test', imageBaseSlug: 'posts/demo' },
+    });
+    expect(html).toContain('<iframe src="https://example.com/embed" title="Padded"></iframe>');
+    expect(html).not.toContain('interactive demo');
+  });
+
   test('the showcase\'s styled podcast players keep their authored height', async () => {
     const post = getPostBySlug('multimedia-showcase');
     const html = await renderAsync(MarkdownRenderer({ content: post!.content, slug: post!.imageBaseSlug }));
