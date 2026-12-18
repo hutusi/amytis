@@ -145,6 +145,10 @@ function frame(iframe: Element, className: string): Element {
  *
  * In feed mode, a local iframe is replaced by a link to it instead.
  *
+ * An iframe with a `srcdoc` shows that inline document, not its `src` (the
+ * fallback for browsers without srcdoc), so it is no local demo: it is only
+ * sized, like an external embed.
+ *
  * A `sandbox`ed iframe is never linked to, on the page, on paper or in a
  * feed: opened on its own, the page would run at the site's origin without
  * the sandbox the author asked for. It keeps its frame and the theme
@@ -209,7 +213,9 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
       const iframe = child;
       // As a browser reads it: a padded ` https://…` is external.
       const src = typeof iframe.properties.src === 'string' ? stripUrlWhitespace(iframe.properties.src) : undefined;
-      const local = isLocalEmbedSrc(src, siteUrl);
+      // Even an empty srcdoc wins over src.
+      const showsSrcdoc = iframe.properties.srcDoc != null;
+      const local = !showsSrcdoc && isLocalEmbedSrc(src, siteUrl);
       // `sandbox` parses to a token list, empty for a bare attribute.
       const sandboxed = iframe.properties.sandbox != null;
       const title = typeof iframe.properties.title === 'string' && iframe.properties.title.trim()

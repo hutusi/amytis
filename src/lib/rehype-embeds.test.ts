@@ -197,6 +197,16 @@ describe('rehypeEmbeds (page)', () => {
       .toContain(`<div><div data-embed-frame="" class="${EMBED_FRAME}"><iframe src="https://www.youtube.com/embed/x" title="Talk"`);
   });
 
+  test('an iframe showing srcdoc is no local demo: its src page is never shown', () => {
+    for (const srcdoc of ['srcdoc="<p>inline</p>"', 'srcdoc=""']) {
+      const html = run(`<iframe src="/a/demo.html" ${srcdoc}></iframe>`);
+      expect(html).toStartWith(`<div data-embed-frame="" class="${EMBED_FRAME_BARE}">`);
+      expect(html).not.toContain('data-embed-open');
+      expect(html).not.toContain('data-embed-print');
+      expect(html).not.toContain('title=');
+    }
+  });
+
   test('a nested figure owns its own demo', () => {
     const html = run('<figure><figure><iframe src="/a/inner.html"></iframe><figcaption>Inner</figcaption></figure><figcaption>Outer</figcaption></figure>');
     expect(html).toStartWith('<figure><figure data-embed="">');
@@ -229,6 +239,11 @@ describe('rehypeEmbeds (feed)', () => {
   test('a demo wrapped inside a figure takes the figure\'s caption as its link title', () => {
     expect(run('<figure><div><iframe src="https://site.test/a/demo.html"></iframe></div><figcaption>Leader election</figcaption></figure>', { feed: true }))
       .toBe('<figure><div><p><a href="https://site.test/a/demo.html">Open the interactive demo: Leader election</a></p></div><figcaption>Leader election</figcaption></figure>');
+  });
+
+  test('an iframe showing srcdoc stays an iframe, not a link to its fallback src', () => {
+    const html = '<iframe src="https://site.test/a/demo.html" srcdoc="<p>inline</p>"></iframe>';
+    expect(run(html, { feed: true })).toBe(html);
   });
 
   test('external iframes pass through unchanged', () => {
