@@ -32,6 +32,7 @@ import rehypeZoomableImages from '@/lib/rehype-zoomable-images';
 import rehypePrintLinkUrls from '@/lib/print-urls';
 import rehypeImageMetadata from '@/lib/rehype-image-metadata';
 import rehypeMediaPaths from '@/lib/rehype-media-paths';
+import rehypeEmbeds from '@/lib/rehype-embeds';
 import rehypeFenceMeta from '@/lib/rehype-fence-meta';
 import { siteConfig } from '../../site.config';
 import { getTranslator } from '@/lib/i18n';
@@ -138,6 +139,16 @@ export default function MarkdownRenderer({ content, latex = false, slug, slugReg
     headingIdPrefix ? [rehypeRawHeadingIds, { prefix: headingIdPrefix }] : rehypeRawHeadingIds,
     [rehypeImageMetadata, { slug, cdnBaseUrl }],
     [rehypeMediaPaths, { slug, cdnBaseUrl }],
+    // After rehypeMediaPaths, so a co-located ./demo.html is already
+    // site-absolute: sizes every iframe and gives a local demo its figure.
+    [rehypeEmbeds, {
+      siteUrl: siteConfig.baseUrl.replace(/\/+$/, ''),
+      labels: {
+        open: t('embed_open'),
+        printNote: (url: string) => tWith('embed_print_note', { url }),
+        feedLink: (title: string) => tWith('embed_feed_link', { title }),
+      },
+    }],
   ];
 
   if (slugRegistry && slugRegistry.size > 0) {
@@ -300,20 +311,28 @@ export default function MarkdownRenderer({ content, latex = false, slug, slugReg
         />
       );
     },
-    // Wrap iframes in a 16:9 responsive container (covers YouTube, Vimeo, Bilibili, etc.)
+    // Iframes take the size rehype-embeds chose (docs/EMBEDS.md): numeric
+    // width + height keep their ratio at full width, a height alone stays
+    // fixed, neither is 16:9. An authored inline style renders as written.
+    // Lazy by default so embeds don't block load; `rest` spreads after, so an
+    // author's explicit loading= still wins.
     iframe: (props: React.ClassAttributes<HTMLIFrameElement> & React.IframeHTMLAttributes<HTMLIFrameElement> & ExtraProps) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { node: _node, width: _w, height: _h, className: _cls, ...rest } = props;
+      const { node: _node, width, height, className, style, ...rest } = props;
+      const data = rest as unknown as Record<string, unknown>;
+      if (data['data-embed-sizing'] === 'authored') {
+        return <iframe loading="lazy" {...rest} width={width} height={height} className={className} style={style} />;
+      }
+      const ratio = typeof data['data-embed-ratio'] === 'string' ? data['data-embed-ratio'] : undefined;
+      const fixedHeight = typeof data['data-embed-height'] === 'string' ? Number(data['data-embed-height']) : undefined;
+      const sizeStyle = ratio ? { aspectRatio: ratio } : fixedHeight ? { height: `${fixedHeight}px` } : undefined;
       return (
-        <div className="relative w-full my-6 rounded-lg overflow-hidden aspect-video">
-          <iframe
-            // Lazy by default so embeds (YouTube, Vimeo, …) don't block load;
-            // `rest` spreads after so an author's explicit loading= still wins.
-            loading="lazy"
-            {...rest}
-            className="absolute inset-0 w-full h-full border-0"
-          />
-        </div>
+        <iframe
+          loading="lazy"
+          {...rest}
+          className={sizeStyle ? 'block w-full border-0' : 'block w-full border-0 aspect-video'}
+          style={sizeStyle}
+        />
       );
     },
     // Ensure images are responsive and styled, using optimized image if dimensions exist

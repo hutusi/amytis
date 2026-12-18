@@ -47,3 +47,19 @@ export const META_LABEL_BASE = 'text-[10px] font-sans font-bold uppercase tracki
 export function metaLabel(tone: 'muted' | 'accent' = 'muted'): string {
   return `${META_LABEL_BASE} ${tone === 'accent' ? 'text-accent' : 'text-muted'}`;
 }
+
+/**
+ * Embedded pages (rehype-embeds, docs/EMBEDS.md). The frame clips an
+ * iframe's corners; a local demo's frame also draws a border and gives way to
+ * the print note on paper (an iframe prints as a blank box). A bare iframe's
+ * frame carries its own margin; inside a figure, the figure spaces it.
+ */
+export const EMBED_FRAME = 'overflow-hidden rounded-lg';
+export const EMBED_FRAME_BARE = 'my-6 overflow-hidden rounded-lg';
+export const EMBED_FRAME_LOCAL = 'overflow-hidden rounded-lg border border-line print:hidden';
+/** A local iframe with an authored `style` keeps its look; only print swaps it out. */
+export const EMBED_FRAME_AUTHORED = 'print:hidden';
+/** The caption row: the author's caption, then the "open in new tab" link. */
+export const EMBED_CAPTION = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1';
+export const EMBED_OPEN = 'shrink-0 print:hidden';
+export const EMBED_PRINT_NOTE = 'hidden print:block';

@@ -1,0 +1,241 @@
+import type { Element, ElementContent, Parents, Properties, Root } from 'hast';
+import {
+  EMBED_CAPTION,
+  EMBED_FRAME,
+  EMBED_FRAME_AUTHORED,
+  EMBED_FRAME_BARE,
+  EMBED_FRAME_LOCAL,
+  EMBED_OPEN,
+  EMBED_PRINT_NOTE,
+} from './ui-classes';
+
+/**
+ * How an iframe takes its size (docs/EMBEDS.md):
+ * - `authored`: it has an inline `style`, so it renders exactly as written.
+ * - `ratio`: numeric `width` and `height` set an aspect ratio at full width.
+ * - `height`: a numeric `height` alone (or with a `%` width) sets a fixed height at full width.
+ * - `default`: nothing usable, so 16:9 at full width.
+ */
+export type EmbedSizing =
+  | { kind: 'authored' }
+  | { kind: 'ratio'; ratio: string }
+  | { kind: 'height'; height: number }
+  | { kind: 'default' };
+
+export interface EmbedLabels {
+  /** The caption link that opens a local embed on its own. */
+  open: string;
+  /** The print placeholder's text for a local embed's absolute URL. */
+  printNote: (url: string) => string;
+  /** A feed's stand-in link for a local embed, given its title. */
+  feedLink: (title: string) => string;
+}
+
+export interface RehypeEmbedsOptions {
+  labels: EmbedLabels;
+  /**
+   * Site origin + base path, no trailing slash. A site-absolute src prints
+   * against it, and an absolute src under it (feeds run after
+   * rehype-absolute-urls) counts as local.
+   */
+  siteUrl?: string;
+  /**
+   * Feed output: a local embed becomes a link to it, since readers strip
+   * iframes and run no JavaScript. External iframes pass through unchanged.
+   */
+  feed?: boolean;
+}
+
+const URL_SCHEME_OR_PROTOCOL_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+
+/** A positive pixel count from an iframe width/height (`480`, `"480"`, `"480px"`), else null. */
+function pixels(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : null;
+  if (typeof value !== 'string') return null;
+  const match = /^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$/i.exec(value);
+  if (!match) return null;
+  const n = Number(match[1]);
+  return n > 0 ? n : null;
+}
+
+export function classifyEmbedSizing(props: Properties): EmbedSizing {
+  if (typeof props.style === 'string' && props.style.trim()) return { kind: 'authored' };
+  const height = pixels(props.height);
+  if (height === null) return { kind: 'default' };
+  const width = pixels(props.width);
+  return width === null ? { kind: 'height', height } : { kind: 'ratio', ratio: `${width} / ${height}` };
+}
+
+/**
+ * Whether an iframe src names a page of this site: relative or site-absolute,
+ * or absolute under `siteUrl`. Those are the author's own demos, which get a
+ * figure with an "open in new tab" link, print and feed fallbacks and the
+ * theme/auto-height runtime.
+ */
+export function isLocalEmbedSrc(src: unknown, siteUrl?: string): src is string {
+  if (typeof src !== 'string' || !src.trim() || src.startsWith('#')) return false;
+  if (siteUrl && (src === siteUrl || src.startsWith(`${siteUrl}/`))) return true;
+  return !URL_SCHEME_OR_PROTOCOL_RELATIVE.test(src);
+}
+
+function textContent(node: ElementContent): string {
+  if (node.type === 'text') return node.value;
+  if (node.type === 'element') return node.children.map(textContent).join('');
+  return '';
+}
+
+function collapse(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+/** The last path segment of a src, without query or fragment ("raft.html"). */
+function fileName(src: string): string {
+  const path = src.split(/[?#]/)[0] ?? src;
+  const last = path.split('/').filter(Boolean).pop() ?? '';
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
+function element(tagName: string, properties: Properties, children: ElementContent[] = []): Element {
+  return { type: 'element', tagName, properties, children };
+}
+
+function isElement(node: ElementContent | undefined, tagName: string): node is Element {
+  return node?.type === 'element' && node.tagName === tagName;
+}
+
+function absoluteUrl(src: string, siteUrl?: string): string {
+  return siteUrl && src.startsWith('/') && !src.startsWith('//') ? `${siteUrl}${src}` : src;
+}
+
+/** Sizing on the iframe as data attributes the MarkdownRenderer override reads. */
+function applySizing(iframe: Element, sizing: EmbedSizing) {
+  const props = iframe.properties;
+  props.dataEmbedSizing = sizing.kind;
+  if (sizing.kind === 'authored') return;
+  // CSS sizes the frame from here; the attributes would only fight it.
+  delete props.width;
+  delete props.height;
+  if (sizing.kind === 'ratio') props.dataEmbedRatio = sizing.ratio;
+  if (sizing.kind === 'height') props.dataEmbedHeight = String(sizing.height);
+}
+
+function frame(iframe: Element, className: string): Element {
+  return element('div', { dataEmbedFrame: '', className: className.split(' ') }, [iframe]);
+}
+
+/**
+ * Embedded pages, after rehype-raw and rehype-media-paths (so a co-located
+ * `./demo.html` is already site-absolute). Every iframe gets its sizing
+ * class (`classifyEmbedSizing`). A local one (`isLocalEmbedSrc`) becomes a
+ * `figure[data-embed]`: the author's figure, or a new one around a bare
+ * iframe. The figure holds the framed iframe, a print-only note with its
+ * absolute URL, and a caption row that ends in an "open in new tab" link. A
+ * missing `title` falls back to the caption text, then (local only) the file
+ * name.
+ *
+ * In feed mode, a local iframe is replaced by a link to it instead.
+ */
+export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
+  const { labels, siteUrl, feed = false } = options;
+
+  /** The figure's caption, created at the end when it has none. */
+  const ensureCaption = (figure: Element): Element => {
+    const existing = figure.children.find((child): child is Element => isElement(child, 'figcaption'));
+    if (existing) return existing;
+    const caption = element('figcaption', {});
+    figure.children.push(caption);
+    return caption;
+  };
+
+  const captionText = (figure: Element | undefined): string => {
+    const caption = figure?.children.find((child): child is Element => isElement(child, 'figcaption'));
+    return caption ? collapse(textContent(caption)) : '';
+  };
+
+  /** Page mode: the framed iframe and its print note, in place of the bare iframe. */
+  const localParts = (iframe: Element, src: string, sizing: EmbedSizing): ElementContent[] => [
+    frame(iframe, sizing.kind === 'authored' ? EMBED_FRAME_AUTHORED : EMBED_FRAME_LOCAL),
+    element('p', { dataEmbedPrint: '', dataPagefindIgnore: '', className: EMBED_PRINT_NOTE.split(' ') }, [
+      { type: 'text', value: labels.printNote(absoluteUrl(src, siteUrl)) },
+    ]),
+  ];
+
+  /** Page mode: the caption row, with the author's caption first and the open link last. */
+  const addOpenLink = (figure: Element, src: string) => {
+    const caption = ensureCaption(figure);
+    const authored = caption.children.filter((child) => child.type !== 'text' || child.value.trim());
+    caption.properties = { ...caption.properties, className: EMBED_CAPTION.split(' ') };
+    caption.children = [
+      ...(authored.length > 0 ? [element('div', {}, caption.children)] : []),
+      element('span', { dataPagefindIgnore: '', className: EMBED_OPEN.split(' ') }, [
+        element('a', { href: src, target: '_blank', rel: ['noopener'], dataEmbedOpen: '' }, [
+          { type: 'text', value: labels.open },
+        ]),
+      ]),
+    ];
+  };
+
+  const walk = (parent: Parents) => {
+    const figure = parent.type === 'element' && parent.tagName === 'figure' ? parent : undefined;
+    let openSrc: string | undefined;
+
+    for (let i = 0; i < parent.children.length; i++) {
+      const child = parent.children[i];
+      if (child.type !== 'element') continue;
+      if (child.tagName !== 'iframe') {
+        walk(child);
+        continue;
+      }
+
+      const iframe = child;
+      const src = iframe.properties.src;
+      const local = isLocalEmbedSrc(src, siteUrl);
+      const title = typeof iframe.properties.title === 'string' && iframe.properties.title.trim()
+        ? iframe.properties.title
+        : captionText(figure) || (local ? fileName(src) || src : '');
+      if (title) iframe.properties.title = title;
+
+      if (feed) {
+        if (!local) continue;
+        const link = element('p', {}, [
+          element('a', { href: src }, [{ type: 'text', value: labels.feedLink(title || src) }]),
+        ]);
+        parent.children.splice(i, 1, link);
+        continue;
+      }
+
+      const sizing = classifyEmbedSizing(iframe.properties);
+      applySizing(iframe, sizing);
+
+      if (!local) {
+        if (sizing.kind !== 'authored') parent.children[i] = frame(iframe, figure ? EMBED_FRAME : EMBED_FRAME_BARE);
+        continue;
+      }
+
+      if (figure) {
+        const parts = localParts(iframe, src, sizing);
+        parent.children.splice(i, 1, ...parts);
+        i += parts.length - 1;
+        openSrc ??= src;
+        continue;
+      }
+
+      const wrapper = element('figure', { dataEmbed: '' }, localParts(iframe, src, sizing));
+      addOpenLink(wrapper, src);
+      parent.children[i] = wrapper;
+    }
+
+    if (figure && openSrc) {
+      figure.properties = { ...figure.properties, dataEmbed: '' };
+      addOpenLink(figure, openSrc);
+    }
+  };
+
+  return (tree: Root) => {
+    walk(tree);
+  };
+}
