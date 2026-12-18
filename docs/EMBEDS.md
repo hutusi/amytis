@@ -74,9 +74,10 @@ or for an embed code that already has its own wrapper `<div>`.
 `data-autoheight` fits the frame to the demo's content height whenever the
 content resizes: when it loads, and when it expands a panel or adds rows. It
 works only for a demo on your own site (same origin) without a `sandbox`
-attribute; a cross-origin or sandboxed demo stays at its `height`. That
-`height` is also what readers without JavaScript and other Markdown tools
-see, so give a sensible one.
+attribute; a cross-origin or sandboxed demo stays at its `height`, and a
+demo that navigates to such a page goes back to it. That `height` is also
+what readers without JavaScript and other Markdown tools see, so give a
+sensible one.
 
 Don't size the demo's page to the viewport (`height: 100vh`, or
 `html, body { height: 100% }`) when you use it: its content then follows the

@@ -8,10 +8,7 @@ export const EMBED_THEME_MESSAGE = 'amytis:theme';
 
 export type EmbedTheme = 'light' | 'dark';
 
-// Below this a measurement is the empty about:blank a lazy iframe shows
-// before it loads, not the demo. Above the cap a demo sized in vh units would
-// grow with every fit; stop it there.
-const MIN_AUTO_HEIGHT = 32;
+// A demo sized in vh units would grow with every fit; stop it here.
 const MAX_AUTO_HEIGHT = 10000;
 
 /** The demo's document when it is same-origin and reachable, else null. */
@@ -44,9 +41,12 @@ export function syncEmbedTheme(iframe: HTMLIFrameElement, theme: EmbedTheme) {
 /**
  * Keep a same-origin iframe as tall as its content, from each load on.
  * Returns the cleanup. Cross-origin and sandboxed demos keep their authored
- * height: their document is out of reach.
+ * height: their document is out of reach. A demo that navigates to such a
+ * page gets that height back, rather than keeping its last fit.
  */
 export function fitEmbedHeight(iframe: HTMLIFrameElement): () => void {
+  // The height the page rendered with (the authored `height`), before any fit.
+  const authoredHeight = iframe.style.height;
   let observer: ResizeObserver | undefined;
 
   const attach = () => {
@@ -54,13 +54,19 @@ export function fitEmbedHeight(iframe: HTMLIFrameElement): () => void {
     observer = undefined;
     const doc = sameOriginDocument(iframe);
     const root = doc?.documentElement;
-    if (!doc || !root) return;
+    if (!doc || !root) {
+      iframe.style.height = authoredHeight;
+      return;
+    }
+    // A lazy iframe shows the initial about:blank until it loads: there is
+    // nothing to fit yet, and its empty body is not the demo being short.
+    if (doc.URL === 'about:blank') return;
     const fit = () => {
       // The <html> box is the content's height (body margins included) unless
       // the demo pins it to the viewport; the body's scrollHeight adds content
-      // that overflows it.
+      // that overflows it. Zero means the document isn't laid out.
       const height = Math.ceil(Math.max(root.offsetHeight, doc.body?.scrollHeight ?? 0));
-      if (height < MIN_AUTO_HEIGHT) return;
+      if (height <= 0) return;
       iframe.style.height = `${Math.min(height, MAX_AUTO_HEIGHT)}px`;
     };
     // The demo's own ResizeObserver: one from this window may not see layout

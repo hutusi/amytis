@@ -43,8 +43,10 @@ function fakeFor(iframe: HTMLIFrameElement): FakeFrame {
   return frame;
 }
 
-function sameOrigin(height = 0): FakeFrame {
+/** A loaded same-origin demo; `url: 'about:blank'` is the document a lazy iframe shows before it loads. */
+function sameOrigin(height = 0, url = 'http://localhost:3000/posts/x/demo.html'): FakeFrame {
   const doc = document.implementation.createHTMLDocument('demo');
+  Object.defineProperty(doc, 'URL', { configurable: true, value: url });
   Object.defineProperty(doc.documentElement, 'offsetHeight', { configurable: true, value: height });
   return { doc, postMessage: mock(() => {}) };
 }
@@ -128,15 +130,46 @@ describe('fitEmbedHeight', () => {
     expect(observed).toHaveLength(0);
   });
 
-  test('ignores the empty pre-load document and caps a runaway height', () => {
-    nextFrame = () => sameOrigin(16);
+  test('waits out the pre-load about:blank, then fits the demo once it loads', () => {
+    nextFrame = () => sameOrigin(16, 'about:blank');
     const iframe = document.createElement('iframe');
     iframe.style.height = '480px';
     fitEmbedHeight(iframe);
     expect(iframe.style.height).toBe('480px');
+    expect(observerCallback).toBeNull();
+
+    fakeFor(iframe).doc = sameOrigin(300).doc;
+    iframe.dispatchEvent(new Event('load'));
+    expect(iframe.style.height).toBe('300px');
+  });
+
+  test('fits genuinely short content, and caps a runaway height', () => {
+    nextFrame = () => sameOrigin(100);
+    const iframe = document.createElement('iframe');
+    iframe.style.height = '480px';
+    fitEmbedHeight(iframe);
+    expect(iframe.style.height).toBe('100px');
+    setHeight(fakeFor(iframe), 20);
+    observerCallback!();
+    expect(iframe.style.height).toBe('20px');
     setHeight(fakeFor(iframe), 50000);
     observerCallback!();
     expect(iframe.style.height).toBe('10000px');
+  });
+
+  test('a demo that navigates out of reach gets its authored height back', () => {
+    nextFrame = () => sameOrigin(1432);
+    const iframe = document.createElement('iframe');
+    iframe.style.height = '250px';
+    const cleanup = fitEmbedHeight(iframe);
+    expect(iframe.style.height).toBe('1432px');
+
+    // A cross-origin page: its document is null to us.
+    fakeFor(iframe).doc = null;
+    iframe.dispatchEvent(new Event('load'));
+    expect(iframe.style.height).toBe('250px');
+    expect(observed).toHaveLength(0);
+    cleanup();
   });
 
   test('a cross-origin demo keeps its height', () => {
