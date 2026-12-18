@@ -38,20 +38,23 @@ Article images open in a full-screen lightbox when clicked. Linked images
 with an inline `style` (badges, icons) never zoom.
 
 Video and audio are raw HTML in Markdown and MDX alike. Paste a site's
-`<iframe>` embed code (YouTube, Bilibili, Vimeo…) as it is: every iframe
-renders lazily in a responsive 16:9 box, so it needs no wrapper `<div>`.
-Write embed URLs with `https://` (Bilibili's share code starts with `//`,
-which feed readers can't resolve) and add `&autoplay=0` to a Bilibili
-player URL. Many feed readers drop iframes, so add a plain link to the
-video too. Keep a `<video>` or `<audio>` opening tag on one line, with a
-blank line before it: Markdown reads a multi-line tag as HTML only for
-block tags like `<div>` and `<iframe>`, so a `<video` whose `>` sits on its
-own line renders as text and an empty quote (wrapping it in a `<div>` also
-works). `<video>`, `<audio>`, `<source>` and `<track>` paths and video
-`poster`s resolve like image paths (`rehype-media-paths`): `./clip.mp4` in
-a folder post or folder flow points at the file next to it, on the page,
-in the flow stream and in feeds. `images.cdnBaseUrl` prefixes posters but
-not media files.
+`<iframe>` embed code (YouTube, Bilibili, Vimeo…) as it is, with no
+wrapper `<div>`: every iframe renders lazily at full column width, keeping
+the ratio of its `width` and `height` (a `height` alone stays fixed,
+neither is 16:9). An iframe with an inline `style` renders exactly as
+written. Interactive demos kept next to the post are iframes too; see
+[`EMBEDS.md`](./EMBEDS.md). Write embed URLs with `https://` (Bilibili's
+share code starts with `//`, which feed readers can't resolve) and add
+`&autoplay=0` to a Bilibili player URL. Many feed readers drop iframes, so
+add a plain link to the video too. Keep a `<video>` or `<audio>` opening
+tag on one line, with a blank line before it: Markdown reads a multi-line
+tag as HTML only for block tags like `<div>` and `<iframe>`, so a `<video`
+whose `>` sits on its own line renders as text and an empty quote
+(wrapping it in a `<div>` also works). `<video>`, `<audio>`, `<source>`,
+`<track>` and `<iframe>` paths and video `poster`s resolve like image
+paths (`rehype-media-paths`): `./clip.mp4` in a folder post or folder flow
+points at the file next to it, on the page, in the flow stream and in
+feeds. `images.cdnBaseUrl` prefixes posters but not media files.
 
 ### Creating Posts
 

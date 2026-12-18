@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubble sort, one comparison at a time</title>
+<script>
+  // Follow the embedding page's theme from the first paint (same-origin),
+  // then keep following it (docs/EMBEDS.md, "Theme"). Opened on its own, the
+  // demo follows the system preference.
+  document.documentElement.dataset.theme = window.frameElement?.dataset.theme
+    ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  window.addEventListener('message', (event) => {
+    if (event.data?.type === 'amytis:theme') document.documentElement.dataset.theme = event.data.theme;
+  });
+</script>
+<style>
+  :root { --bg: #ffffff; --fg: #1f2937; --muted: #6b7280; --bar: #94a3b8; --hot: #d97706; --done: #059669; --line: #e5e7eb; color-scheme: light; }
+  html[data-theme="dark"] { --bg: #111827; --fg: #e5e7eb; --muted: #9ca3af; --bar: #475569; --hot: #fbbf24; --done: #34d399; --line: #374151; color-scheme: dark; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 160px; }
+  .bar { flex: 1; border-radius: 4px 4px 0 0; background: var(--bar); transition: height 0.2s; }
+  .bar.hot { background: var(--hot); }
+  .bar.done { background: var(--done); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  button { font: inherit; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+  .status { color: var(--muted); }
+  ol { margin: 12px 0 0; padding-left: 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="bars" id="bars"></div>
+<div class="controls">
+  <button id="step">Step</button>
+  <button id="shuffle">Shuffle</button>
+  <button id="log-toggle">Show log</button>
+  <span class="status" id="status"></span>
+</div>
+<ol id="log" hidden></ol>
+<script>
+  const barsEl = document.getElementById('bars');
+  const statusEl = document.getElementById('status');
+  const logEl = document.getElementById('log');
+  const logToggle = document.getElementById('log-toggle');
+  let values, i, end, swaps;
+
+  function reset() {
+    values = Array.from({ length: 12 }, () => 10 + Math.floor(Math.random() * 90));
+    i = 0;
+    end = values.length - 1;
+    swaps = 0;
+    logEl.replaceChildren();
+    draw();
+  }
+
+  function draw() {
+    barsEl.replaceChildren(...values.map((value, index) => {
+      const bar = document.createElement('div');
+      bar.className = 'bar' + (index > end ? ' done' : index === i || index === i + 1 ? ' hot' : '');
+      bar.style.height = value + '%';
+      return bar;
+    }));
+    statusEl.textContent = end <= 0 ? `Sorted with ${swaps} swaps.` : `Comparing positions ${i + 1} and ${i + 2}.`;
+  }
+
+  function step() {
+    if (end <= 0) return;
+    const [a, b] = [values[i], values[i + 1]];
+    const swap = a > b;
+    if (swap) {
+      [values[i], values[i + 1]] = [b, a];
+      swaps++;
+    }
+    const entry = document.createElement('li');
+    entry.textContent = `${a} vs ${b}: ${swap ? 'swap' : 'keep'}`;
+    logEl.append(entry);
+    i++;
+    if (i >= end) {
+      i = 0;
+      end--;
+    }
+    draw();
+  }
+
+  document.getElementById('step').addEventListener('click', step);
+  document.getElementById('shuffle').addEventListener('click', reset);
+  logToggle.addEventListener('click', () => {
+    logEl.hidden = !logEl.hidden;
+    logToggle.textContent = logEl.hidden ? 'Show log' : 'Hide log';
+  });
+  reset();
+</script>
+</body>
+</html>

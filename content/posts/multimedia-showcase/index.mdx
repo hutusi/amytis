@@ -8,7 +8,7 @@ coverImage: "text:Media"
 toc: true
 ---
 
-This post tests how Amytis renders multimedia content embedded via raw HTML iframes and native HTML5 media elements. Since `rehype-raw` is enabled, standard HTML embed codes work directly inside Markdown.
+This post tests how Amytis renders multimedia content embedded via raw HTML iframes and native HTML5 media elements, and interactive demos kept next to the post. Since `rehype-raw` is enabled, standard HTML embed codes work directly inside Markdown.
 
 ---
 
@@ -253,11 +253,31 @@ Talk slides exported as images (Keynote, PowerPoint, Google Slides) go in a `:::
 
 ---
 
+## Interactive Demos
+
+An interactive demo is a standalone HTML page kept next to the post (here `demos/bubble-sort.html`), embedded with a plain HTML figure. A `height` alone fixes the frame's height, and `data-autoheight` lets the frame grow with its content: show the log and watch it. The demo also follows the site's light and dark theme, so try the theme toggle.
+
+<figure>
+  <iframe src="./demos/bubble-sort.html" height="250" data-autoheight title="Bubble sort, one comparison at a time"></iframe>
+  <figcaption>Bubble sort, one comparison at a time. Press <strong>Step</strong> to compare the highlighted pair.</figcaption>
+</figure>
+
+```html
+<figure>
+  <iframe src="./demos/bubble-sort.html" height="250" data-autoheight title="Bubble sort"></iframe>
+  <figcaption>Bubble sort, one comparison at a time.</figcaption>
+</figure>
+```
+
+Numeric `width` and `height` keep their ratio at full width instead, and an iframe with neither is 16:9. The build's link check reports a missing demo file. See `docs/EMBEDS.md` for the sizing rules and how a demo reads the theme.
+
+---
+
 ## Embed Best Practices
 
 When embedding third-party media, keep these in mind:
 
-- **Responsive sizing**: Wrap iframes in a `padding-bottom: 56.25%; position: relative` container to maintain 16:9 ratio.
+- **Responsive sizing**: Keep the `width` and `height` from the embed code: Amytis keeps that ratio at full column width. A `height` alone stays fixed, and an iframe with an inline `style` renders exactly as written.
 - **`loading="lazy"`**: Add this to below-the-fold embeds to defer loading and improve page speed.
 - **`title` attribute**: Always provide a descriptive `title` for screen reader accessibility.
 - **Privacy-enhanced mode**: YouTube supports `youtube-nocookie.com` to reduce tracking when embeds don't auto-play.
