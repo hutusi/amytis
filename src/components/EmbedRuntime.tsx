@@ -94,9 +94,15 @@ export function fitEmbedHeight(iframe: HTMLIFrameElement): () => void {
   };
 }
 
+/**
+ * The iframes this runtime owns: those whose nearest demo figure is its own.
+ * A demo figure nested inside another has its own runtime; two runtimes on
+ * one iframe would each remember a different "authored" height.
+ */
 function figureFrames(marker: HTMLElement | null): HTMLIFrameElement[] {
   const figure = marker?.closest('figure[data-embed]');
-  return figure ? Array.from(figure.querySelectorAll('iframe')) : [];
+  if (!figure) return [];
+  return Array.from(figure.querySelectorAll('iframe')).filter((iframe) => iframe.closest('figure[data-embed]') === figure);
 }
 
 /**

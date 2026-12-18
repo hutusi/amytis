@@ -238,4 +238,33 @@ describe('EmbedRuntime', () => {
     two.dispatchEvent(new Event('load'));
     expect(fakeFor(two).postMessage).toHaveBeenCalledWith({ type: EMBED_THEME_MESSAGE, theme: 'dark' }, '*');
   });
+
+  test('a nested demo figure\'s iframe has one owner: its own runtime', async () => {
+    nextFrame = () => sameOrigin(700);
+    render(
+      <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+        <figure data-embed="">
+          <div data-embed-frame=""><iframe title="outer" data-autoheight="" style={{ height: '300px' }} /></div>
+          <figure data-embed="">
+            <div data-embed-frame=""><iframe title="inner" data-autoheight="" style={{ height: '250px' }} /></div>
+            <EmbedRuntime />
+          </figure>
+          <EmbedRuntime />
+        </figure>
+      </ThemeProvider>,
+    );
+    const inner = screen.getByTitle('inner') as HTMLIFrameElement;
+    const outer = screen.getByTitle('outer') as HTMLIFrameElement;
+    await waitFor(() => expect(inner.dataset.theme).toBe('light'));
+    expect(inner.style.height).toBe('700px');
+    // One owner each: the inner demo hears the theme as often as the outer
+    // one, not twice as often (once from each runtime).
+    expect(fakeFor(inner).postMessage.mock.calls.length).toBe(fakeFor(outer).postMessage.mock.calls.length);
+
+    // Out of reach, the inner demo returns to its own authored height, not
+    // to a height a second owner would have remembered after the first fit.
+    fakeFor(inner).doc = null;
+    inner.dispatchEvent(new Event('load'));
+    expect(inner.style.height).toBe('250px');
+  });
 });
