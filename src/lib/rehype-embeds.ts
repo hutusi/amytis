@@ -140,6 +140,9 @@ function frame(iframe: Element, className: string): Element {
  * missing `title` falls back to the caption text, then (local only) the file
  * name.
  *
+ * The figure is the nearest one around the iframe, through wrapper elements
+ * (`<figure><div><iframe>`), until a nested figure takes over.
+ *
  * In feed mode, a local iframe is replaced by a link to it instead.
  *
  * A `sandbox`ed iframe is never linked to, on the page, on paper or in a
@@ -189,16 +192,17 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
     ];
   };
 
-  const walk = (parent: Parents) => {
-    const figure = parent.type === 'element' && parent.tagName === 'figure' ? parent : undefined;
-    let hasLocal = false;
-    let openSrc: string | undefined;
-
+  /**
+   * Walk `parent`, whose nearest enclosing figure is `figure`. Author
+   * figures holding a local demo are collected in `demoFigures` with the
+   * src their open link goes to, and finished once the whole tree is seen.
+   */
+  const walk = (parent: Parents, figure: Element | undefined, demoFigures: Map<Element, { open?: string }>) => {
     for (let i = 0; i < parent.children.length; i++) {
       const child = parent.children[i];
       if (child.type !== 'element') continue;
       if (child.tagName !== 'iframe') {
-        walk(child);
+        walk(child, child.tagName === 'figure' ? child : figure, demoFigures);
         continue;
       }
 
@@ -234,8 +238,9 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
         const parts = localParts(iframe, src, sizing, sandboxed);
         parent.children.splice(i, 1, ...parts);
         i += parts.length - 1;
-        hasLocal = true;
-        if (!sandboxed) openSrc ??= src;
+        const demos = demoFigures.get(figure) ?? {};
+        if (!sandboxed) demos.open ??= src;
+        demoFigures.set(figure, demos);
         continue;
       }
 
@@ -243,14 +248,14 @@ export default function rehypeEmbeds(options: RehypeEmbedsOptions) {
       if (!sandboxed) addOpenLink(wrapper, src);
       parent.children[i] = wrapper;
     }
-
-    if (figure && hasLocal) {
-      figure.properties = { ...figure.properties, dataEmbed: '' };
-      if (openSrc) addOpenLink(figure, openSrc);
-    }
   };
 
   return (tree: Root) => {
-    walk(tree);
+    const demoFigures = new Map<Element, { open?: string }>();
+    walk(tree, undefined, demoFigures);
+    for (const [figure, { open }] of demoFigures) {
+      figure.properties = { ...figure.properties, dataEmbed: '' };
+      if (open) addOpenLink(figure, open);
+    }
   };
 }

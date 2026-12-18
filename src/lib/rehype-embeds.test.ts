@@ -181,6 +181,29 @@ describe('rehypeEmbeds (page)', () => {
     expect(html).not.toContain('Interactive demo: https://site.test/a/untrusted.html');
   });
 
+  test('a demo wrapped in other markup inside a figure still belongs to that figure', () => {
+    const html = run('<figure><div class="wide"><iframe src="/a/demo.html"></iframe></div><figcaption>Leader election</figcaption></figure>');
+    expect(html).toBe(
+      '<figure data-embed="">' +
+        '<div class="wide">' +
+        `<div data-embed-frame="" class="${EMBED_FRAME_LOCAL}"><iframe src="/a/demo.html" title="Leader election" data-embed-sizing="default"></iframe></div>` +
+        printNote('https://site.test/a/demo.html') +
+        '</div>' +
+        `<figcaption class="${EMBED_CAPTION}"><div>Leader election</div>${openLink('/a/demo.html')}</figcaption>` +
+        '</figure>',
+    );
+    // An external embed wrapped the same way is framed as part of the figure, without the bare margin.
+    expect(run('<figure><div><iframe src="https://www.youtube.com/embed/x"></iframe></div><figcaption>Talk</figcaption></figure>'))
+      .toContain(`<div><div data-embed-frame="" class="${EMBED_FRAME}"><iframe src="https://www.youtube.com/embed/x" title="Talk"`);
+  });
+
+  test('a nested figure owns its own demo', () => {
+    const html = run('<figure><figure><iframe src="/a/inner.html"></iframe><figcaption>Inner</figcaption></figure><figcaption>Outer</figcaption></figure>');
+    expect(html).toStartWith('<figure><figure data-embed="">');
+    expect(html).toContain('title="Inner"');
+    expect(html).toContain('<figcaption>Outer</figcaption></figure>');
+  });
+
   test('embeds nested in other markup are found', () => {
     expect(run('<div class="grid"><iframe src="/a/demo.html"></iframe></div>')).toContain('<div class="grid"><figure data-embed="">');
   });
@@ -201,6 +224,11 @@ describe('rehypeEmbeds (feed)', () => {
   test('a sandboxed local demo stays an iframe, not a link that would drop its sandbox', () => {
     const html = '<iframe src="https://site.test/a/demo.html" sandbox="allow-scripts" title="Demo"></iframe>';
     expect(run(html, { feed: true })).toBe(html);
+  });
+
+  test('a demo wrapped inside a figure takes the figure\'s caption as its link title', () => {
+    expect(run('<figure><div><iframe src="https://site.test/a/demo.html"></iframe></div><figcaption>Leader election</figcaption></figure>', { feed: true }))
+      .toBe('<figure><div><p><a href="https://site.test/a/demo.html">Open the interactive demo: Leader election</a></p></div><figcaption>Leader election</figcaption></figure>');
   });
 
   test('external iframes pass through unchanged', () => {
