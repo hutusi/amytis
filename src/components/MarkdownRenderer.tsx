@@ -8,6 +8,7 @@ import CodeBlock from '@/components/CodeBlock';
 import CodeGroup from '@/components/CodeGroup';
 import GithubAlert from '@/components/GithubAlert';
 import SlideDeck from '@/components/SlideDeck';
+import EmbedControls from '@/components/EmbedControls';
 import ExternalLinkIcon from '@/components/ExternalLinkIcon';
 import ArticleCopyCleaner from '@/components/ArticleCopyCleaner';
 import remarkGfm from 'remark-gfm';
@@ -333,6 +334,19 @@ export default function MarkdownRenderer({ content, latex = false, slug, slugReg
           className={sizeStyle ? 'block w-full border-0' : 'block w-full border-0 aspect-video'}
           style={sizeStyle}
         />
+      );
+    },
+    // A local demo's figure (rehype-embeds) mounts the theme sync and
+    // auto-height runtime; every other figure renders as written.
+    figure: (props: React.HTMLAttributes<HTMLElement> & ExtraProps) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { node: _node, children, ...rest } = props;
+      const isEmbed = (rest as Record<string, unknown>)['data-embed'] !== undefined;
+      return (
+        <figure {...rest}>
+          {children}
+          {isEmbed && <EmbedControls />}
+        </figure>
       );
     },
     // Ensure images are responsive and styled, using optimized image if dimensions exist

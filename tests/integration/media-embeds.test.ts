@@ -67,6 +67,8 @@ describe('Integration: video and audio embeds', () => {
     for (const headingIdPrefix of [undefined, 'f-2026-11-16-']) {
       const html = await renderAsync(MarkdownRenderer({ content: DEMO, slug: 'posts/raft', headingIdPrefix }));
       expect(html).toContain('<figure data-embed="">');
+      // EmbedControls renders nothing on the server; the runtime mounts after hydration.
+      expect(html).not.toContain('data-embed-runtime');
       expect(html).toContain('<iframe loading="lazy" src="/posts/raft/demos/raft.html" title="Raft leader election" data-embed-sizing="height" data-embed-height="480" class="block w-full border-0" style="height:480px"></iframe>');
       expect(html).toMatch(/<figcaption class="[^"]*"><div>Click a node to kill it\.<\/div><span data-pagefind-ignore="" class="[^"]*print:hidden[^"]*"><a data-embed-open="" href="\/posts\/raft\/demos\/raft\.html" target="_blank" rel="noopener" class="[^"]*">Open in new tab<\/a><\/span><\/figcaption>/);
       expect(html).toMatch(/<p data-embed-print="" data-pagefind-ignore="" class="hidden print:block">Interactive demo: https?:\/\/[^<]+\/posts\/raft\/demos\/raft\.html<\/p>/);
