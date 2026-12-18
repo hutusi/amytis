@@ -105,8 +105,10 @@ export function scanPage(html: string): PageScan {
     } else if (node.tagName === 'iframe') {
       // An embedded page (docs/EMBEDS.md) is a document like a link target: a
       // co-located demo that didn't make it into the export is a broken link.
+      // A srcdoc, even an empty one, is what the frame shows; src is then only
+      // a fallback for browsers without srcdoc, so a missing one breaks nothing.
       const src = stringProp(node, 'src');
-      if (src) scan.links.push(src);
+      if (src && node.properties?.srcDoc == null) scan.links.push(src);
     } else if (node.tagName === 'span' && hasClass(node, 'wikilink--broken')) {
       // remark-wikilinks: title="[[target]] not found"
       const title = stringProp(node, 'title') ?? '';

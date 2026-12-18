@@ -267,7 +267,9 @@ describe('checkSite: iframe embeds', () => {
     const report = checkSite(makeSite({
       'posts/raft/index.html': page(
         '<iframe src="/posts/raft/demos/raft.html"></iframe><iframe src="/posts/raft/demos/gone.html"></iframe>' +
-        '<iframe src="https://www.youtube.com/embed/x"></iframe><iframe srcdoc="<p>inline</p>"></iframe>',
+        '<iframe src="https://www.youtube.com/embed/x"></iframe><iframe srcdoc="<p>inline</p>"></iframe>' +
+        // srcdoc wins over src, so the fallback src isn't what the frame shows.
+        '<iframe src="/posts/raft/demos/fallback.html" srcdoc="<p>inline</p>"></iframe><iframe src="/posts/raft/demos/fallback.html" srcdoc=""></iframe>',
       ),
       'posts/raft/demos/raft.html': page('<a href="./raft.js">source</a><a href="./missing.js">broken</a>'),
       'posts/raft/demos/raft.js': '',
