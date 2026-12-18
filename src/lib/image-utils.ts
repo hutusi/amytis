@@ -33,6 +33,15 @@ export function shouldBypassImageOptimization(src: string): boolean {
 const URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
+ * An HTML URL attribute (`src`, `poster`, `href`) without the leading and
+ * trailing ASCII whitespace browsers strip before parsing it: a pasted
+ * `src=" https://x.test/embed "` is the external URL, not a relative path.
+ */
+export function stripUrlWhitespace(url: string): string {
+  return url.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '');
+}
+
+/**
  * Collapse `.` / `..` / empty segments of a site path. Returns null when the
  * path climbs above the site root (`/../x`). Dependency-free (no node:path)
  * because components share this module.
@@ -52,10 +61,12 @@ function normalizeSitePath(sitePath: string): string | null {
 }
 
 /**
- * Raw-HTML media elements whose `src` names a file, resolved like an image
- * src. (A `<source>` inside `<picture>` carries srcset, never src.)
+ * Raw-HTML elements whose `src` names a co-located file, resolved like an
+ * image src: media (`<video>`, `<audio>`, `<source>`, `<track>`) and embedded
+ * pages (`<iframe src="./demo.html">`, docs/EMBEDS.md). (A `<source>` inside
+ * `<picture>` carries srcset, never src.)
  */
-export const MEDIA_SRC_TAGS: ReadonlySet<string> = new Set(['video', 'audio', 'source', 'track']);
+export const MEDIA_SRC_TAGS: ReadonlySet<string> = new Set(['video', 'audio', 'source', 'track', 'iframe']);
 
 /**
  * Public site path ('/posts/my-post/images/x.png') for an image src as
@@ -74,7 +85,9 @@ export const MEDIA_SRC_TAGS: ReadonlySet<string> = new Set(['video', 'audio', 's
  * feed rendering so a co-located file resolves to the same URL on every
  * surface.
  */
-export function resolveContentImagePath(src: string, slug?: string): string | null {
+export function resolveContentImagePath(rawSrc: string, slug?: string): string | null {
+  // Browsers strip this whitespace; left on, ` https://…` reads as a relative path.
+  const src = stripUrlWhitespace(rawSrc);
   if (!src || src.startsWith('#')) return null;
   // Only the path is normalized. A query or fragment (`?v=2`, `#t=10`, a
   // signed token holding `//` or `../`) is kept verbatim after it.

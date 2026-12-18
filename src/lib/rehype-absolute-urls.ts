@@ -1,6 +1,6 @@
 import { visit } from 'unist-util-visit';
 import type { Root, Element } from 'hast';
-import { MEDIA_SRC_TAGS, getCdnImageUrl, resolveContentImagePath } from './image-utils';
+import { MEDIA_SRC_TAGS, getCdnImageUrl, resolveContentImagePath, stripUrlWhitespace } from './image-utils';
 
 export interface AbsoluteUrlsOptions {
   /** Absolute URL of the page the HTML belongs to (trailing-slash form). */
@@ -20,7 +20,10 @@ export interface AbsoluteUrlsOptions {
 const URL_ATTRS = ['src', 'href', 'poster'] as const;
 const SKIP_URL_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;
 
-function absolutize(url: string, base: string): string {
+function absolutize(rawUrl: string, base: string): string {
+  // As a browser reads the attribute: `"   "` is empty, not a link to the
+  // page itself, and `" https://…"` is that external URL.
+  const url = stripUrlWhitespace(rawUrl);
   if (url === '' || SKIP_URL_RE.test(url)) return url;
   try {
     return new URL(url, base).toString();
@@ -35,9 +38,9 @@ function absolutize(url: string, base: string): string {
  * HTML, so text that merely looks like `src="…"` (code samples) is never
  * touched. `<img src>`, `<video poster>` and `<img>`/`<source>` srcset
  * candidates go through the same resolver as the on-page image pipeline
- * (plus the CDN prefix), and media `src` (rehype-media-paths) through it
- * without the prefix; every other URL resolves against the page URL, which
- * ends in '/' so `../other/` resolves as it does in a browser.
+ * (plus the CDN prefix), and media and iframe `src` (rehype-media-paths)
+ * through it without the prefix; every other URL resolves against the page
+ * URL, which ends in '/' so `../other/` resolves as it does in a browser.
  */
 export default function rehypeAbsoluteUrls(options: AbsoluteUrlsOptions) {
   const { pageUrl, siteUrl, imageBaseSlug, cdnBaseUrl = '' } = options;

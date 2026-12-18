@@ -48,6 +48,20 @@ describe('client bundle guards', () => {
     }
   });
 
+  test('embeds load their theme and auto-height runtime only on demand', () => {
+    // Same reasoning as slide decks: MarkdownRenderer imports the gate on
+    // every article page, so only pages with a local demo (docs/EMBEDS.md)
+    // should fetch the runtime.
+    const gate = fs.readFileSync('src/components/EmbedControls.tsx', 'utf8');
+    expect(gate).toContain("import('@/components/EmbedRuntime')");
+    for (const file of ['src/components/MarkdownRenderer.tsx', 'src/components/EmbedControls.tsx']) {
+      expect(staticValueImports(fs.readFileSync(file, 'utf8'))).not.toContain('@/components/EmbedRuntime');
+    }
+    for (const file of ['src/components/EmbedControls.tsx', 'src/components/EmbedRuntime.tsx']) {
+      expect(fs.readFileSync(file, 'utf8')).not.toMatch(/^import\s+[^;]*['"][^'"]+\.css['"]/m);
+    }
+  });
+
   test('the import scan sees value imports and skips type-only ones', () => {
     expect(staticValueImports(`import SearchPanel from '@/components/SearchPanel';`)).toEqual(['@/components/SearchPanel']);
     expect(staticValueImports(`import { usePagefind } from '@/hooks/usePagefind';`)).toEqual(['@/hooks/usePagefind']);

@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Interactive Demos**: keep a demo as a standalone HTML page next to a post (`demos/raft.html`) and embed it with a plain `<figure><iframe src="./demos/raft.html" height="480" title="…"></iframe><figcaption>…</figcaption></figure>`. No new syntax; the file stays portable. Under the frame the caption is followed by an "Open in new tab" link. On paper the frame becomes its caption and URL, and in feeds a link to the demo. The demo follows the site's light and dark theme if it reads the theme, and `data-autoheight` fits the frame to the demo's content. A demo with a `sandbox` attribute gets no link, since opened on its own it would run without the sandbox. Keep HTML you didn't write on another origin: a sandbox doesn't make it safe on yours. See `docs/EMBEDS.md`; the showcase post has a working example.
+- **The Link Check Covers Embeds**: the post-build link check now checks every iframe `src` like a link, so a demo missing from the export is reported, and fails the build under `linkCheck: 'error'`.
+
+### Changed
+- **Iframes Keep Their Size**: every iframe used to render in a 16:9 box, whatever its `width` and `height`. A tall demo was squashed, and so was a 152px podcast player. Numeric `width` and `height` now set the ratio at full column width, a `height` alone stays fixed, and an iframe with neither is still 16:9. An iframe with an inline `style` renders exactly as written, so an embed code that brings its own wrapper `<div>` works as pasted.
+
 ### Fixed
 - **Colons in Text No Longer Swallow Words**: a colon followed by a letter or digit inside a line, as in "16:9", "4:3" or "10:30am", lost everything after it up to the next space or punctuation: "Responsive 16:9 video" rendered as "Responsive 16 video", on the page, in feeds and in the table of contents. The `:::` container syntax (code groups, slide decks, tips) reads `:9` as a directive, which nothing handles. Such text now renders as written. A heading containing one gets a new id that includes it (`## Video at 16:9` → `#video-at-169`), so a link to its old anchor needs updating.
+- **Co-located Iframe Pages**: `<iframe src="./demo.html">` resolved against the page URL, not the post's folder. The demo was missing in the flow stream, on series `autoPaths`/`customPaths` URLs and in feeds. It now resolves like `<video>` and `<audio>` paths.
 
 ## [2.3.0] - 2026-12-02
 

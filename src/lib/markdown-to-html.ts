@@ -17,6 +17,7 @@ import remarkVuepressContainers, { normalizeVuepressContainerSyntax } from './re
 import remarkWikilinks from './remark-wikilinks';
 import { normalizeVuepressBlockMath } from './normalize-vuepress-math';
 import rehypeAbsoluteUrls, { type AbsoluteUrlsOptions } from './rehype-absolute-urls';
+import rehypeEmbeds from './rehype-embeds';
 import { getTranslator } from './i18n';
 import { siteConfig } from '../../site.config';
 import type { SlugRegistryEntry } from './content/discovery';
@@ -168,7 +169,8 @@ function rehypePlainComponents({ pageUrl, locale }: PlainComponentsOptions) {
  * Build-time markdown → HTML string for non-React surfaces (feeds). Runs the
  * same author-facing syntax set as `MarkdownRenderer` — GFM, GitHub alerts,
  * VuePress containers, code groups, slide decks, wikilinks, math — so extended syntax
- * renders instead of leaking as literal text. Deliberately skipped: Shiki
+ * renders instead of leaking as literal text. A local iframe embed becomes a
+ * link to the demo (rehype-embeds in feed mode). Deliberately skipped: Shiki
  * (readers don't load our CSS; plain <pre><code> is correct), rehype-slug
  * (heading anchors are meaningless in a feed), and rehype-image-metadata
  * (dimension probing serves the on-page <Image> pipeline). Image paths still
@@ -216,6 +218,18 @@ export function markdownToHtml(markdown: string, options: MarkdownToHtmlOptions 
   if (absoluteUrls) {
     processor.use(rehypeAbsoluteUrls, absoluteUrls);
   }
+  // After the URLs are absolute: a local demo becomes a link to it (readers
+  // strip iframes and run no JavaScript); external embeds stay as written.
+  const { t, tWith } = getTranslator(locale);
+  processor.use(rehypeEmbeds, {
+    feed: true,
+    siteUrl: absoluteUrls?.siteUrl,
+    labels: {
+      open: t('embed_open'),
+      printNote: (url: string) => tWith('embed_print_note', { url }),
+      feedLink: (title: string) => tWith('embed_feed_link', { title }),
+    },
+  });
 
   return String(processor.use(rehypeStringify).processSync(source));
 }

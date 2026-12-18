@@ -262,6 +262,27 @@ describe('checkSite', () => {
   });
 });
 
+describe('checkSite: iframe embeds', () => {
+  test('a local embed is checked like a link; its own page is scanned too', () => {
+    const report = checkSite(makeSite({
+      'posts/raft/index.html': page(
+        '<iframe src="/posts/raft/demos/raft.html"></iframe><iframe src="/posts/raft/demos/gone.html"></iframe>' +
+        '<iframe src="https://www.youtube.com/embed/x"></iframe><iframe srcdoc="<p>inline</p>"></iframe>' +
+        // srcdoc wins over src, so the fallback src isn't what the frame shows.
+        '<iframe src="/posts/raft/demos/fallback.html" srcdoc="<p>inline</p>"></iframe><iframe src="/posts/raft/demos/fallback.html" srcdoc=""></iframe>',
+      ),
+      'posts/raft/demos/raft.html': page('<a href="./raft.js">source</a><a href="./missing.js">broken</a>'),
+      'posts/raft/demos/raft.js': '',
+    }), { siteHost: SITE_HOST });
+    // Sorted file order: the demo's page comes before the post's.
+    expect(report.brokenLinks).toEqual([
+      { page: '/posts/raft/demos/raft.html', target: './missing.js' },
+      { page: '/posts/raft/', target: '/posts/raft/demos/gone.html' },
+    ]);
+    expect(report.pages).toBe(2);
+  });
+});
+
 describe('checkSite: .htm and upper-case .HTML pages', () => {
   test('are scanned like .html pages, and serve as link and anchor targets', () => {
     const dir = makeSite({

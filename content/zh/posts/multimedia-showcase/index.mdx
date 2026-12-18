@@ -8,7 +8,7 @@ coverImage: "text:媒体"
 toc: true
 ---
 
-本文测试 Amytis 如何渲染通过原生 HTML iframe 和 HTML5 媒体元素嵌入的多媒体内容。由于启用了 `rehype-raw`，标准 HTML 嵌入代码可以直接在 Markdown 中使用。
+本文测试 Amytis 如何渲染通过原生 HTML iframe 和 HTML5 媒体元素嵌入的多媒体内容，以及放在文章旁边的交互演示。由于启用了 `rehype-raw`，标准 HTML 嵌入代码可以直接在 Markdown 中使用。
 
 ---
 
@@ -253,11 +253,31 @@ Bandcamp 同时提供专辑和曲目两种嵌入代码：
 
 ---
 
+## 交互演示
+
+交互演示是一个放在文章旁边的独立 HTML 页面，用普通的 HTML figure 嵌入。本页直接复用英文版的演示，所以用的是站内绝对路径 `/posts/multimedia-showcase/demos/bubble-sort.html`；放在自己文章目录里的演示写 `./demos/…` 即可。只写 `height` 时框高固定，加上 `data-autoheight` 后框会随内容变高：打开日志试试看。演示还会跟随站点的浅色和深色主题，可以切换主题看看。
+
+<figure>
+  <iframe src="/posts/multimedia-showcase/demos/bubble-sort.html" height="250" data-autoheight title="冒泡排序，一次比较一步"></iframe>
+  <figcaption>冒泡排序，一次比较一步。点 <strong>Step</strong> 比较高亮的两个数。</figcaption>
+</figure>
+
+```html
+<figure>
+  <iframe src="./demos/bubble-sort.html" height="250" data-autoheight title="冒泡排序"></iframe>
+  <figcaption>冒泡排序，一次比较一步。</figcaption>
+</figure>
+```
+
+同时写数值 `width` 和 `height` 时，框会占满栏宽并保持这个宽高比；两者都不写则为 16:9。演示文件缺失时，构建的链接检查会报告。尺寸规则以及演示如何读取主题，见 `docs/EMBEDS.md`。
+
+---
+
 ## 嵌入最佳实践
 
 嵌入第三方媒体时，请注意以下几点：
 
-- **响应式尺寸**：将 iframe 包裹在 `padding-bottom: 56.25%; position: relative` 容器中，以保持 16:9 的宽高比。
+- **响应式尺寸**：保留嵌入代码里的 `width` 和 `height`，Amytis 会在占满栏宽的同时保持这个宽高比。只写 `height` 时高度固定；带内联 `style` 的 iframe 则完全按原样渲染。
 - **`loading="lazy"`**：为首屏以下的嵌入内容添加此属性，以延迟加载并提升页面速度。
 - **`title` 属性**：始终提供描述性的 `title`，以保障屏幕阅读器的无障碍访问。
 - **隐私增强模式**：YouTube 支持 `youtube-nocookie.com`，可在嵌入内容不自动播放时减少跟踪。

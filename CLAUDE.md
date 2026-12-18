@@ -109,7 +109,7 @@ When compressing history, preserve in priority order:
 - `docs/ARCHITECTURE.md` — route map, content model, components, data layer, frontmatter schemas, full configuration reference
 - `docs/CONTRIBUTING.md` — full command list, test layout, content-creation scripts
 - `docs/TROUBLESHOOTING.md` — known issues (AVIF, dev-mode browser-extension CSP/SharedStorage noise)
-- `docs/ALERTS.md` / `docs/CODE-BLOCKS.md` / `docs/SLIDES.md` / `docs/DIGITAL_GARDEN.md` — content-feature references (alert callouts, code-block features, slide decks, garden philosophy)
+- `docs/ALERTS.md` / `docs/CODE-BLOCKS.md` / `docs/SLIDES.md` / `docs/EMBEDS.md` / `docs/DIGITAL_GARDEN.md` — content-feature references (alert callouts, code-block features, slide decks, iframe embeds and interactive demos, garden philosophy)
 - `docs/deployment.md` — production deploy steps
 - `docs/guides/` — task-oriented walkthroughs (e.g. `importing-vuepress-books.md`)
 - `site.config.ts` — live config (read it directly; don't infer from this file)
