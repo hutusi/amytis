@@ -59,6 +59,17 @@ describe('rehypeAbsoluteUrls', () => {
     expect(run('<video src="../other/v.mp4"></video>')).toBe('<video src="https://site.test/series-x/other/v.mp4"></video>');
   });
 
+  test('a whitespace-only URL stays empty instead of pointing at the page', () => {
+    expect(run('<iframe src="   "></iframe>')).toBe('<iframe src=""></iframe>');
+    expect(run('<a href=" \n ">x</a>')).toBe('<a href="">x</a>');
+    expect(run('<a href="">x</a>')).toBe('<a href="">x</a>');
+  });
+
+  test('padded URLs resolve as a browser reads them', () => {
+    expect(run('<a href=" https://x.test/a ">x</a>')).toBe('<a href="https://x.test/a">x</a>');
+    expect(run('<a href=" ../other/ ">x</a>')).toBe('<a href="https://site.test/series-x/other/">x</a>');
+  });
+
   test('keeps external image URLs whatever the scheme case', () => {
     expect(run('<img src="HTTPS://example.test/a.png">')).toBe('<img src="HTTPS://example.test/a.png">');
   });

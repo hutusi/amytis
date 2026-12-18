@@ -111,6 +111,13 @@ describe('Integration: video and audio embeds', () => {
     expect(html).not.toContain('interactive demo');
   });
 
+  test('a whitespace-only iframe src in a feed is no demo link back to the article', () => {
+    const html = markdownToHtml('<iframe src="   " title="Blank"></iframe>', {
+      absoluteUrls: { pageUrl: 'https://site.test/posts/demo/', siteUrl: 'https://site.test', imageBaseSlug: 'posts/demo' },
+    });
+    expect(html).toBe('<iframe src="" title="Blank"></iframe>');
+  });
+
   test('the showcase\'s styled podcast players keep their authored height', async () => {
     const post = getPostBySlug('multimedia-showcase');
     const html = await renderAsync(MarkdownRenderer({ content: post!.content, slug: post!.imageBaseSlug }));
