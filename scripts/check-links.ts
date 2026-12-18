@@ -87,7 +87,7 @@ const HTML_FILE = /\.html?$/i;
 // A <script> shown in a code sample is escaped, so it can't match.
 const INLINE_SCRIPT = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
 
-/** The links, images (share images included), ids and wikilink failures of one exported page. */
+/** The links (iframe embeds included), images (share images included), ids and wikilink failures of one exported page. */
 export function scanPage(html: string): PageScan {
   const tree = unified().use(rehypeParse).parse(html.replace(INLINE_SCRIPT, '')) as Root;
   const scan: PageScan = { links: [], images: [], brokenWikilinks: [], ids: new Set() };
@@ -102,6 +102,11 @@ export function scanPage(html: string): PageScan {
     } else if (node.tagName === 'img') {
       const src = stringProp(node, 'src');
       if (src) scan.images.push(src);
+    } else if (node.tagName === 'iframe') {
+      // An embedded page (docs/EMBEDS.md) is a document like a link target: a
+      // co-located demo that didn't make it into the export is a broken link.
+      const src = stringProp(node, 'src');
+      if (src) scan.links.push(src);
     } else if (node.tagName === 'span' && hasClass(node, 'wikilink--broken')) {
       // remark-wikilinks: title="[[target]] not found"
       const title = stringProp(node, 'title') ?? '';
