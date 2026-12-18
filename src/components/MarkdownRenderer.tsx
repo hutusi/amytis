@@ -15,6 +15,7 @@ import { toHtml } from 'hast-util-to-html';
 import { isGeneratedKatexSpan, rehypeKatexAfter, rehypeKatexBefore } from '@/lib/rehype-katex-provenance';
 import KatexStyles from '@/components/KatexStyles';
 import remarkDirective from 'remark-directive';
+import remarkLiteralTextDirectives from '@/lib/remark-literal-text-directives';
 import remarkCodeGroup from '@/lib/remark-code-group';
 import remarkGithubAlerts from '@/lib/remark-github-alerts';
 import remarkSlideDeck from '@/lib/remark-slide-deck';
@@ -107,8 +108,11 @@ export default function MarkdownRenderer({ content, latex = false, slug, slugReg
   // remark-slide-deck runs after remarkHeadingIds so it can reject slide ids
   // that collide with heading ids.
   const remarkPlugins: PluggableList = [
-    // First transformer: heading ids come from the same function as the TOC
-    // (getHeadings), before wikilinks/containers change heading text.
+    // Before everything: "16:9" and "10:30" are text, not `:9` / `:30`
+    // directives, in headings (ids, as getHeadings restores them too) and prose.
+    remarkLiteralTextDirectives,
+    // First transformer after that: heading ids come from the same function
+    // as the TOC (getHeadings), before wikilinks/containers change heading text.
     headingIdPrefix ? [remarkHeadingIds, { prefix: headingIdPrefix }] : remarkHeadingIds,
     remarkGfm,
     remarkGithubAlerts,

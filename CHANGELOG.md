@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Colons in Text No Longer Swallow Words**: a colon followed by a letter or digit inside a line, as in "16:9", "4:3" or "10:30am", lost everything after it up to the next space or punctuation: "Responsive 16:9 video" rendered as "Responsive 16 video", on the page, in feeds and in the table of contents. The `:::` container syntax (code groups, slide decks, tips) reads `:9` as a directive, which nothing handles. Such text now renders as written. A heading containing one gets a new id that includes it (`## Video at 16:9` → `#video-at-169`), so a link to its old anchor needs updating.
+
 ## [2.3.0] - 2026-12-02
 
 ### Upgrading from 2.2.0

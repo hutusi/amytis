@@ -3,6 +3,7 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkDirective from 'remark-directive';
+import { restoreTextDirectives } from './remark-literal-text-directives';
 import type { Heading as MdastHeading, Nodes, Root } from 'mdast';
 import { normalizeVuepressContainerSyntax } from './remark-vuepress-containers';
 
@@ -136,7 +137,9 @@ export function generateExcerpt(content: string): string {
 // Parse-only processor (no transforms run): GFM and directive syntax change
 // what counts as a heading line, so they must match MarkdownRenderer's
 // syntax extensions. Fences, setext headings and closing `##` sequences are
-// handled by the real CommonMark parser instead of a line regex.
+// handled by the real CommonMark parser instead of a line regex. The one
+// transform that changes heading text before ids are stamped, restoring text
+// directives, getHeadings applies by hand.
 const headingParser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective);
 
 /**
@@ -180,7 +183,10 @@ function slugHeadingNodes(tree: Root): Array<{ node: MdastHeading; id: string; t
 
 /** H2/H3 headings for the TOC (ids from slugHeadingNodes). */
 export function getHeadings(content: string): Heading[] {
-  const tree = headingParser.parse(normalizeVuepressContainerSyntax(content));
+  const source = normalizeVuepressContainerSyntax(content);
+  const tree = headingParser.parse(source);
+  // As MarkdownRenderer does first: "## 16:9 video" keeps its ":9".
+  restoreTextDirectives(tree, source);
   return slugHeadingNodes(tree)
     .filter(({ node }) => node.depth === 2 || node.depth === 3)
     .map(({ node, id, text }) => ({ id, text, level: node.depth }));

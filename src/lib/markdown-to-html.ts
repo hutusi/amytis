@@ -10,6 +10,7 @@ import rehypeStringify from 'rehype-stringify';
 import { visit } from 'unist-util-visit';
 import type { Root, Element, ElementContent } from 'hast';
 import remarkGithubAlerts from './remark-github-alerts';
+import remarkLiteralTextDirectives from './remark-literal-text-directives';
 import remarkCodeGroup from './remark-code-group';
 import remarkSlideDeck from './remark-slide-deck';
 import remarkVuepressContainers, { normalizeVuepressContainerSyntax } from './remark-vuepress-containers';
@@ -189,6 +190,8 @@ export function markdownToHtml(markdown: string, options: MarkdownToHtmlOptions 
     .use(remarkGfm)
     .use(remarkGithubAlerts)
     .use(remarkDirective)
+    // "16:9" and "10:30" are text, not `:9` / `:30` directives.
+    .use(remarkLiteralTextDirectives)
     .use(remarkCodeGroup)
     .use(remarkSlideDeck, { assetBase: absoluteUrls?.imageBaseSlug })
     .use(remarkVuepressContainers);
