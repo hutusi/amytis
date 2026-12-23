@@ -27,6 +27,14 @@ export const COVER_ZOOM_SLOW =
   'h-full w-full object-cover transition-transform duration-700 group-hover:scale-105';
 
 /**
+ * The knowledge graph's stand-in while its code and data load. As tall as the
+ * desktop graph (26px filter strip + 16px gap + 600px canvas) so the page
+ * below doesn't jump when it arrives. Shared from here because the lazy
+ * loader can't import from KnowledgeGraph without pulling in d3.
+ */
+export const GRAPH_PLACEHOLDER = 'flex min-h-[642px] items-center justify-center';
+
+/**
  * The uppercase micro-label base styling. The `MetaLabel` primitive in
  * `src/components/ui/` is the preferred way to render these; this raw-string
  * helper exists for the few cases that need the classes on a non-label element

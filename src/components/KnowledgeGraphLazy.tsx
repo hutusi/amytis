@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import ClientErrorBoundary from './ClientErrorBoundary';
+import { GRAPH_PLACEHOLDER } from '@/lib/ui-classes';
 
 /**
  * Client-side-only loader for the knowledge graph. KnowledgeGraph statically
@@ -12,7 +13,7 @@ import ClientErrorBoundary from './ClientErrorBoundary';
  */
 const KnowledgeGraph = dynamic(() => import('./KnowledgeGraph'), {
   ssr: false,
-  loading: () => <div className="flex items-center justify-center h-64" aria-hidden="true" />,
+  loading: () => <div className={GRAPH_PLACEHOLDER} aria-hidden="true" />,
 });
 
 /** A d3/layout exception degrades to a note instead of the route error page. */

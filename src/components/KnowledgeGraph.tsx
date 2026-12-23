@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import * as d3 from 'd3';
 import { useLanguage } from '@/components/LanguageProvider';
+import { GRAPH_PLACEHOLDER } from '@/lib/ui-classes';
+import type { TranslationKey } from '@/i18n/translations';
 
 // Reactive mobile detection via useSyncExternalStore (avoids setState-in-effect lint rule)
 function subscribeToResize(callback: () => void) {
@@ -55,6 +57,13 @@ const NODE_COLORS: Record<string, string> = {
 
 const TYPE_FILTERS = ['note', 'post', 'flow', 'series'] as const;
 
+const TYPE_LABELS: Record<GraphNode['type'], TranslationKey> = {
+  note: 'search_type_note',
+  post: 'search_type_post',
+  flow: 'search_type_flow',
+  series: 'series',
+};
+
 function nodeRadius(connections: number): number {
   return Math.max(5, Math.min(20, 5 + connections * 1.5));
 }
@@ -77,6 +86,13 @@ export default function KnowledgeGraph() {
   const [graphData, setGraphData] = useState<GraphData | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const { t, tWith } = useLanguage();
+  // The tooltip is written from d3 handlers. Through a ref, so that switching
+  // language doesn't restart the simulation.
+  const describeNodeRef = useRef<(node: GraphNode) => string>(() => '');
+  useEffect(() => {
+    describeNodeRef.current = node =>
+      `${t(TYPE_LABELS[node.type])} · ${tWith('graph_links_count', { count: node.connections })}`;
+  });
 
   useEffect(() => {
     fetch('/knowledge-graph.json')
@@ -198,7 +214,7 @@ export default function KnowledgeGraph() {
         tooltip.style('opacity', '1').text('');
         tooltip.append('span').style('font-weight', 'bold').text(d.title);
         tooltip.append('br');
-        tooltip.append('span').style('opacity', '0.6').text(`${d.type} · ${d.connections} links`);
+        tooltip.append('span').style('opacity', '0.6').text(describeNodeRef.current(d));
       })
       .on('mousemove', (event: MouseEvent) => {
         tooltip
@@ -284,7 +300,7 @@ export default function KnowledgeGraph() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 text-muted text-sm">
+      <div className={`${GRAPH_PLACEHOLDER} text-muted text-sm`}>
         {t('graph_loading')}
       </div>
     );
@@ -333,7 +349,7 @@ export default function KnowledgeGraph() {
                 style={{ background: NODE_COLORS[n.type] }}
               />
               <span className="flex-1 truncate">{n.title}</span>
-              <span className="text-xs text-muted">{n.type}</span>
+              <span className="text-xs text-muted">{t(TYPE_LABELS[n.type])}</span>
             </Link>
           ))}
         </div>
@@ -357,7 +373,7 @@ export default function KnowledgeGraph() {
             }`}
           >
             <span className="w-2 h-2 rounded-full" style={{ background: NODE_COLORS[type] }} />
-            {type}
+            {t(TYPE_LABELS[type])}
           </button>
         ))}
         {graphData && (
