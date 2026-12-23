@@ -4,11 +4,12 @@ import { useState, useMemo, type ReactNode } from 'react';
 import { useLanguage } from '@/components/LanguageProvider';
 import FlowCalendarSidebar from '@/components/FlowCalendarSidebar';
 import FlowTimelineEntry from '@/components/FlowTimelineEntry';
+import type { ClientSafe } from '@/lib/content/types';
 import type { FlowIndexItem } from '@/lib/flow-stream';
 
 interface FlowIndexClientProps {
   /** Light items across ALL pages — tag filtering searches the whole archive. */
-  allFlows: FlowIndexItem[];
+  allFlows: ClientSafe<FlowIndexItem>[];
   entryDates: string[];
   tags: Record<string, number>;
   /**

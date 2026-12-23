@@ -8,33 +8,16 @@ import FlowTimelineEntry from './FlowTimelineEntry';
 import Tag from './Tag';
 import MetaLabel from './ui/MetaLabel';
 import { localizeUrl, getNoteUrl } from '@/lib/urls';
-import type { PostData } from '@/lib/content/types';
+import type { ClientSafe, NoteListItem, PostListItem } from '@/lib/content/types';
+import type { FlowIndexItem } from '@/lib/flow-stream';
 
 type Tab = 'all' | 'posts' | 'flows' | 'notes';
 
-interface FlowEntry {
-  slug: string;
-  date: string;
-  title: string;
-  excerpt: string;
-  tags: string[];
-}
-
-interface NoteEntry {
-  slug: string;
-  date: string;
-  title: string;
-  excerpt: string;
-  tags: string[];
-  /** Locale tree the note came from — links must stay in it. */
-  locale: string;
-}
-
 interface TagContentTabsProps {
-  posts: PostData[];
+  posts: ClientSafe<PostListItem>[];
   locale: string;
-  flows: FlowEntry[];
-  notes: NoteEntry[];
+  flows: ClientSafe<FlowIndexItem>[];
+  notes: ClientSafe<NoteListItem>[];
 }
 
 export default function TagContentTabs({ posts, locale, flows, notes }: TagContentTabsProps) {

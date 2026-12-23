@@ -7,17 +7,10 @@ import { getNoteUrl, localizeUrl } from '@/lib/urls';
 import Tag from '@/components/Tag';
 import Pagination from '@/components/Pagination';
 import { metaLabel } from '@/lib/ui-classes';
-
-interface NoteItem {
-  slug: string;
-  date: string;
-  title: string;
-  excerpt: string;
-  tags: string[];
-}
+import type { ClientSafe, NoteListItem } from '@/lib/content/types';
 
 interface NoteContentProps {
-  notes: NoteItem[];
+  notes: ClientSafe<NoteListItem>[];
   tags: Record<string, number>;
   pagination?: {
     currentPage: number;

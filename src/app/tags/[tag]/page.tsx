@@ -1,7 +1,8 @@
 import { getAllTags } from '@/lib/content/discovery';
-import { getAggregatedPostsByTag } from '@/lib/content/posts';
+import { getAggregatedPostsByTag, toPostListItems } from '@/lib/content/posts';
 import { getFlowsByTag } from '@/lib/content/flows';
-import { getAggregatedNotesByTag } from '@/lib/content/notes';
+import { getAggregatedNotesByTag, toNoteListItems } from '@/lib/content/notes';
+import { toFlowIndexItems } from '@/lib/flow-stream';
 import { isFeatureEnabled } from '@/lib/features';
 import { notFound } from 'next/navigation';
 import { siteConfig } from '../../../../site.config';
@@ -79,7 +80,12 @@ export default async function TagPage({
 
         <div className="flex-1 min-w-0">
           <TagPageHeader tag={decodedTag} postCount={posts.length} flowCount={flows.length} noteCount={notes.length} />
-          <TagContentTabs posts={posts} flows={flows} notes={notes} locale={DEFAULT_LOCALE} />
+          <TagContentTabs
+            posts={toPostListItems(posts)}
+            flows={toFlowIndexItems(flows)}
+            notes={toNoteListItems(notes)}
+            locale={DEFAULT_LOCALE}
+          />
         </div>
       </div>
     </div>

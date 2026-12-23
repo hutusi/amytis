@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { PostData } from '@/lib/content/types';
+import type { PostListItem } from '@/lib/content/types';
 import CoverImage from './CoverImage';
 import Tag from './Tag';
 import { getPostUrl } from '@/lib/urls';
@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 import { CARD_HOVER, COVER_ZOOM } from '@/lib/ui-classes';
 
 interface PostListProps {
-  posts: PostData[];
+  posts: PostListItem[];
   locale: string;
   showExcerpt?: boolean;
   showTags?: boolean;

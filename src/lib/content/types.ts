@@ -38,6 +38,21 @@ export interface PostNavItem {
   locale?: string;
 }
 
+/**
+ * Props of a client component that renders content records. Everything a
+ * client component receives is serialized into the page's RSC payload, used
+ * or not, and TypeScript accepts a full PostData/NoteData/FlowData where a
+ * narrower type is asked for, so a page could ship whole article sources
+ * unnoticed. With the body fields forbidden, passing a full record fails the
+ * typecheck: project it first (toPostListItems, toNoteListItems,
+ * toFlowIndexItems, toPostNavItems).
+ */
+export type ClientSafe<T> = T & {
+  content?: never;
+  renderedHtml?: never;
+  plainText?: never;
+};
+
 export interface CollectionContext {
   slug: string;
   title: string;
@@ -84,4 +99,32 @@ export interface PostData {
   locale: string;
   /** Tree-relative, extension-stripped source identity — the twin key across locale trees (io.treePathFor). */
   treePath: string;
+}
+
+/** What a post card (PostList) renders, plus what getPostUrl needs to link it. */
+export type PostListItem = Pick<
+  PostData,
+  | 'slug'
+  | 'title'
+  | 'subtitle'
+  | 'date'
+  | 'excerpt'
+  | 'category'
+  | 'tags'
+  | 'series'
+  | 'coverImage'
+  | 'draft'
+  | 'readingMinutes'
+  | 'locale'
+>;
+
+/** What a note's timeline entry renders. */
+export interface NoteListItem {
+  slug: string;
+  title: string;
+  date: string;
+  excerpt: string;
+  tags: string[];
+  /** Locale tree the note came from: links must stay in it. */
+  locale: string;
 }

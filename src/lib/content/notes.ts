@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { siteConfig } from '../../../site.config';
 import { byDateDesc } from '../sort';
 import { extractContentMetrics } from '../text-metrics';
-import type { Heading } from './types';
+import type { Heading, NoteListItem } from './types';
 import { domainDir, treePathFor, getActiveContentLocales, assertKnownLocale, assertNotLegacyLocaleSibling, readUtf8File } from './io';
 import { createProdKeyedMemo } from './cache';
 import { dateField, draftField, tagsField, invalidFrontmatterError } from './schema';
@@ -109,6 +109,11 @@ export function getAllNotes(locale: string = DEFAULT_LOCALE): NoteData[] {
       .filter(note => process.env.NODE_ENV !== 'production' || !note.draft)
       .sort(byDateDesc);
   });
+}
+
+/** Project notes to what a timeline entry shows, for lists rendered by a client component (see ClientSafe). */
+export function toNoteListItems(notes: NoteData[]): NoteListItem[] {
+  return notes.map(({ slug, title, date, excerpt, tags, locale }) => ({ slug, title, date, excerpt, tags, locale }));
 }
 
 export function getNoteBySlug(slug: string, locale: string = DEFAULT_LOCALE): NoteData | null {

@@ -221,7 +221,7 @@ types → io/cache → series-metadata → parse → posts → series → {relat
                                           ↘ books / flows / notes (leaf domains)
 ```
 
-- `types.ts` — `PostData`, `Heading`, `CollectionContext`, … Zero runtime imports, so client components can type-import without dragging `fs` into the bundle.
+- `types.ts` — `PostData`, `Heading`, `CollectionContext`, … Zero runtime imports, so client components can type-import without dragging `fs` into the bundle. Also `ClientSafe<T>`, the prop type for client components that render content records: everything such a component receives is serialized into the page, so a full post would ship its whole source. `ClientSafe` makes that a type error; project first with `toPostListItems`, `toNoteListItems`, `toFlowIndexItems` or `toPostNavItems`.
 - `io.ts` — content directory constants, filename conventions, and `readUtf8File` (the ONLY `fs.readFileSync` in the layer; carries the `turbopackIgnore` annotation, enforced by a guard test in `io.test.ts`).
 - `cache.ts` — `createMemo` / `createKeyedMemo` (env-keyed, cache in dev too) and `createProdMemo` (prod-only; dev recomputes for HMR freshness). The two flavors are deliberate — do not merge them.
 - `series-metadata.ts` — series index discovery (`resolveSeriesIndexInfo`, `getSeriesContentEntries` with the mixed-format/duplicate-slug throws) plus `getSeriesTitle` / `getSeriesAuthors`, read directly from index files. This is what keeps parse↔series acyclic: nothing here imports `parse.ts`.

@@ -179,7 +179,7 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
 
   return (
     <PostReadingShell
-      post={post}
+      post={{ slug: post.slug, title: post.title, headings: post.headings }}
       seriesSlug={hasSeries ? post.series : undefined}
       seriesTitle={hasSeries ? (seriesTitle || post.series) : undefined}
       seriesPosts={hasSeries ? seriesPosts : undefined}
