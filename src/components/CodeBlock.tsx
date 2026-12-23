@@ -41,7 +41,7 @@ export default async function CodeBlock({
             </span>
           )}
         </div>
-        <CodeBlockToolbar code={children} />
+        <CodeBlockToolbar />
       </div>
       <div
         className="cb-scroll w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden"

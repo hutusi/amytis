@@ -3,17 +3,24 @@
 import { useRef, useState } from 'react';
 import { useLanguage } from './LanguageProvider';
 
-interface CodeBlockToolbarProps {
-  code: string;
-}
-
-export default function CodeBlockToolbar({ code }: CodeBlockToolbarProps) {
+/**
+ * Copy and word-wrap buttons of a code block. Both act on the block they sit
+ * in ([data-cb-root]). Copy reads the code from there rather than taking it
+ * as a prop: a prop would put every sample in the page a third time (after
+ * the HTML and the RSC payload), and it would carry the `// [!code …]`
+ * markers the rendered block doesn't show.
+ */
+export default function CodeBlockToolbar() {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [wrapped, setWrapped] = useState(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
+  const getRoot = () => buttonRef.current?.closest<HTMLElement>('[data-cb-root]') ?? null;
+
   const handleCopy = async () => {
+    const code = getRoot()?.querySelector('.shiki code')?.textContent;
+    if (code == null) return;
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
@@ -26,7 +33,7 @@ export default function CodeBlockToolbar({ code }: CodeBlockToolbarProps) {
   const handleToggleWrap = () => {
     const next = !wrapped;
     setWrapped(next);
-    const root = buttonRef.current?.closest('[data-cb-root]') as HTMLElement | null;
+    const root = getRoot();
     if (root) {
       if (next) {
         root.setAttribute('data-wrap', 'true');

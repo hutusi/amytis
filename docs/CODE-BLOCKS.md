@@ -202,8 +202,9 @@ intentionally NOT colored so they read as headers, not changes.
 
 ## Word-wrap toggle
 
-Every block ships with two header buttons: `Copy` (the existing behavior)
-and `No wrap` / `Wrap`. The wrap toggle is per-block client state — it
+Every block ships with two header buttons: `Copy` and `No wrap` / `Wrap`.
+`Copy` takes the code as the block shows it, so line numbers and
+`// [!code …]` markers are left out. The wrap toggle is per-block client state — it
 flips `data-wrap` on the block's root and CSS does the rest. There's no
 global default.
 
