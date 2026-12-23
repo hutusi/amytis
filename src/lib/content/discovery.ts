@@ -234,7 +234,8 @@ export function indexBacklinks(
         sources = [];
         index.set(targetSlug, sources);
       }
-      if (sources.some(existing => existing.slug === slug && existing.type === type)) continue;
+      // One entry per source page. By URL: posts in two series may share a slug.
+      if (sources.some(existing => existing.url === url)) continue;
       sources.push({ slug, title, type, url, context: extractWikilinkContext(source, start, end) });
     }
   }

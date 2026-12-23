@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, mock, test } from 'bun:test';
-import { getAllTags, buildSlugRegistry, getBacklinks } from '../../src/lib/content/discovery';
+import { getAllTags, buildSlugRegistry, getBacklinks, indexBacklinks } from '../../src/lib/content/discovery';
 import { getAggregatedPostsByTag, getAllPosts, getPostsByTag } from '../../src/lib/content/posts';
 import { getAggregatedNotesByTag, getAllNotes, getNotesByTag } from '../../src/lib/content/notes';
 import { getAllFlows, getFlowsByTag } from '../../src/lib/content/flows';
@@ -163,6 +163,16 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       } finally {
         files.forEach(file => fs.rmSync(file, { force: true }));
       }
+    });
+
+    test('two posts that share a slug are two backlinks', () => {
+      // Legal across series: their URLs differ.
+      const post = (series: string, content: string) => ({ slug: 'intro', title: series, type: 'post' as const, url: `/${series}/intro`, content });
+      const index = indexBacklinks(
+        [post('alpha', 'See [[target]].'), post('beta', 'See [[alias]], and [[target]] again.')],
+        new Map([['alias', 'target']]),
+      );
+      expect(index.get('target')!.map(b => b.url)).toEqual(['/alpha/intro', '/beta/intro']);
     });
 
     test('unknown slugs return an empty list', () => {
