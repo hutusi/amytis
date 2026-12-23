@@ -5,7 +5,7 @@ import { getAllTags, buildSlugRegistry, getBacklinks, indexBacklinks } from '../
 import { getAggregatedPostsByTag, getAllPosts, getPostsByTag } from '../../src/lib/content/posts';
 import { getAggregatedNotesByTag, getAllNotes, getNotesByTag } from '../../src/lib/content/notes';
 import { getAllFlows, getFlowsByTag } from '../../src/lib/content/flows';
-import { getPostUrl } from '../../src/lib/urls';
+import { getFlowUrl, getNoteUrl, getPostUrl } from '../../src/lib/urls';
 import { buildKnowledgeGraph } from '../../scripts/generate-knowledge-graph';
 
 describe('Integration: discovery (slug registry, backlinks, tags)', () => {
@@ -111,19 +111,21 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
   });
 
   describe('getBacklinks', () => {
-    test('every backlink source really contains a wikilink to the target', () => {
+    test('every backlink source really contains a wikilink that opens the page', () => {
       const registry = buildSlugRegistry();
-      const contentBySlug = new Map<string, string>();
-      getAllPosts().forEach(p => contentBySlug.set(`post:${p.slug}`, p.content));
-      getAllNotes().forEach(n => contentBySlug.set(`note:${n.slug}`, n.content));
-      getAllFlows().forEach(f => contentBySlug.set(`flow:${f.slug}`, f.content));
+      const contentByUrl = new Map<string, string>();
+      getAllPosts().forEach(p => contentByUrl.set(getPostUrl(p), p.content));
+      getAllNotes().forEach(n => contentByUrl.set(getNoteUrl(n.slug), n.content));
+      getAllFlows().forEach(f => contentByUrl.set(getFlowUrl(f.slug), f.content));
+      // Every name a page can be linked by: its slug and a note's aliases.
+      const namesByUrl = new Map<string, string[]>();
+      registry.forEach(({ url }, name) => namesByUrl.set(url, [...(namesByUrl.get(url) ?? []), name]));
 
       let checked = 0;
-      for (const slug of registry.keys()) {
-        for (const source of getBacklinks(slug)) {
-          const sourceContent = contentBySlug.get(`${source.type}:${source.slug}`);
+      for (const [url, names] of namesByUrl) {
+        for (const source of getBacklinks(url)) {
+          const sourceContent = contentByUrl.get(source.url);
           expect(sourceContent).toBeDefined();
-          const names = [slug, ...(getAllNotes().find(n => n.slug === slug)?.aliases ?? [])];
           expect(names.some(name => sourceContent!.includes(`[[${name}`))).toBe(true);
           expect(source.context.length).toBeGreaterThan(0);
           expect(source.context.length).toBeLessThanOrEqual(200);
@@ -135,11 +137,19 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       expect(checked).toBeGreaterThan(0);
     });
 
-    test('a document never backlinks itself', () => {
-      for (const note of getAllNotes()) {
-        const sources = getBacklinks(note.slug);
-        expect(sources.some(s => s.slug === note.slug && s.type === 'note')).toBe(false);
-      }
+    test('the backlinks and the knowledge graph hold the same links', () => {
+      const pages = [
+        ...getAllPosts().map(p => getPostUrl(p)),
+        ...getAllNotes().map(n => getNoteUrl(n.slug)),
+        ...getAllFlows().map(f => getFlowUrl(f.slug)),
+      ];
+      const inPanels = pages.flatMap(url => getBacklinks(url).map(b => `${b.url} → ${url}`));
+      // The graph also has the originals of other locale trees as sources.
+      const inGraph = buildKnowledgeGraph().edges
+        .filter(e => e.type === 'wikilink' && pages.includes(e.source))
+        .map(e => `${e.source} → ${e.target}`);
+      expect(inPanels.length).toBeGreaterThan(0);
+      expect(inPanels.sort()).toEqual(inGraph.sort());
     });
 
     test('a link by alias counts, one in a code sample does not, and the graph agrees', () => {
@@ -157,7 +167,7 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       ];
       try {
         const expected = ['zz-test-by-alias', 'zz-test-by-slug'];
-        expect(getBacklinks('zz-test-target').map(b => b.slug).sort()).toEqual(expected);
+        expect(getBacklinks('/notes/zz-test-target').map(b => b.slug).sort()).toEqual(expected);
         const { edges } = buildKnowledgeGraph();
         expect(edges.filter(e => e.target === '/notes/zz-test-target').map(e => e.source.replace('/notes/', '')).sort()).toEqual(expected);
       } finally {
@@ -165,18 +175,31 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       }
     });
 
-    test('two posts that share a slug are two backlinks', () => {
-      // Legal across series: their URLs differ.
+    describe('posts that share a slug', () => {
+      // Legal across series: their URLs differ. [[intro]] can only open one of
+      // them, here alpha's.
       const post = (series: string, content: string) => ({ slug: 'intro', title: series, type: 'post' as const, url: `/${series}/intro`, content });
-      const index = indexBacklinks(
-        [post('alpha', 'See [[target]].'), post('beta', 'See [[alias]], and [[target]] again.')],
-        new Map([['alias', 'target']]),
-      );
-      expect(index.get('target')!.map(b => b.url)).toEqual(['/alpha/intro', '/beta/intro']);
+      const registry = new Map([
+        ['intro', { url: '/alpha/intro' }],
+        ['target', { url: '/notes/target' }],
+        ['alias', { url: '/notes/target' }],
+      ]);
+      const sources = (index: ReturnType<typeof indexBacklinks>, url: string) => (index.get(url) ?? []).map(b => b.url);
+
+      test('are two backlinks of a page they both link to', () => {
+        const index = indexBacklinks([post('alpha', 'See [[target]].'), post('beta', 'See [[alias]], and [[target]] again.')], registry);
+        expect(sources(index, '/notes/target')).toEqual(['/alpha/intro', '/beta/intro']);
+      });
+
+      test('can link to each other, and only the one the link opens gets the backlink', () => {
+        const index = indexBacklinks([post('alpha', 'Itself: [[intro]].'), post('beta', 'See [[intro]].')], registry);
+        expect(sources(index, '/alpha/intro')).toEqual(['/beta/intro']);
+        expect(sources(index, '/beta/intro')).toEqual([]);
+      });
     });
 
-    test('unknown slugs return an empty list', () => {
-      expect(getBacklinks('definitely-not-a-real-slug-xyz')).toEqual([]);
+    test('a page nothing links to has an empty list', () => {
+      expect(getBacklinks('/posts/definitely-not-a-real-post-xyz')).toEqual([]);
     });
   });
 
@@ -238,8 +261,8 @@ describe('Integration: discovery — disabled features', () => {
     const features = await import('@/lib/features');
     const realFeatures = { ...features };
     // Non-vacuous: with the feature on, some post is backlinked from a note.
-    const postSlugs = getAllPosts().map(p => p.slug);
-    expect(postSlugs.some(slug => getBacklinks(slug).some(b => b.type === 'note'))).toBe(true);
+    const postUrls = getAllPosts().map(p => getPostUrl(p));
+    expect(postUrls.some(url => getBacklinks(url).some(b => b.type === 'note'))).toBe(true);
 
     mock.module('@/lib/features', () => ({
       ...realFeatures,
@@ -251,8 +274,8 @@ describe('Integration: discovery — disabled features', () => {
       expect(types.has('flow')).toBe(false);
       expect(types.has('post')).toBe(true);
 
-      for (const slug of postSlugs) {
-        expect(getBacklinks(slug).filter(b => b.type !== 'post')).toEqual([]);
+      for (const url of postUrls) {
+        expect(getBacklinks(url).filter(b => b.type !== 'post')).toEqual([]);
       }
     } finally {
       mock.module('@/lib/features', () => realFeatures);

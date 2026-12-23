@@ -214,27 +214,28 @@ function extractWikilinkContext(text: string, matchStart: number, matchEnd: numb
 type BacklinkDocument = WikilinkDocument & Omit<BacklinkSource, 'context'>;
 
 /**
- * Who links to each slug. `slugByAlias` files a link written as a note's
- * alias under the note itself, whose page looks its backlinks up by slug.
- * Pure; exported for tests.
+ * Who links to each page, by the page's URL. The registry decides which page
+ * a link opens, as it does for the rendered link: aliases reach their note,
+ * and of posts that share a slug only the one [[slug]] opens gets the
+ * backlink. Pure; exported for tests.
  */
 export function indexBacklinks(
   documents: BacklinkDocument[],
-  slugByAlias: ReadonlyMap<string, string> = new Map(),
+  registry: ReadonlyMap<string, Pick<SlugRegistryEntry, 'url'>>,
 ): Map<string, BacklinkSource[]> {
   const index = new Map<string, BacklinkSource[]>();
   for (const document of documents) {
     const { slug, title, type, url } = document;
     const { source, links } = findWikilinks(document);
     for (const { target, start, end } of links) {
-      const targetSlug = slugByAlias.get(target) ?? target;
-      if (targetSlug === slug) continue; // skip self-references
-      let sources = index.get(targetSlug);
+      const targetUrl = registry.get(target)?.url;
+      if (!targetUrl || targetUrl === url) continue; // broken link, or to itself
+      let sources = index.get(targetUrl);
       if (!sources) {
         sources = [];
-        index.set(targetSlug, sources);
+        index.set(targetUrl, sources);
       }
-      // One entry per source page. By URL: posts in two series may share a slug.
+      // One entry per source page, however often it links.
       if (sources.some(existing => existing.url === url)) continue;
       sources.push({ slug, title, type, url, context: extractWikilinkContext(source, start, end) });
     }
@@ -243,9 +244,10 @@ export function indexBacklinks(
 }
 
 function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
+  const registry = buildSlugRegistry(locale);
   const posts: BacklinkDocument[] = getAllPosts(locale).map(p => ({ ...p, type: 'post', url: getPostUrl(p) }));
   // A note or flow is only a backlink when its page is built (the `flow` feature).
-  if (!isFeatureEnabled('flow')) return indexBacklinks(posts);
+  if (!isFeatureEnabled('flow')) return indexBacklinks(posts, registry);
 
   const notes = getAllNotes(locale);
   const flows = locale === DEFAULT_LOCALE ? getAllFlows() : [];
@@ -255,14 +257,17 @@ function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
       ...notes.map(n => ({ ...n, type: 'note' as const, url: localizeUrl(getNoteUrl(n.slug), locale) })),
       ...flows.map(f => ({ ...f, type: 'flow' as const, url: getFlowUrl(f.slug) })),
     ],
-    new Map(notes.flatMap(n => n.aliases.map(alias => [alias, n.slug] as const))),
+    registry,
   );
 }
 
 const backlinkIndexMemo = createProdKeyedMemo<string, Map<string, BacklinkSource[]>>();
 
-/** Backlinks are within-locale: who links to this slug from the same tree. */
-export function getBacklinks(slug: string, locale: string = DEFAULT_LOCALE): BacklinkSource[] {
+/**
+ * Who links to the page at this URL (getPostUrl & co., with its locale
+ * prefix), from the same locale tree. Not by slug: two posts may share one.
+ */
+export function getBacklinks(pageUrl: string, locale: string = DEFAULT_LOCALE): BacklinkSource[] {
   // Prod-only memo: dev rebuilds per call so HMR sees fresh wikilinks.
-  return backlinkIndexMemo.get(locale, () => buildBacklinkIndex(locale)).get(slug) ?? [];
+  return backlinkIndexMemo.get(locale, () => buildBacklinkIndex(locale)).get(pageUrl) ?? [];
 }

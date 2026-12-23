@@ -13,7 +13,7 @@ import ShareBar from '@/components/ShareBar';
 import Comments from '@/components/Comments';
 import { resolveCommentable } from '@/lib/comments';
 import { buildArticleMetadata } from '@/lib/metadata';
-import { withTrailingSlash } from '@/lib/urls';
+import { getFlowUrl, withTrailingSlash } from '@/lib/urls';
 import Link from 'next/link';
 import Breadcrumbs from '@/components/Breadcrumbs';
 
@@ -60,7 +60,7 @@ export default async function FlowPage({ params }: { params: Promise<{ year: str
   const entryDates = allFlows.map(f => f.date);
   const { prev, next } = getAdjacentFlows(flow.slug);
   const slugRegistry = buildSlugRegistry();
-  const backlinks = getBacklinks(flow.slug);
+  const backlinks = getBacklinks(getFlowUrl(flow.slug));
   const flowUrl = `${siteConfig.baseUrl}/flows/${year}/${month}/${day}`;
 
   const trail = [

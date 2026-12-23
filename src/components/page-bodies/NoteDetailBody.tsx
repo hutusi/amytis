@@ -30,7 +30,7 @@ export default function NoteDetailBody({ locale, noteSlug }: NoteDetailBodyProps
   if (!note) notFound();
 
   const slugRegistry = buildSlugRegistry(locale);
-  const backlinks = getBacklinks(note.slug, locale);
+  const backlinks = getBacklinks(localizeUrl(getNoteUrl(note.slug), locale), locale);
   const { prev, next } = getAdjacentNotes(note.slug, locale);
 
   const showToc = note.toc !== false && note.headings.length > 0;

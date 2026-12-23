@@ -48,7 +48,7 @@ export default function RenderPostPage({ post, locale }: { post: PostData; local
   const relatedPosts = getRelatedPosts(post);
   const { prev, next } = getAdjacentPosts(post);
   const slugRegistry = buildSlugRegistry(post.locale);
-  const backlinks = getBacklinks(post.slug, post.locale);
+  const backlinks = getBacklinks(getPostUrl(post), post.locale);
   const collectionContexts = getCollectionsForPost(post);
   // Project to nav items so sibling article bodies stay out of the client payload.
   const seriesPosts: PostNavItem[] = post.series ? toPostNavItems(getSeriesPosts(post.series, post.locale)) : [];
