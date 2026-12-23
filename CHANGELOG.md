@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Iframes Keep Their Size**: every iframe used to render in a 16:9 box, whatever its `width` and `height`. A tall demo was squashed, and so was a 152px podcast player. Numeric `width` and `height` now set the ratio at full column width, a `height` alone stays fixed, and an iframe with neither is still 16:9. An iframe with an inline `style` renders exactly as written, so an embed code that brings its own wrapper `<div>` works as pasted.
 
 ### Fixed
+- **New and Edited Posts Show Up in `bun dev`**: posts, pages and series were read once and kept until you restarted the dev server. Now a reload shows the change, as with notes and flows. The first visit to a brand-new page can still show a Next.js error; reload once more.
 - **Graph Page No Longer Jumps**: the space for the knowledge graph is reserved while it loads, and its type names follow the site language.
 - **Backlinks Follow Aliases**: a wikilink written with a note's alias (`[[slip box]]`) opened the right note but was missing from its backlinks. A `[[link]]` shown in a code sample was counted, in the backlinks and in the knowledge graph. Both now match what the page links to.
 - **Copy Gives the Code You See**: the copy button on a code block included the `// [!code ++]` style markers that the block hides. It now copies the code as shown.

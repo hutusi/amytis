@@ -1,7 +1,8 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, test } from 'bun:test';
-import { parseSlugAndDate, assertSafeSeriesSlug, isMarkdownFilename, isRstFilename } from './io';
+import { parseSlugAndDate, assertSafeSeriesSlug, contentFingerprint, isMarkdownFilename, isRstFilename } from './io';
 
 describe('content/io', () => {
   test('every fs.readFileSync in src/lib/content/ goes through readUtf8File', () => {
@@ -34,6 +35,34 @@ describe('content/io', () => {
     expect(isMarkdownFilename('a.rst')).toBe(false);
     expect(isRstFilename('a.rst')).toBe(true);
     expect(isRstFilename('a.md')).toBe(false);
+  });
+
+  test('contentFingerprint notices every change to content files, and nothing else', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'amytis-fingerprint-'));
+    try {
+      const post = path.join(root, 'posts', 'deep', 'index.mdx');
+      fs.mkdirSync(path.dirname(post), { recursive: true });
+      fs.writeFileSync(post, 'one');
+      const seen = [contentFingerprint(root)];
+      const changes: [string, () => void][] = [
+        ['edited, same size', () => { fs.writeFileSync(post, 'two'); fs.utimesSync(post, 1, 1); }],
+        ['edited, same time', () => { fs.writeFileSync(post, 'three'); fs.utimesSync(post, 1, 1); }],
+        ['added', () => fs.writeFileSync(path.join(root, 'new.rst'), 'x')],
+        ['renamed', () => fs.renameSync(path.join(root, 'new.rst'), path.join(root, 'moved.rst'))],
+        ['removed', () => fs.rmSync(post)],
+      ];
+      for (const [name, change] of changes) {
+        change();
+        const next = contentFingerprint(root);
+        expect([name, seen.includes(next)]).toEqual([name, false]);
+        seen.push(next);
+      }
+      fs.writeFileSync(path.join(root, 'posts', 'image.png'), 'x');
+      expect(contentFingerprint(root)).toBe(seen.at(-1)!);
+      expect(contentFingerprint(path.join(root, 'missing'))).toBe('');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test('assertSafeSeriesSlug rejects traversal attempts', () => {
