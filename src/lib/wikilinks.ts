@@ -75,13 +75,14 @@ export function findWikilinks(document: WikilinkDocument): { source: string; lin
 
   visitRendered(tree, (node, parent) => {
     if (node.type !== 'text') return;
-    // Text split by an autolink has no position of its own: use its parent's.
+    // Text split by an autolink has no position of its own: use its parent's,
+    // which may also hold code.
     const placed = node.position ? node : parent;
     const to = placed.position?.end.offset ?? source.length;
     for (const match of node.value.matchAll(wikilinkPattern())) {
       const target = match[1].trim();
       const from = searched.get(placed) ?? placed.position?.start.offset ?? 0;
-      const link = { target, ...locate(source, target, from, to) };
+      const link = { target, ...locate(source, from, to, node.position ? undefined : target) };
       searched.set(placed, link.end);
       links.push(link);
     }
@@ -121,13 +122,17 @@ function visitRendered(tree: Root, visitor: (node: Nodes, parent: Nodes) => void
 }
 
 /**
- * Where a link found in the text stands in the source. The two can differ:
- * `[[a\|b]]` in a table, or `[[a&amp;b]]`. When no link reads the same, it is
- * the next one written there.
+ * Where a link found in the text stands in the source: it is the next one
+ * written in the range. Don't look for the same spelling, which can differ:
+ * `[[a\|b]]` in a table, or `[[a&amp;b]]`. Only a range that also holds code
+ * needs the `target`, to pass over a `[[link]]` that is a code sample.
  */
-function locate(source: string, target: string, from: number, to: number): { start: number; end: number } {
+function locate(source: string, from: number, to: number, target?: string): { start: number; end: number } {
   const written = [...source.slice(from, to).matchAll(wikilinkPattern())];
-  const match = written.find(candidate => candidate[1].replace(/\\$/, '').trim() === target) ?? written[0];
+  const sameTarget = target === undefined
+    ? undefined
+    : written.find(candidate => candidate[1].replace(/\\$/, '').trim() === target);
+  const match = sameTarget ?? written[0];
   if (!match) return { start: from, end: from };
   return { start: from + match.index, end: from + match.index + match[0].length };
 }

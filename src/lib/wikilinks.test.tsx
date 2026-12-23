@@ -72,6 +72,8 @@ describe('findWikilinks positions', () => {
     ['[[a]] me@example.com [[b]] [[a]]', ['[[a]]', '[[b]]', '[[a]]']],
     ['[^x]: Note [[a]].\n\nText [[b]].[^x]', ['[[b]]', '[[a]]']],
     ['First paragraph.\n\nThen [[a&amp;b]] and [[c]].', ['[[a&amp;b]]', '[[c]]']],
+    ['One [[a&amp;b]], two [[c]], three [[a&b]].', ['[[a&amp;b]]', '[[c]]', '[[a&b]]']],
+    ['[[a]] `[[b]]` me@example.com [[b]] [[a]]', ['[[a]]', '[[b]]', '[[a]]']],
   ])('%s', (content, written) => {
     const { source, links } = findWikilinks({ content });
     expect(links.map(({ start, end }) => source.slice(start, end))).toEqual(written);
