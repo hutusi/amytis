@@ -6,6 +6,7 @@ import { getAggregatedPostsByTag, getAllPosts, getPostsByTag } from '../../src/l
 import { getAggregatedNotesByTag, getAllNotes, getNotesByTag } from '../../src/lib/content/notes';
 import { getAllFlows, getFlowsByTag } from '../../src/lib/content/flows';
 import { getPostUrl } from '../../src/lib/urls';
+import { buildKnowledgeGraph } from '../../scripts/generate-knowledge-graph';
 
 describe('Integration: discovery (slug registry, backlinks, tags)', () => {
   describe('buildSlugRegistry', () => {
@@ -122,7 +123,8 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
         for (const source of getBacklinks(slug)) {
           const sourceContent = contentBySlug.get(`${source.type}:${source.slug}`);
           expect(sourceContent).toBeDefined();
-          expect(sourceContent!).toContain(`[[${slug}`);
+          const names = [slug, ...(getAllNotes().find(n => n.slug === slug)?.aliases ?? [])];
+          expect(names.some(name => sourceContent!.includes(`[[${name}`))).toBe(true);
           expect(source.context.length).toBeGreaterThan(0);
           expect(source.context.length).toBeLessThanOrEqual(200);
           checked++;
@@ -137,6 +139,29 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       for (const note of getAllNotes()) {
         const sources = getBacklinks(note.slug);
         expect(sources.some(s => s.slug === note.slug && s.type === 'note')).toBe(false);
+      }
+    });
+
+    test('a link by alias counts, one in a code sample does not, and the graph agrees', () => {
+      const dir = path.join(process.cwd(), 'content', 'notes');
+      const note = (name: string, frontmatter: string, body: string) => {
+        const file = path.join(dir, `${name}.md`);
+        fs.writeFileSync(file, `---\ntitle: "${name}"\n${frontmatter}---\n\n${body}\n`, 'utf8');
+        return file;
+      };
+      const files = [
+        note('__test-target__', 'aliases: ["__test alias__"]\n', 'Itself: [[__test alias__]].'),
+        note('__test-by-slug__', '', 'See [[__test-target__]].'),
+        note('__test-by-alias__', '', 'See [[__test alias__|that note]].'),
+        note('__test-in-code__', '', 'Write `[[__test-target__]]`:\n\n```md\n[[__test alias__]]\n```'),
+      ];
+      try {
+        const expected = ['__test-by-alias__', '__test-by-slug__'];
+        expect(getBacklinks('__test-target__').map(b => b.slug).sort()).toEqual(expected);
+        const { edges } = buildKnowledgeGraph();
+        expect(edges.filter(e => e.target === '/notes/__test-target__').map(e => e.source.replace('/notes/', '')).sort()).toEqual(expected);
+      } finally {
+        files.forEach(file => fs.rmSync(file, { force: true }));
       }
     });
 

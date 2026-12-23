@@ -16,6 +16,7 @@ import { getAllNotes, getNotesWithLocaleOriginals } from '../src/lib/content/not
 import { getAllFlows } from '../src/lib/content/flows';
 import { getNoteUrl, getPostUrl, localizeUrl } from '../src/lib/urls';
 import { isFeatureEnabled } from '../src/lib/features';
+import { findWikilinks } from '../src/lib/wikilinks';
 import { siteConfig } from '../site.config';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
@@ -32,16 +33,6 @@ interface GraphEdge {
   source: string;
   target: string;
   type: 'wikilink' | 'series';
-}
-
-function extractWikilinks(content: string): string[] {
-  const slugs: string[] = [];
-  const re = /\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g;
-  let match;
-  while ((match = re.exec(content)) !== null) {
-    slugs.push(match[1].trim());
-  }
-  return slugs;
 }
 
 /**
@@ -105,7 +96,7 @@ export function buildKnowledgeGraph(): { nodes: GraphNode[]; edges: GraphEdge[] 
   // slug and an alias pointing at the same note don't create duplicate edges,
   // and a self-link via any alias/url form is caught).
   for (const item of allContent) {
-    const targets = extractWikilinks(item.content);
+    const targets = findWikilinks(item.content).map(link => link.target);
     const seenTargetIds = new Set<string>();
     for (const rawTarget of targets) {
       const targetId = slugToId.get(rawTarget);

@@ -2,6 +2,7 @@ import fs from 'fs';
 import { siteConfig } from '../../../site.config';
 import { getPostUrl, getFlowUrl, getNoteUrl, getSeriesUrl, localizeUrl } from '../urls';
 import { isFeatureEnabled } from '../features';
+import { findWikilinks, wikilinkPattern } from '../wikilinks';
 import { domainDir } from './io';
 import { createMemo, createProdKeyedMemo } from './cache';
 import { getAllPosts, getPostsWithLocaleOriginals } from './posts';
@@ -201,7 +202,7 @@ function extractWikilinkContext(text: string, matchStart: number, matchEnd: numb
   let ctx = text.slice(start, end);
 
   // Replace wikilinks in context with just display text for readability
-  ctx = ctx.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_, slug, display) => display || slug);
+  ctx = ctx.replace(wikilinkPattern(), (_, slug, display) => display || slug);
 
   if (start > 0) ctx = ctx.replace(/^[^\s.!?]{1,30}/, '').trimStart();
   if (end < text.length) ctx = ctx.replace(/[^\s.!?]{1,30}$/, '').trimEnd();
@@ -211,6 +212,10 @@ function extractWikilinkContext(text: string, matchStart: number, matchEnd: numb
 
 function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
   const index = new Map<string, BacklinkSource[]>();
+  const notes = isFeatureEnabled('flow') ? getAllNotes(locale) : [];
+  // File a link written as a note's alias under the note itself: its page
+  // looks its backlinks up by slug.
+  const slugByAlias = new Map(notes.flatMap(n => n.aliases.map(alias => [alias, n.slug] as const)));
 
   const addBacklinks = (
     content: string,
@@ -219,13 +224,10 @@ function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
     sourceType: BacklinkSource['type'],
     sourceUrl: string
   ) => {
-    // Create a fresh RegExp per call to avoid lastIndex issues with 'g' flag
-    const WIKILINK = /\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g;
-    let match;
-    while ((match = WIKILINK.exec(content)) !== null) {
-      const targetSlug = match[1].trim();
+    for (const { target, start, end } of findWikilinks(content)) {
+      const targetSlug = slugByAlias.get(target) ?? target;
       if (targetSlug === sourceSlug) continue; // skip self-references
-      const context = extractWikilinkContext(content, match.index, match.index + match[0].length);
+      const context = extractWikilinkContext(content, start, end);
       let sources = index.get(targetSlug);
       if (!sources) {
         sources = [];
@@ -240,7 +242,7 @@ function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
   getAllPosts(locale).forEach(p => addBacklinks(p.content, p.slug, p.title, 'post', getPostUrl(p)));
   // A note or flow is only a backlink when its page is built (the `flow` feature).
   if (isFeatureEnabled('flow')) {
-    getAllNotes(locale).forEach(n => addBacklinks(n.content, n.slug, n.title, 'note', localizeUrl(getNoteUrl(n.slug), locale)));
+    notes.forEach(n => addBacklinks(n.content, n.slug, n.title, 'note', localizeUrl(getNoteUrl(n.slug), locale)));
     if (locale === DEFAULT_LOCALE) {
       getAllFlows().forEach(f => addBacklinks(f.content, f.slug, f.title, 'flow', getFlowUrl(f.slug)));
     }
