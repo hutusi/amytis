@@ -33,6 +33,16 @@ describe('IntentLink', () => {
     expect(prefetch()).toBe('null');
   });
 
+  test('interest in one page does not carry over to the next one it links to', () => {
+    const { rerender } = render(<IntentLink href="/posts/a">A post</IntentLink>);
+    fireEvent.mouseEnter(screen.getByRole('link'));
+    rerender(<IntentLink href="/posts/b">B post</IntentLink>);
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/posts/b');
+    expect(prefetch()).toBe('false');
+    fireEvent.mouseEnter(screen.getByRole('link'));
+    expect(prefetch()).toBe('null');
+  });
+
   test('keeps the props and handlers it is given', () => {
     const onMouseEnter = mock(() => {});
     render(<IntentLink href="/posts/a" className="card" tabIndex={-1} onMouseEnter={onMouseEnter}>A post</IntentLink>);

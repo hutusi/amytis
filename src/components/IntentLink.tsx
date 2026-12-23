@@ -17,24 +17,28 @@ export default function IntentLink({
   onMouseEnter,
   onFocus,
   onTouchStart,
+  href,
   ...props
-}: Omit<ComponentProps<typeof Link>, 'prefetch'>) {
-  const [intent, setIntent] = useState(false);
+}: Omit<ComponentProps<typeof Link>, 'prefetch' | 'href'> & { href: string }) {
+  // The page the reader showed interest in, not just that they did: a list
+  // that is shuffled or filtered may reuse this link for another page.
+  const [intentHref, setIntentHref] = useState<string | null>(null);
   return (
     <Link
       {...props}
+      href={href}
       // null is Next's default: the link is in view, so it prefetches at once.
-      prefetch={intent ? null : false}
+      prefetch={intentHref === href ? null : false}
       onMouseEnter={(event) => {
-        setIntent(true);
+        setIntentHref(href);
         onMouseEnter?.(event);
       }}
       onFocus={(event) => {
-        setIntent(true);
+        setIntentHref(href);
         onFocus?.(event);
       }}
       onTouchStart={(event) => {
-        setIntent(true);
+        setIntentHref(href);
         onTouchStart?.(event);
       }}
     />
