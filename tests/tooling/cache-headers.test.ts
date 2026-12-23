@@ -17,6 +17,16 @@ const cacheControl = (pathname: string) =>
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const IMAGE = 'public, max-age=86400, stale-while-revalidate=604800';
 
+describe('the nginx and Caddy examples', () => {
+  test.each(['nginx.conf.example', 'docs/deployment.md'])('%s caches only the versioned KaTeX folder of /vendor/', (file) => {
+    const rules = fs.readFileSync(path.join(process.cwd(), file), 'utf8')
+      .split('\n')
+      .filter(line => /^\s*(location|@\w+ path)/.test(line) && line.includes('/vendor'));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) expect(rule).toContain('^/vendor/katex/\\d');
+  });
+});
+
 describe('vercel.json cache headers', () => {
   test.each([
     // Hashed or versioned paths never change content. One rule each: with two,
@@ -35,6 +45,12 @@ describe('vercel.json cache headers', () => {
     ['/posts/my-post/', []],
     ['/posts/my-post/index.txt', []],
     ['/posts/notes-on-png/', []],
+    // A series may be called "vendor", and a post in it "katex".
+    ['/vendor/', []],
+    ['/vendor/intro/', []],
+    ['/vendor/intro/index.txt', []],
+    ['/vendor/katex/', []],
+    ['/vendor/katex/index.txt', []],
     ['/feed.xml', []],
     ['/knowledge-graph.json', []],
   ])('%s', (pathname, expected) => {

@@ -136,7 +136,7 @@ The repo ships a `vercel.json` for the static export:
 
 - `"framework": null` — deploy `out/` as plain static files (the Next.js preset expects a server build and fails on the missing `routes-manifest.json`).
 - `"trailingSlash": true` — bare `/slug` requests 308 to `/slug/`, the canonical form every canonical link, sitemap entry and hreflang uses (files such as `/feed.xml` are not redirected).
-- `headers` — `/_next/static/*` is content-hashed, so it is served `immutable` for a year; `/vendor/*` (KaTeX) has its version in the path and gets the same. Images keep their name when they change, so they are cached for a day, then shown from cache once more while the browser fetches the new one. `/pagefind/*` is rebuilt every deploy and gets a one-hour TTL. Without these rules, static deployments serve everything with `max-age=0, must-revalidate`, so every page load revalidates every script, stylesheet and font.
+- `headers` — `/_next/static/*` is content-hashed, so it is served `immutable` for a year; `/vendor/katex/<version>/*` has its version in the path and gets the same. Images keep their name when they change, so they are cached for a day, then shown from cache once more while the browser fetches the new one. `/pagefind/*` is rebuilt every deploy and gets a one-hour TTL. Without these rules, static deployments serve everything with `max-age=0, must-revalidate`, so every page load revalidates every script, stylesheet and font.
 
 ## Deploy to a Linux Server
 
@@ -192,8 +192,9 @@ server {
         add_header Cache-Control "public, immutable";
     }
 
-    # Vendored CSS and fonts (KaTeX): the path carries the version
-    location /vendor/ {
+    # Vendored CSS and fonts (KaTeX): the path carries the version.
+    # Not all of /vendor/: a series may have that name.
+    location ~ ^/vendor/katex/\d {
         expires 1y;
         add_header Cache-Control "public, immutable";
     }
@@ -243,8 +244,13 @@ yourdomain.com {
     try_files {path} {path}/ {path}/index.html
 
     # Cache static assets
-    @static path /_next/static/* /vendor/*
+    @static path /_next/static/*
     header @static Cache-Control "public, max-age=31536000, immutable"
+
+    # KaTeX: the path carries the version. Not all of /vendor/: a series may
+    # have that name.
+    @vendor path_regexp ^/vendor/katex/\d
+    header @vendor Cache-Control "public, max-age=31536000, immutable"
 
     # Images only — `path /posts/*` would also cache post HTML for 30 days.
     # (?i): the image optimizer names its files *.WEBP.

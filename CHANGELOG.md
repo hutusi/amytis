@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Fewer Background Downloads**: cards, list rows and tags now fetch their page in advance when you hover, focus or touch them, instead of as soon as they scroll into view. Menus, breadcrumbs and previous/next links still load ahead.
-- **Images Are Cached on Vercel**: `vercel.json` now lets browsers keep images for a day and `/vendor/` files (KaTeX) for a year. Every visit used to check each of them again. The nginx example gained the `/vendor/` rule, and the Caddy example in the deployment guide now also matches the optimizer's `.WEBP` files.
+- **Images Are Cached on Vercel**: `vercel.json` now lets browsers keep images for a day and the KaTeX files for a year. Every visit used to check each of them again. The nginx example gained the KaTeX rule, and the Caddy example in the deployment guide now also matches the optimizer's `.WEBP` files.
 - **Lighter Pages**: tag pages, the notes index and every article page also sent the full source of the posts and notes they list, which the browser never used. It was more than half of the compressed size of tag pages on a large site. They now send only what they show.
 - **Iframes Keep Their Size**: every iframe used to render in a 16:9 box, whatever its `width` and `height`. A tall demo was squashed, and so was a 152px podcast player. Numeric `width` and `height` now set the ratio at full column width, a `height` alone stays fixed, and an iframe with neither is still 16:9. An iframe with an inline `style` renders exactly as written, so an embed code that brings its own wrapper `<div>` works as pasted.
 
