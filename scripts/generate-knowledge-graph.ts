@@ -53,9 +53,9 @@ export function buildKnowledgeGraph(): { nodes: GraphNode[]; edges: GraphEdge[] 
 
   // Docs carry their unique node id (the canonical URL) up front, so the wikilink
   // scan and node creation agree on identity.
-  const postDocs = posts.map(p => ({ slug: p.slug, title: p.title, type: 'post' as const, content: p.content, url: getPostUrl(p) }));
-  const noteDocs = notes.map(n => ({ slug: n.slug, aliases: n.aliases ?? [], title: n.title, type: 'note' as const, content: n.content, url: `/notes/${n.slug}` }));
-  const flowDocs = flows.map(f => ({ slug: f.slug, title: f.title, type: 'flow' as const, content: f.content, url: `/flows/${f.slug}` }));
+  const postDocs = posts.map(p => ({ slug: p.slug, title: p.title, type: 'post' as const, body: p, url: getPostUrl(p) }));
+  const noteDocs = notes.map(n => ({ slug: n.slug, aliases: n.aliases ?? [], title: n.title, type: 'note' as const, body: n, url: `/notes/${n.slug}` }));
+  const flowDocs = flows.map(f => ({ slug: f.slug, title: f.title, type: 'flow' as const, body: f, url: `/flows/${f.slug}` }));
 
   // Locale-tree ORIGINALS (no default twin) become nodes of their own, keyed
   // by their /<locale>/… URL; twins are skipped — a twin is the same work as
@@ -64,10 +64,10 @@ export function buildKnowledgeGraph(): { nodes: GraphNode[]; edges: GraphEdge[] 
   // edge targets stay byte-identical.
   const localePostDocs = getPostsWithLocaleOriginals()
     .filter(p => p.locale !== DEFAULT_LOCALE)
-    .map(p => ({ slug: p.slug, title: p.title, type: 'post' as const, content: p.content, url: getPostUrl(p) }));
+    .map(p => ({ slug: p.slug, title: p.title, type: 'post' as const, body: p, url: getPostUrl(p) }));
   const localeNoteDocs = (flowEnabled ? getNotesWithLocaleOriginals() : [])
     .filter(n => n.locale !== DEFAULT_LOCALE)
-    .map(n => ({ slug: n.slug, title: n.title, type: 'note' as const, content: n.content, url: localizeUrl(getNoteUrl(n.slug), n.locale) }));
+    .map(n => ({ slug: n.slug, title: n.title, type: 'note' as const, body: n, url: localizeUrl(getNoteUrl(n.slug), n.locale) }));
 
   // Wikilink targets are bare slugs; map each to a node id. Duplicate post slugs
   // are legal, so last-wins here matches the app's wikilink registry.
@@ -96,7 +96,7 @@ export function buildKnowledgeGraph(): { nodes: GraphNode[]; edges: GraphEdge[] 
   // slug and an alias pointing at the same note don't create duplicate edges,
   // and a self-link via any alias/url form is caught).
   for (const item of allContent) {
-    const targets = findWikilinks(item.content).map(link => link.target);
+    const targets = findWikilinks(item.body).links.map(link => link.target);
     const seenTargetIds = new Set<string>();
     for (const rawTarget of targets) {
       const targetId = slugToId.get(rawTarget);

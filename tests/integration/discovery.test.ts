@@ -150,16 +150,16 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
         return file;
       };
       const files = [
-        note('__test-target__', 'aliases: ["__test alias__"]\n', 'Itself: [[__test alias__]].'),
-        note('__test-by-slug__', '', 'See [[__test-target__]].'),
-        note('__test-by-alias__', '', 'See [[__test alias__|that note]].'),
-        note('__test-in-code__', '', 'Write `[[__test-target__]]`:\n\n```md\n[[__test alias__]]\n```'),
+        note('zz-test-target', 'aliases: ["zz test alias"]\n', 'Itself: [[zz test alias]].'),
+        note('zz-test-by-slug', '', 'See [[zz-test-target]].'),
+        note('zz-test-by-alias', '', 'See [[zz test alias|that note]].'),
+        note('zz-test-in-code', '', 'Write `[[zz-test-target]]`:\n\n```md\n[[zz test alias]]\n```'),
       ];
       try {
-        const expected = ['__test-by-alias__', '__test-by-slug__'];
-        expect(getBacklinks('__test-target__').map(b => b.slug).sort()).toEqual(expected);
+        const expected = ['zz-test-by-alias', 'zz-test-by-slug'];
+        expect(getBacklinks('zz-test-target').map(b => b.slug).sort()).toEqual(expected);
         const { edges } = buildKnowledgeGraph();
-        expect(edges.filter(e => e.target === '/notes/__test-target__').map(e => e.source.replace('/notes/', '')).sort()).toEqual(expected);
+        expect(edges.filter(e => e.target === '/notes/zz-test-target').map(e => e.source.replace('/notes/', '')).sort()).toEqual(expected);
       } finally {
         files.forEach(file => fs.rmSync(file, { force: true }));
       }

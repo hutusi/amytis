@@ -2,7 +2,7 @@ import fs from 'fs';
 import { siteConfig } from '../../../site.config';
 import { getPostUrl, getFlowUrl, getNoteUrl, getSeriesUrl, localizeUrl } from '../urls';
 import { isFeatureEnabled } from '../features';
-import { findWikilinks, wikilinkPattern } from '../wikilinks';
+import { findWikilinks, wikilinkPattern, type WikilinkDocument } from '../wikilinks';
 import { domainDir } from './io';
 import { createMemo, createProdKeyedMemo } from './cache';
 import { getAllPosts, getPostsWithLocaleOriginals } from './posts';
@@ -210,45 +210,52 @@ function extractWikilinkContext(text: string, matchStart: number, matchEnd: numb
   return ctx.trim().slice(0, 200);
 }
 
-function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
-  const index = new Map<string, BacklinkSource[]>();
-  const notes = isFeatureEnabled('flow') ? getAllNotes(locale) : [];
-  // File a link written as a note's alias under the note itself: its page
-  // looks its backlinks up by slug.
-  const slugByAlias = new Map(notes.flatMap(n => n.aliases.map(alias => [alias, n.slug] as const)));
+/** A document that may link to others: what identifies it as a source, and its body. */
+type BacklinkDocument = WikilinkDocument & Omit<BacklinkSource, 'context'>;
 
-  const addBacklinks = (
-    content: string,
-    sourceSlug: string,
-    sourceTitle: string,
-    sourceType: BacklinkSource['type'],
-    sourceUrl: string
-  ) => {
-    for (const { target, start, end } of findWikilinks(content)) {
+/**
+ * Who links to each slug. `slugByAlias` files a link written as a note's
+ * alias under the note itself, whose page looks its backlinks up by slug.
+ * Pure; exported for tests.
+ */
+export function indexBacklinks(
+  documents: BacklinkDocument[],
+  slugByAlias: ReadonlyMap<string, string> = new Map(),
+): Map<string, BacklinkSource[]> {
+  const index = new Map<string, BacklinkSource[]>();
+  for (const document of documents) {
+    const { slug, title, type, url } = document;
+    const { source, links } = findWikilinks(document);
+    for (const { target, start, end } of links) {
       const targetSlug = slugByAlias.get(target) ?? target;
-      if (targetSlug === sourceSlug) continue; // skip self-references
-      const context = extractWikilinkContext(content, start, end);
+      if (targetSlug === slug) continue; // skip self-references
       let sources = index.get(targetSlug);
       if (!sources) {
         sources = [];
         index.set(targetSlug, sources);
       }
-      if (!sources.some(b => b.slug === sourceSlug && b.type === sourceType)) {
-        sources.push({ slug: sourceSlug, title: sourceTitle, type: sourceType, url: sourceUrl, context });
-      }
-    }
-  };
-
-  getAllPosts(locale).forEach(p => addBacklinks(p.content, p.slug, p.title, 'post', getPostUrl(p)));
-  // A note or flow is only a backlink when its page is built (the `flow` feature).
-  if (isFeatureEnabled('flow')) {
-    notes.forEach(n => addBacklinks(n.content, n.slug, n.title, 'note', localizeUrl(getNoteUrl(n.slug), locale)));
-    if (locale === DEFAULT_LOCALE) {
-      getAllFlows().forEach(f => addBacklinks(f.content, f.slug, f.title, 'flow', getFlowUrl(f.slug)));
+      if (sources.some(existing => existing.slug === slug && existing.type === type)) continue;
+      sources.push({ slug, title, type, url, context: extractWikilinkContext(source, start, end) });
     }
   }
-
   return index;
+}
+
+function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
+  const posts: BacklinkDocument[] = getAllPosts(locale).map(p => ({ ...p, type: 'post', url: getPostUrl(p) }));
+  // A note or flow is only a backlink when its page is built (the `flow` feature).
+  if (!isFeatureEnabled('flow')) return indexBacklinks(posts);
+
+  const notes = getAllNotes(locale);
+  const flows = locale === DEFAULT_LOCALE ? getAllFlows() : [];
+  return indexBacklinks(
+    [
+      ...posts,
+      ...notes.map(n => ({ ...n, type: 'note' as const, url: localizeUrl(getNoteUrl(n.slug), locale) })),
+      ...flows.map(f => ({ ...f, type: 'flow' as const, url: getFlowUrl(f.slug) })),
+    ],
+    new Map(notes.flatMap(n => n.aliases.map(alias => [alias, n.slug] as const))),
+  );
 }
 
 const backlinkIndexMemo = createProdKeyedMemo<string, Map<string, BacklinkSource[]>>();
