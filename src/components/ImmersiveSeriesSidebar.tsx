@@ -102,7 +102,7 @@ export default function ImmersiveSeriesSidebar({
             const isCurrent = post.slug === currentSlug;
             const isPast = index < currentIndex;
             return (
-              <li key={post.slug} ref={isCurrent ? currentItemRef : undefined}>
+              <li key={getPostUrl(post)} ref={isCurrent ? currentItemRef : undefined}>
                 <Link
                   href={postHref(post)}
                   className={`block py-2 px-3 rounded-lg text-sm no-underline transition-all duration-200 ${

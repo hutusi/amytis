@@ -116,7 +116,7 @@ export default function CuratedSeriesSection({ allSeries, maxItems, order = 'shu
                   <div className="flex flex-col gap-2">
                     {series.topPosts.map((p, idx) => (
                       <Link
-                        key={p.slug}
+                        key={p.url}
                         href={p.url}
                         className="flex items-center gap-3 group/link no-underline"
                       >

@@ -132,7 +132,7 @@ export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionCont
                     const isPast = item < progressIndex;
 
                     return (
-                      <li key={post.slug} ref={isCurrent ? currentItemRef : undefined} className="relative">
+                      <li key={getPostUrl(post)} ref={isCurrent ? currentItemRef : undefined} className="relative">
                         <Link
                           href={postHref(post)}
                           className={`group flex items-start gap-3 py-2 px-2 -mx-2 rounded-lg no-underline transition-all duration-200 ${

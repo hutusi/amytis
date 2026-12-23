@@ -34,7 +34,7 @@ export default function PostList({
   return (
     <div className="space-y-6">
       {posts.map((post) => (
-        <article key={post.slug} className="group relative">
+        <article key={getPostUrl(post)} className="group relative">
           {/* Cover link — sits above card content via z-index, tag/series links use z-10 to appear above it */}
           <Link
             href={getPostUrl(post)}

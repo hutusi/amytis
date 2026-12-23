@@ -28,7 +28,7 @@ export default function SeriesCatalog({ posts, locale, startIndex = 0, totalPost
 
       <div className="space-y-6">
         {posts.map((post, index) => (
-          <article key={post.slug} className="group relative">
+          <article key={getPostUrl(post)} className="group relative">
             {/* Cover link — sits above card content via z-index, tag links use z-10 to appear above it */}
             <Link
               href={postHref(post)}

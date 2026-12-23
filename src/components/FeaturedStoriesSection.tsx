@@ -152,7 +152,7 @@ export default function FeaturedStoriesSection({ allFeatured, maxItems, order = 
           <div className="lg:col-span-5 flex flex-col gap-4">
             {secondary.map(post => (
               <Link
-                key={post.slug}
+                key={getPostUrl(post)}
                 href={getPostUrl({ ...post, locale })}
                 className="group flex no-underline ink-card overflow-hidden hover:border-accent/30 hover:bg-surface-soft hover:shadow-md hover:shadow-accent/5 transition-all duration-300 h-32"
               >

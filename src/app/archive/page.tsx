@@ -130,7 +130,7 @@ export default function ArchivePage() {
                           {monthPosts.map((post) => {
                             const day = post.date.split('-')[2];
                             return (
-                              <li key={post.slug} className="group">
+                              <li key={getPostUrl(post)} className="group">
                                 <Link
                                   prefetch={false}
                                   href={getPostUrl(post)}
