@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import Tag from '@/components/Tag';
 import Pagination from '@/components/Pagination';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
@@ -76,7 +77,7 @@ export default function FlowStream({ flows, slugRegistry, pagination }: FlowStre
               <article key={flow.slug} className="flow-card">
                 <header className="mb-4">
                   <div className="flex items-baseline justify-between gap-4">
-                    <Link href={getFlowUrl(flow.slug)} className="group/date no-underline min-w-0">
+                    <IntentLink href={getFlowUrl(flow.slug)} className="group/date no-underline min-w-0">
                       <time
                         dateTime={flow.date}
                         className="text-sm font-mono text-accent group-hover/date:text-accent-hover transition-colors"
@@ -86,26 +87,26 @@ export default function FlowStream({ flows, slugRegistry, pagination }: FlowStre
                       <span className="ml-2 text-xs text-muted">
                         {weekdayFmt.format(new Date(`${flow.date}T00:00:00Z`))}
                       </span>
-                    </Link>
+                    </IntentLink>
                     {/* Duplicate of the date permalink — kept out of the tab
                         order and the accessibility tree on purpose. */}
-                    <Link
+                    <IntentLink
                       href={getFlowUrl(flow.slug)}
                       tabIndex={-1}
                       aria-hidden="true"
                       className="shrink-0 no-underline text-base leading-none text-muted hover:text-accent transition-colors"
                     >
                       →
-                    </Link>
+                    </IntentLink>
                   </div>
                   {flow.title !== flow.date && (
                     <h3 className="mt-2 text-xl font-serif font-bold text-heading">
-                      <Link
+                      <IntentLink
                         href={getFlowUrl(flow.slug)}
                         className="no-underline hover:text-accent transition-colors"
                       >
                         {flow.title}
-                      </Link>
+                      </IntentLink>
                     </h3>
                   )}
                 </header>

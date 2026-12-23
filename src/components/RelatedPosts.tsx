@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { PostData } from '@/lib/content/types';
 import { categoryLabel, getTranslator } from '@/lib/i18n';
 import { getPostUrl } from '@/lib/urls';
@@ -13,7 +13,7 @@ export default function RelatedPosts({ posts, locale }: { posts: PostData[]; loc
       <h3 className="text-2xl font-serif font-bold text-heading mb-8">{t('related_posts')}</h3>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {posts.map(post => (
-          <Link key={getPostUrl(post)} href={getPostUrl(post)} className="group block no-underline">
+          <IntentLink key={getPostUrl(post)} href={getPostUrl(post)} className="group block no-underline">
             <article className="ink-card flex flex-col h-full p-5 transition-colors group-hover:border-accent/30">
                <div className="text-xs font-sans text-muted mb-2 flex items-center gap-2">
                  <time className="font-mono">{post.date}</time>
@@ -29,7 +29,7 @@ export default function RelatedPosts({ posts, locale }: { posts: PostData[]; loc
                  {post.excerpt}
                </p>
             </article>
-          </Link>
+          </IntentLink>
         ))}
       </div>
     </div>

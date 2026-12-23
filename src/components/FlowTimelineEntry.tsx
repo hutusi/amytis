@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import Tag from './Tag';
 
 interface FlowTimelineEntryProps {
@@ -17,12 +17,12 @@ export default function FlowTimelineEntry({ date, title, excerpt, tags, slug }: 
       {/* Timeline dot */}
       <div className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-accent" />
 
-      <Link href={`/flows/${slug}`} className="no-underline group">
+      <IntentLink href={`/flows/${slug}`} className="no-underline group">
         <time className="text-sm font-mono text-accent group-hover:text-accent/70 transition-colors">{date}</time>
         {hasExplicitTitle && (
           <h3 className="mt-1 text-base font-semibold text-heading group-hover:text-accent transition-colors">{title}</h3>
         )}
-      </Link>
+      </IntentLink>
       {excerpt && (
         <p className="mt-1.5 text-sm text-muted leading-relaxed line-clamp-3">{excerpt}</p>
       )}

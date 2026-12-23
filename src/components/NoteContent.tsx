@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useLanguage } from '@/components/LanguageProvider';
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import { getNoteUrl, localizeUrl } from '@/lib/urls';
 import Tag from '@/components/Tag';
 import Pagination from '@/components/Pagination';
@@ -86,9 +86,9 @@ export default function NoteContent({ notes, tags, pagination }: NoteContentProp
                 <div className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-accent" />
                 <time className="text-xs font-mono text-accent">{note.date}</time>
                 <h3 className="mt-1 mb-2 font-serif text-xl font-bold text-heading">
-                  <Link href={localizeUrl(getNoteUrl(note.slug), language)} className="no-underline hover:text-accent transition-colors">
+                  <IntentLink href={localizeUrl(getNoteUrl(note.slug), language)} className="no-underline hover:text-accent transition-colors">
                     {note.title}
-                  </Link>
+                  </IntentLink>
                 </h3>
                 <p className="text-sm text-muted leading-relaxed line-clamp-3">{note.excerpt}</p>
                 {note.tags.length > 0 && (

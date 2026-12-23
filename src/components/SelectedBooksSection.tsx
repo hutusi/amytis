@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import CoverImage from './CoverImage';
 import HorizontalScroll from './HorizontalScroll';
 import SectionHeading from './ui/SectionHeading';
@@ -87,7 +88,7 @@ export default function SelectedBooksSection({ books, maxItems = 4, order = 'shu
               }`}
             >
               {/* Duplicate of the title link below: kept out of the Tab order and the a11y tree. */}
-              <Link href={localizeUrl(getBookUrl(book.slug), locale)} tabIndex={-1} aria-hidden="true" className="relative h-44 w-full overflow-hidden bg-surface-soft block">
+              <IntentLink href={localizeUrl(getBookUrl(book.slug), locale)} tabIndex={-1} aria-hidden="true" className="relative h-44 w-full overflow-hidden bg-surface-soft block">
                 <CoverImage
                   src={book.coverImage}
                   title={book.title}
@@ -96,7 +97,7 @@ export default function SelectedBooksSection({ books, maxItems = 4, order = 'shu
                   sizes="(min-width: 1200px) 536px, (min-width: 768px) 50vw, 85vw"
                 />
                 <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-500" />
-              </Link>
+              </IntentLink>
               <div className="p-6 flex flex-col flex-1">
                 <div className="mb-4">
                   <span className="badge-accent">
@@ -104,9 +105,9 @@ export default function SelectedBooksSection({ books, maxItems = 4, order = 'shu
                   </span>
                 </div>
                 <h3 className="mb-2 font-serif text-2xl font-bold text-heading group-hover:text-accent transition-colors line-clamp-2">
-                  <Link href={localizeUrl(getBookUrl(book.slug), locale)} className="no-underline focus-visible:text-accent">
+                  <IntentLink href={localizeUrl(getBookUrl(book.slug), locale)} className="no-underline focus-visible:text-accent">
                     {book.title}
-                  </Link>
+                  </IntentLink>
                 </h3>
                 {book.authors.length > 0 && (
                   <p className="text-xs text-muted mb-3">
@@ -120,7 +121,7 @@ export default function SelectedBooksSection({ books, maxItems = 4, order = 'shu
                 )}
                 {book.firstChapter && (
                   <div className="mt-auto pt-6 border-t border-line">
-                    <Link
+                    <IntentLink
                       href={localizeUrl(getBookChapterUrl(book.slug, book.firstChapter), locale)}
                       className="text-sm font-sans font-bold text-accent flex items-center gap-1.5 no-underline hover:gap-2.5 transition-all"
                     >
@@ -128,7 +129,7 @@ export default function SelectedBooksSection({ books, maxItems = 4, order = 'shu
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                       </svg>
-                    </Link>
+                    </IntentLink>
                   </div>
                 )}
               </div>

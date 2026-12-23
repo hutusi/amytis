@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { PostListItem } from '@/lib/content/types';
 import CoverImage from './CoverImage';
 import Tag from './Tag';
@@ -36,7 +36,7 @@ export default function PostList({
       {posts.map((post) => (
         <article key={getPostUrl(post)} className="group relative">
           {/* Cover link — sits above card content via z-index, tag/series links use z-10 to appear above it */}
-          <Link
+          <IntentLink
             href={getPostUrl(post)}
             className="absolute inset-0 z-0 rounded-2xl"
             aria-label={post.title}
@@ -47,7 +47,7 @@ export default function PostList({
             <div className="flex flex-row h-full">
               {/* Thumbnail */}
               <div className="relative w-32 sm:w-48 flex-shrink-0 overflow-hidden bg-surface-soft">
-                <Link href={getPostUrl(post)} className="relative z-10 block h-full w-full" tabIndex={-1} aria-hidden>
+                <IntentLink href={getPostUrl(post)} className="relative z-10 block h-full w-full" tabIndex={-1} aria-hidden>
                   <CoverImage
                     src={post.coverImage}
                     title={post.title}
@@ -55,7 +55,7 @@ export default function PostList({
                     className={COVER_ZOOM}
                     sizes="(min-width: 640px) 192px, 128px"
                   />
-                </Link>
+                </IntentLink>
               </div>
 
               {/* Content */}

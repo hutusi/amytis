@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import SectionHeading from './ui/SectionHeading';
 import { T } from './T';
 
@@ -32,12 +33,12 @@ export default function RecentNotesSection({ notes }: RecentNotesSectionProps) {
         {notes.map(note => (
           <div key={note.slug} className="relative pl-6 pb-6 border-l-2 border-line-strong last:pb-0 last:border-l-transparent">
             <div className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-accent" />
-            <Link href={`/flows/${note.slug}`} className="no-underline group">
+            <IntentLink href={`/flows/${note.slug}`} className="no-underline group">
               <time className="text-sm font-mono text-accent group-hover:text-accent/70 transition-colors">{note.date}</time>
               {note.title && note.title !== note.date && (
                 <h3 className="mt-0.5 text-sm font-semibold text-heading group-hover:text-accent transition-colors">{note.title}</h3>
               )}
-            </Link>
+            </IntentLink>
             {note.excerpt && (
               <p className="mt-1.5 text-sm text-muted line-clamp-2">{note.excerpt}</p>
             )}
