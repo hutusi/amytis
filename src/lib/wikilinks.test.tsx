@@ -41,6 +41,16 @@ describe('findWikilinks agrees with the rendered page', () => {
     ['an HTML comment and a raw HTML block', ['two'], '<!-- [[one]] -->\n\n<div>[[one]]</div>\n\n[[two]]'],
     ['a target that is really bold text', [], 'See [[__bold__]].'],
     ['a target that is really a reference', [], 'See [[one]].\n\n[one]: https://example.com'],
+    // Which containers keep their title as text is up to the plugins.
+    ['a :::tip title', ['two'], ':::tip See [[one]]\n[[two]]\n:::'],
+    ['a :::tip [title]', [], ':::tip[See [[one]]]\nBody.\n:::'],
+    ['a :::details title', ['one'], ':::details See [[one]]\nBody.\n:::'],
+    ['nested container titles', ['one', 'one'], '::::tip[A [[one]]]\n:::warning B [[two]]\n[[one]]\n:::\n\n[[one]]\n::::'],
+    ['a slide deck title', ['two'], ':::slides[Deck [[one]]]\n![a](./a.png)\n![b](https://example.com/b.png)\n:::\n\n[[two]]'],
+    ['a footnote nothing refers to', ['two'], '[[two]]\n\n[^x]: See [[one]].'],
+    ['a footnote only an unused one refers to', [], 'Text.\n\n[^x]: See.[^y]\n\n[^y]: See [[one]].'],
+    ['footnotes that refer to each other', ['two', 'one'], 'Text.[^x]\n\n[^y]: See [[one]].[^x]\n\n[^x]: [[two]].[^y]'],
+    ['a footnote defined twice', ['one'], 'Text.[^x]\n\n[^x]: [[one]].\n\n[^x]: [[two]].'],
     ['maths, only with latex on', ['two'], { content: 'Is $x[[one]]$ and [[two]].\n\n$$ [[one]] $$', latex: true }],
     ['the same without latex', ['one', 'two', 'one'], 'Is $x[[one]]$ and [[two]].\n\n$$ [[one]] $$'],
     ['rST through the fallback', ['one'], { content: 'See [[one]] and ``[[two]]``.', sourceFormat: 'rst' }],
@@ -60,10 +70,18 @@ describe('findWikilinks positions', () => {
     ['`[[slug]]` first, then [[slug]]', ['[[slug]]']],
     ['| a |\n|---|\n| [[slug\\|Name]] |', ['[[slug\\|Name]]']],
     ['[[a]] me@example.com [[b]] [[a]]', ['[[a]]', '[[b]]', '[[a]]']],
+    ['[^x]: Note [[a]].\n\nText [[b]].[^x]', ['[[b]]', '[[a]]']],
+    ['First paragraph.\n\nThen [[a&amp;b]] and [[c]].', ['[[a&amp;b]]', '[[c]]']],
   ])('%s', (content, written) => {
     const { source, links } = findWikilinks({ content });
     expect(links.map(({ start, end }) => source.slice(start, end))).toEqual(written);
     // The code sample comes first; the link is the later one.
     if (content.startsWith('`[[')) expect(links[0].start).toBeGreaterThan(9);
   });
+});
+
+test('content a plugin rejects has no links, instead of failing the pages that ask', async () => {
+  const content = ':::slides\nNot an image: [[one]]\n:::';
+  await expect(renderedTargets({ content })).rejects.toThrow(/only images can go inside a deck/);
+  expect(targets({ content })).toEqual([]);
 });

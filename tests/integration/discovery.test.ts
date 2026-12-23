@@ -198,6 +198,14 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       });
     });
 
+    test('the quoted context surrounds the link, also when its target is written with a character reference', () => {
+      const content = `Unrelated opening.\n\n${'Filler words. '.repeat(20)}Close by: [[q&amp;a]] is the link.`;
+      const index = indexBacklinks([{ slug: 's', title: 's', type: 'note', url: '/notes/s', content }], new Map([['q&a', { url: '/notes/qa' }]]));
+      const [{ context }] = index.get('/notes/qa')!;
+      expect(context).toContain('Close by');
+      expect(context).not.toContain('Unrelated');
+    });
+
     test('a page nothing links to has an empty list', () => {
       expect(getBacklinks('/posts/definitely-not-a-real-post-xyz')).toEqual([]);
     });

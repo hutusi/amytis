@@ -1,13 +1,15 @@
-import type { Root } from 'mdast';
+import type { FootnoteDefinition, Nodes, Root } from 'mdast';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkDirective from 'remark-directive';
 import remarkMath from 'remark-math';
-import { visit } from 'unist-util-visit';
 import { normalizeVuepressBlockMath } from './normalize-vuepress-math';
-import { restoreTextDirectives } from './remark-literal-text-directives';
-import { normalizeVuepressContainerSyntax } from './remark-vuepress-containers';
+import remarkCodeGroup from './remark-code-group';
+import remarkGithubAlerts from './remark-github-alerts';
+import remarkLiteralTextDirectives from './remark-literal-text-directives';
+import remarkSlideDeck from './remark-slide-deck';
+import remarkVuepressContainers, { normalizeVuepressContainerSyntax } from './remark-vuepress-containers';
 import { rstToMarkdown } from './rst';
 
 /** `[[target]]` or `[[target|display]]`. A fresh RegExp per call: the `g` flag makes a shared one stateful. */
@@ -31,10 +33,21 @@ export interface Wikilink {
   end: number;
 }
 
-// The syntax extensions of MarkdownRenderer: they decide what is text and what
-// is code, a footnote or maths.
-const parser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective);
-const mathParser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective).use(remarkMath);
+// MarkdownRenderer's remark plugins up to remark-wikilinks, in its order. They
+// decide what is text by the time wikilinks are resolved: a container's title,
+// say, has become an attribute. Heading ids don't matter here and are left out.
+const pagePlugins = () =>
+  unified()
+    .use(remarkParse)
+    .use(remarkLiteralTextDirectives)
+    .use(remarkGfm)
+    .use(remarkGithubAlerts)
+    .use(remarkDirective)
+    .use(remarkCodeGroup)
+    .use(remarkSlideDeck)
+    .use(remarkVuepressContainers);
+const processor = pagePlugins();
+const mathProcessor = pagePlugins().use(remarkMath);
 
 /** The Markdown MarkdownRenderer parses for this document; '' when its page has no wikilinks at all. */
 function renderedMarkdown({ content, latex, sourceFormat, renderedHtml }: WikilinkDocument): string {
@@ -44,42 +57,77 @@ function renderedMarkdown({ content, latex, sourceFormat, renderedHtml }: Wikili
 }
 
 /**
- * The wikilinks a document's page links with, in reading order. Only text can
- * hold one (remark-wikilinks looks nowhere else), so a `[[target]]` in code,
- * maths, raw HTML or a comment is no link, and so no backlink and no graph
- * edge either. wikilinks.test.tsx holds this against the rendered page.
+ * The wikilinks a document's page links with, in the page's order (footnotes
+ * last). Only text can hold one, as remark-wikilinks looks nowhere else, so a
+ * `[[target]]` in code, maths, raw HTML, a comment or a container's title is no
+ * link, and so no backlink and no graph edge either. wikilinks.test.tsx holds
+ * this against the rendered page.
  */
 export function findWikilinks(document: WikilinkDocument): { source: string; links: Wikilink[] } {
   // Most documents have none: skip the parse.
   if (!wikilinkPattern().test(document.content)) return { source: document.content, links: [] };
 
   const source = renderedMarkdown(document);
-  const tree: Root = (document.latex ? mathParser : parser).parse(source);
-  restoreTextDirectives(tree, source);
-
+  const tree = pageTree(document.latex ? mathProcessor : processor, source);
   const links: Wikilink[] = [];
-  let searchFrom = 0;
-  visit(tree, 'text', (node, _index, parent) => {
-    // A text node split by an autolink has no position of its own.
-    const position = node.position ?? parent?.position;
-    const from = position?.start.offset ?? 0;
-    const to = position?.end.offset ?? source.length;
+  // How far each stretch of source has been searched, by the node it belongs to.
+  const searched = new Map<Nodes, number>();
+
+  visitRendered(tree, (node, parent) => {
+    if (node.type !== 'text') return;
+    // Text split by an autolink has no position of its own: use its parent's.
+    const placed = node.position ? node : parent;
+    const to = placed.position?.end.offset ?? source.length;
     for (const match of node.value.matchAll(wikilinkPattern())) {
       const target = match[1].trim();
-      const link = { target, ...locate(source, target, Math.max(searchFrom, from), to) };
-      searchFrom = link.end;
+      const from = searched.get(placed) ?? placed.position?.start.offset ?? 0;
+      const link = { target, ...locate(source, target, from, to) };
+      searched.set(placed, link.end);
       links.push(link);
     }
   });
   return { source, links };
 }
 
-/** The link as written: its source can differ from its text, e.g. `[[a\|b]]` in a table. */
-function locate(source: string, target: string, from: number, to: number): { start: number; end: number } {
-  for (const match of source.slice(from, to).matchAll(wikilinkPattern())) {
-    if (match[1].replace(/\\$/, '').trim() === target) {
-      return { start: from + match.index, end: from + match.index + match[0].length };
-    }
+function pageTree(plugins: typeof processor, source: string): Root {
+  try {
+    return plugins.runSync(plugins.parse(source), source) as Root;
+  } catch {
+    // Content a plugin rejects, such as an invalid slide deck, fails the build
+    // on its own page, with the reason. It must not fail every page that asks
+    // who links to it.
+    return { type: 'root', children: [] };
   }
-  return { start: from, end: from }; // e.g. a target written with character references
+}
+
+/** Visits what the page shows. It drops a footnote nothing shown refers to, and puts the others last. */
+function visitRendered(tree: Root, visitor: (node: Nodes, parent: Nodes) => void): void {
+  const definitions = new Map<string, FootnoteDefinition>();
+  const referenced = new Set<string>(); // a Set also visits what is added while iterating
+  const walk = (node: Nodes, parent: Nodes) => {
+    if (node.type === 'footnoteDefinition') {
+      if (!definitions.has(node.identifier)) definitions.set(node.identifier, node);
+      return;
+    }
+    if (node.type === 'footnoteReference') referenced.add(node.identifier);
+    visitor(node, parent);
+    if ('children' in node) for (const child of node.children) walk(child, node);
+  };
+  walk(tree, tree);
+  for (const identifier of referenced) {
+    const definition = definitions.get(identifier);
+    for (const child of definition?.children ?? []) walk(child, definition!);
+  }
+}
+
+/**
+ * Where a link found in the text stands in the source. The two can differ:
+ * `[[a\|b]]` in a table, or `[[a&amp;b]]`. When no link reads the same, it is
+ * the next one written there.
+ */
+function locate(source: string, target: string, from: number, to: number): { start: number; end: number } {
+  const written = [...source.slice(from, to).matchAll(wikilinkPattern())];
+  const match = written.find(candidate => candidate[1].replace(/\\$/, '').trim() === target) ?? written[0];
+  if (!match) return { start: from, end: from };
+  return { start: from + match.index, end: from + match.index + match[0].length };
 }
