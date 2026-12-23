@@ -19,7 +19,8 @@ interface PostSidebarProps {
   seriesTitle?: string;
   posts?: PostNavItem[];
   collectionContexts?: CollectionContext[];
-  currentSlug: string;
+  /** getPostUrl of the open post. Not its slug: a collection may hold two posts with the same one. */
+  currentUrl: string;
   headings: Heading[];
   shareUrl?: string;
   shareTitle?: string;
@@ -39,7 +40,7 @@ function getVisibleIndices(total: number, current: number): (number | 'ellipsis'
 }
 
 /** Desktop sidebar: series/collection list, page TOC and share links. */
-export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionContexts, currentSlug, headings, shareUrl, shareTitle, collectionParam }: PostSidebarProps & { collectionParam: string | null }) {
+export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionContexts, currentUrl, headings, shareUrl, shareTitle, collectionParam }: PostSidebarProps & { collectionParam: string | null }) {
   const { t, language } = useLanguage();
   const activeCollection = resolveActiveCollection(collectionContexts, collectionParam);
 
@@ -53,7 +54,7 @@ export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionCont
 
   const activeHeadings = headings;
   const hasSeries = !!(effectiveSlug && effectivePosts && effectivePosts.length > 0);
-  const currentIndex = hasSeries ? effectivePosts!.findIndex(p => p.slug === currentSlug) : -1;
+  const currentIndex = hasSeries ? effectivePosts!.findIndex(p => getPostUrl(p) === currentUrl) : -1;
   // Progress, the "X / N" counter, and "past" styling all key off the rendered
   // order (effectivePosts) so the badge number, counter, and completed styling
   // always agree. The series' own sort config (date-desc default, date-asc, or
@@ -63,7 +64,7 @@ export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionCont
   const sidebarRef = useRef<HTMLElement>(null);
   const [seriesCollapsed, setSeriesCollapsed] = useState(false);
   const seriesListId = useId();
-  useSidebarAutoScroll(sidebarRef, currentItemRef, currentSlug);
+  useSidebarAutoScroll(sidebarRef, currentItemRef, currentUrl);
 
   return (
     <aside
@@ -128,7 +129,7 @@ export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionCont
                       );
                     }
                     const post = effectivePosts![item];
-                    const isCurrent = post.slug === currentSlug;
+                    const isCurrent = getPostUrl(post) === currentUrl;
                     const isPast = item < progressIndex;
 
                     return (

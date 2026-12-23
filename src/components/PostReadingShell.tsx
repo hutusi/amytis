@@ -8,7 +8,7 @@ import { getSeriesUrl } from '@/lib/urls';
 import type { ClientSafe, CollectionContext, Heading, PostNavItem } from '@/lib/content/types';
 
 interface PostReadingShellProps {
-  post: ClientSafe<{ slug: string; title: string; headings?: Heading[] }>;
+  post: ClientSafe<{ url: string; title: string; headings?: Heading[] }>;
   seriesSlug?: string;
   seriesTitle?: string;
   seriesPosts?: PostNavItem[];
@@ -57,7 +57,7 @@ export default function PostReadingShell({
           seriesTitle={seriesTitle ?? seriesSlug}
           posts={seriesPosts}
           collectionContexts={collectionContexts}
-          currentSlug={post.slug}
+          currentUrl={post.url}
           headings={post.headings}
         />
       }

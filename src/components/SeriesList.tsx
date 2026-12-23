@@ -16,11 +16,12 @@ interface SeriesListProps {
   seriesTitle?: string;
   posts?: PostNavItem[];
   collectionContexts?: CollectionContext[];
-  currentSlug: string;
+  /** getPostUrl of the open post. Not its slug: a collection may hold two posts with the same one. */
+  currentUrl: string;
 }
 
 /** Mobile series/collection list shown above the article body. */
-export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionContexts, currentSlug, collectionParam }: SeriesListProps & { collectionParam: string | null }) {
+export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionContexts, currentUrl, collectionParam }: SeriesListProps & { collectionParam: string | null }) {
   const { t, language } = useLanguage();
   const activeCollection = resolveActiveCollection(collectionContexts, collectionParam);
 
@@ -37,7 +38,7 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
 
   if (!effectivePosts || effectivePosts.length === 0) return null;
 
-  const currentIndex = effectivePosts.findIndex(p => p.slug === currentSlug);
+  const currentIndex = effectivePosts.findIndex(p => getPostUrl(p) === currentUrl);
   const prevPost = currentIndex > 0 ? effectivePosts[currentIndex - 1] : null;
   const nextPost = currentIndex < effectivePosts.length - 1 ? effectivePosts[currentIndex + 1] : null;
 
@@ -103,7 +104,7 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
       {isExpanded && (
         <ol id={listId} className="space-y-2 mt-3 animate-slide-down">
           {effectivePosts.map((post, index) => {
-            const isCurrent = post.slug === currentSlug;
+            const isCurrent = getPostUrl(post) === currentUrl;
             const isPast = index < currentIndex;
 
             return (
