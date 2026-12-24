@@ -136,6 +136,8 @@ export function seriesMetadata({ slug, locale, prefix, page = 1 }: {
   const posts = prefix === undefined ? getSeriesLandingPosts(slug, locale) : getSeriesPosts(slug, locale);
   if (!series && posts.length === 0) return { title: 'Series Not Found' };
 
+  // A series can exist without an index file, through its posts' frontmatter.
+  const name = series?.title ?? slug;
   const total = firstPage(posts, siteConfig.pagination.series).totalPages;
   const pageSuffix = page > 1 ? ` - ${tWith('page_of_total', { page, total })}` : '';
   const landingPath = prefix === undefined ? getSeriesUrl(slug) : `/${prefix}`;
@@ -143,14 +145,15 @@ export function seriesMetadata({ slug, locale, prefix, page = 1 }: {
   const share = getCoverShareImage(series?.coverImage);
   return buildArticleMetadata({
     locale,
-    // A series can exist without an index file, through its posts' frontmatter.
-    title: series?.title ?? slug,
-    titleSuffix: `${pageSuffix} - ${t('series')}`,
+    // The page number is in the title itself, so link previews show it too.
+    title: `${name}${pageSuffix}`,
+    titleSuffix: ` - ${t('series')}`,
     description: series ? series.excerpt : `${posts.length} ${t('posts').toLowerCase()} - ${slug}.`,
     type: 'website',
     url,
     canonicalUrl: url,
     ogImage: share,
+    ogImageAlt: name,
     twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
   });
 }

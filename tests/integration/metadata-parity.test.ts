@@ -103,6 +103,24 @@ describe('later pages of a listing', () => {
     for (const title of localized) expect(title).toMatch(/ - 第 2 页，共 \d+ 页/);
   });
 
+  // A shared link shows these instead of the page's <title>.
+  test('say which page they are in link previews too', async () => {
+    siteConfig.pagination.series = 1;
+    const social = (md: Metadata) => [(md.openGraph as { title?: string }).title, (md.twitter as { title?: string }).title];
+    for (const [md, pageNumber] of [
+      [await seriesPage(p({ slug: 'digital-garden', page: '2' })), / - Page 2 of \d+$/],
+      [await prefixPage(p({ slug: 'digital-garden', page: '2' })), / - Page 2 of \d+$/],
+      [await zh('series', 'digital-garden', 'page', '2'), / - 第 2 页，共 \d+ 页$/],
+      [await zh('digital-garden', 'page', '2'), / - 第 2 页，共 \d+ 页$/],
+    ] as const) {
+      for (const title of social(md)) expect(title).toMatch(pageNumber);
+      // The image is the series' cover, on every page.
+      expect(JSON.stringify(md.openGraph)).not.toMatch(/"alt":"[^"]*(Page 2|第 2 页)/);
+    }
+    const first = await seriesDetail(p({ slug: 'digital-garden' }));
+    for (const title of social(first)) expect(title).not.toMatch(/Page \d/);
+  });
+
   // Without a description of its own the page inherits the root layout's,
   // which is in the default language.
   test('describe the site in their own language', async () => {
