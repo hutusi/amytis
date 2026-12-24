@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import ImmersiveReaderTopBar from '@/components/ImmersiveReaderTopBar';
 import {
+  InsideReaderContext,
   useImmersiveReading,
   type ReadingColumnWidth,
   type ReadingFontSize,
@@ -37,7 +38,7 @@ interface ImmersiveReaderProps {
   /** Right side of the breadcrumb (chapter or post title). */
   currentTitle: string;
   /** Pre-rendered sidebar element. Caller passes `<BookSidebar mode="fill" ...>`
-   *  or `<SeriesList mode="fill" ...>` so the overlay stays content-type-agnostic. */
+   *  or `<ImmersiveSeriesSidebar ...>` so the overlay stays content-type-agnostic. */
   sidebar: ReactNode;
   children: ReactNode;
 }
@@ -49,7 +50,8 @@ export default function ImmersiveReader({
   sidebar,
   children,
 }: ImmersiveReaderProps) {
-  const { fontSize, readingTheme, columnWidth, sidebarOpen } = useImmersiveReading();
+  const { fontSize, readingTheme, columnWidth, sidebarOpen, registerReader } = useImmersiveReading();
+  useEffect(() => registerReader(), [registerReader]);
 
   const mainRef = useRef<HTMLElement>(null);
   const [progress, setProgress] = useState(0);
@@ -123,7 +125,7 @@ export default function ImmersiveReader({
 
         <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto print:overflow-visible">
           <article className={`${COLUMN_WIDTH_CLASS[columnWidth]} mx-auto ${COLUMN_PADDING_CLASS[columnWidth]} py-10`}>
-            {children}
+            <InsideReaderContext.Provider value>{children}</InsideReaderContext.Provider>
           </article>
         </main>
       </div>

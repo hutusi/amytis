@@ -1,12 +1,14 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { resolveActiveCollection } from '@/lib/collections';
+import { resolveSeriesScope } from '@/lib/collections';
 import Link from 'next/link';
 import type { CollectionContext, PostNavItem } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
+import { useReaderLink } from './ImmersiveReadingProvider';
 import MetaLabel from './ui/MetaLabel';
-import { getPostUrl, getPostUrlInCollection } from '@/lib/urls';
+import { getPostUrl } from '@/lib/urls';
+import { ChevronIcon } from '@/components/ui/icons';
 
 interface PostNavigationProps {
   prev: PostNavItem | null;
@@ -18,23 +20,15 @@ interface PostNavigationProps {
 
 /** Prev/next links for a post, in series or `collectionParam` collection order. */
 export function PostNavigationView({ prev, next, currentUrl, collectionContexts, collectionParam }: PostNavigationProps & { collectionParam: string | null }) {
-  const { t } = useLanguage();
-  const activeCollection = resolveActiveCollection(collectionContexts, collectionParam);
-
-  // PostData satisfies PostNavItem, so prev/next widen cleanly; collection
-  // entries are already PostNavItem.
-  let effectivePrev: PostNavItem | null = prev;
-  let effectiveNext: PostNavItem | null = next;
-
-  if (activeCollection && currentUrl) {
-    const posts = activeCollection.posts;
-    const idx = posts.findIndex(p => getPostUrl(p) === currentUrl);
-    effectivePrev = idx > 0 ? posts[idx - 1] : null;
-    effectiveNext = idx < posts.length - 1 ? posts[idx + 1] : null;
-  }
-
-  const postHref = (post: PostNavItem) =>
-    activeCollection ? getPostUrlInCollection(post, activeCollection.slug) : getPostUrl(post);
+  const { t, language } = useLanguage();
+  const readerLink = useReaderLink();
+  // The caller's prev/next already follow the series: only a collection changes them.
+  const collection = currentUrl
+    ? resolveSeriesScope({ collectionContexts, collectionParam, currentUrl, locale: language })
+    : null;
+  const effectivePrev = collection ? collection.prev : prev;
+  const effectiveNext = collection ? collection.next : next;
+  const postHref = (post: PostNavItem) => readerLink((collection?.postHref ?? getPostUrl)(post));
 
   if (!effectivePrev && !effectiveNext) return null;
 
@@ -49,9 +43,7 @@ export function PostNavigationView({ prev, next, currentUrl, collectionContexts,
           className="group flex flex-col gap-1.5 p-4 rounded-2xl border border-line hover:border-accent/30 hover:bg-accent/5 transition-all no-underline"
         >
           <MetaLabel className="flex items-center gap-1.5">
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
+            <ChevronIcon direction="left" className="w-3 h-3" />
             {t('prev')}
           </MetaLabel>
           <span className="text-sm font-serif font-semibold text-heading group-hover:text-accent transition-colors line-clamp-2 leading-snug">
@@ -68,9 +60,7 @@ export function PostNavigationView({ prev, next, currentUrl, collectionContexts,
         >
           <MetaLabel className="flex items-center gap-1.5">
             {t('next')}
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
+            <ChevronIcon direction="right" className="w-3 h-3" />
           </MetaLabel>
           <span className="text-sm font-serif font-semibold text-heading group-hover:text-accent transition-colors line-clamp-2 leading-snug">
             {effectiveNext.title}

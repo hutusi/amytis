@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Upgrading from 2.4.0
 - **Only if something outside your site reads `/search.json`:** the file is gone. `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows.
 - **Two mistakes now stop the build, with an error that names them.** One is a `redirectFrom` that claims the address of another series: remove that line. The other is a draft series with published posts, named like a reserved path such as `zh` or `books`: rename the series.
+- **Only if you changed the code:** some code moved, so the upgrade may report a conflict in a file you edited. How `MarkdownRenderer` draws each element is now in `src/components/markdown-components.tsx`; the series page is in `src/components/page-bodies/SeriesListing.tsx`; titles, descriptions and share images of pages are in `src/lib/page-metadata.ts`. Make your edit there. `stripMarkdown` is gone, with `/search.json`.
 
 ### Fixed
 - **Wikilinks Work in Simple-Layout Posts**: a post with `layout: simple` showed `[[target]]` with its brackets, as plain text, although the target listed it as a backlink. It now links, as in other posts.
@@ -30,9 +31,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A Series Always Opens at Its Own Address**: a series that listed its own address in `redirectFrom` redirected to itself without end, and one that listed another series' address took it over. The first is now ignored. The second fails the build, also when a translation still lists the address of a series that exists in the default language again.
 - **Leftover Series Folders Are Ignored**: a folder in `content/series/` with no index file and no posts was listed as a series, linking to a 404. If it had the name of a post, the build failed.
 - **Series Without an Index File Open Everywhere**: a series known only from the `series:` field of its posts was in the sitemap, but its page at its own prefix was a 404, and so were both its pages in a translation.
+- **The Immersive Reader Stays in the Post's Language**: on a translated post, the reader's links to the series and to all series opened the default-language pages, or a 404 when the series exists only in the translation.
+- **Leaving the Immersive Reader Brings the Menu Back**: following a link from the reader to a page without one, such as from a chapter to its book, left that page with no menu and no scrolling.
+- **Previous and Next Keep the Immersive Reader Open**: in a collection, they closed it when the next post belonged to another series.
+- **The Immersive Reader Keeps to the Collection It Was Opened From**: its top bar led to the post's own series instead.
+- **Immersive Reading Opens Collections**: on a collection whose first post belongs to no series, the "Immersive reading" button opened that post without the reader, and with no menu and no scrolling.
 
 ### Changed
 - **Sidebars Load Fewer Pages Ahead**: the chapter list of a book and the post lists of a series, also in the immersive reader, now fetch a page when you hover, focus or touch its link, as cards and tags do since 2.4.0. A long book or series used to fetch every page whose link was in view.
+- **Page Numbers Read the Same Everywhere**: page 2 and up of a series at its own prefix now say "Page 2 of 3" under the title, as other listings do, instead of "2 / 3".
 
 ### Removed
 - **`/search.json`**: nothing has read it since search moved to Pagefind, and it was uploaded on every deploy. If something outside your site uses it: `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows, up to `feed.maxItems`, but no books or notes.

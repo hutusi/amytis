@@ -13,9 +13,9 @@ import remarkGithubAlerts from './remark-github-alerts';
 import remarkLiteralTextDirectives from './remark-literal-text-directives';
 import remarkCodeGroup from './remark-code-group';
 import remarkSlideDeck from './remark-slide-deck';
-import remarkVuepressContainers, { normalizeVuepressContainerSyntax } from './remark-vuepress-containers';
+import remarkVuepressContainers from './remark-vuepress-containers';
 import remarkWikilinks from './remark-wikilinks';
-import { normalizeVuepressBlockMath } from './normalize-vuepress-math';
+import { embedLabels, KATEX_OPTIONS, normalizeMarkdownSource } from './markdown-options';
 import rehypeAbsoluteUrls, { type AbsoluteUrlsOptions } from './rehype-absolute-urls';
 import rehypeEmbeds from './rehype-embeds';
 import { getTranslator } from './i18n';
@@ -183,10 +183,6 @@ function rehypePlainComponents({ pageUrl, locale }: PlainComponentsOptions) {
 export function markdownToHtml(markdown: string, options: MarkdownToHtmlOptions = {}): string {
   const { slugRegistry, math = false, absoluteUrls, locale = siteConfig.i18n.defaultLocale } = options;
 
-  const source = math
-    ? normalizeVuepressBlockMath(normalizeVuepressContainerSyntax(markdown))
-    : normalizeVuepressContainerSyntax(markdown);
-
   const processor = unified()
     .use(remarkParse)
     .use(remarkGfm)
@@ -208,28 +204,14 @@ export function markdownToHtml(markdown: string, options: MarkdownToHtmlOptions 
     .use(rehypeRaw)
     .use(rehypePlainComponents, { pageUrl: absoluteUrls?.pageUrl, locale });
   if (math) {
-    processor.use(rehypeKatex, {
-      output: 'mathml',
-      // Mirror MarkdownRenderer: CJK text in math mode is fine, everything
-      // else KaTeX complains about is still worth a warning.
-      strict: (code: string) => (code === 'unicodeTextInMathMode' ? 'ignore' : 'warn'),
-    });
+    processor.use(rehypeKatex, { ...KATEX_OPTIONS, output: 'mathml' });
   }
   if (absoluteUrls) {
     processor.use(rehypeAbsoluteUrls, absoluteUrls);
   }
   // After the URLs are absolute: a local demo becomes a link to it (readers
   // strip iframes and run no JavaScript); external embeds stay as written.
-  const { t, tWith } = getTranslator(locale);
-  processor.use(rehypeEmbeds, {
-    feed: true,
-    siteUrl: absoluteUrls?.siteUrl,
-    labels: {
-      open: t('embed_open'),
-      printNote: (url: string) => tWith('embed_print_note', { url }),
-      feedLink: (title: string) => tWith('embed_feed_link', { title }),
-    },
-  });
+  processor.use(rehypeEmbeds, { feed: true, siteUrl: absoluteUrls?.siteUrl, labels: embedLabels(locale) });
 
-  return String(processor.use(rehypeStringify).processSync(source));
+  return String(processor.use(rehypeStringify).processSync(normalizeMarkdownSource(markdown, math)));
 }

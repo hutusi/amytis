@@ -3,6 +3,7 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import PrefixPageRoute, { generateMetadata as prefixPageMetadata } from '../../src/app/[slug]/page/[page]/page';
 import * as seriesPageRoute from '../../src/app/series/[slug]/page/[page]/page';
 import SeriesCatalog from '../../src/components/SeriesCatalog';
+import SeriesListing from '../../src/components/page-bodies/SeriesListing';
 import SeriesLandingBody from '../../src/components/page-bodies/SeriesLandingBody';
 import SeriesPrefixListingBody from '../../src/components/page-bodies/SeriesPrefixListingBody';
 import { getSeriesData } from '../../src/lib/content/series';
@@ -22,7 +23,8 @@ function find(node: ReactNode, type: unknown): Record<string, unknown> | null {
     return null;
   }
   if (!isValidElement<{ children?: ReactNode }>(node)) return null;
-  return node.type === type ? node.props : find(node.props.children, type);
+  if (node.type === type) return node.props;
+  return find(node.type === SeriesListing ? SeriesListing(node.props as never) : node.props.children, type);
 }
 
 const catalog = (tree: ReactElement) => find(tree, SeriesCatalog) as { posts: { slug: string }[]; totalPosts: number; collectionSlug?: string };

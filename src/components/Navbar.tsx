@@ -4,13 +4,14 @@ import { useState, useEffect, useRef } from 'react';
 import { featureLabelKey, visibleNavItems } from '@/lib/nav';
 import Link from 'next/link';
 import { siteConfig } from '../../site.config';
-import type { NavChildItem } from '../../site.config';
+import type { NavChildItem, NavItem as ConfigNavItem } from '../../site.config';
 import ThemeToggle from './ThemeToggle';
 import LanguageSwitch from './LanguageSwitch';
 import Search from '@/components/Search';
-import NavDropdown, { type NavMenuItem } from './NavDropdown';
+import NavDropdown, { type NavDropdownProps, type NavMenuItem } from './NavDropdown';
 import NavAccordion from './NavAccordion';
 import { useLanguage } from '@/components/LanguageProvider';
+import { useModalPanel } from '@/hooks/useModalPanel';
 import { useRenderedPathname } from '@/hooks/useRenderedPathname';
 import { resolveLocaleValue } from '@/lib/i18n';
 import { getBookUrl, getSeriesUrl, splitLocaleFromPath } from '@/lib/urls';
@@ -26,6 +27,32 @@ interface NavItem {
 interface NavbarProps {
   seriesList?: NavItem[];
   booksList?: NavItem[];
+}
+
+type NavSubmenu = Pick<NavDropdownProps, 'items' | 'footer' | 'align' | 'panelClassName'>;
+
+interface NavEntry {
+  key: string;
+  label: string;
+  /** Unset when the item only opens a submenu. */
+  href?: string;
+  active: boolean;
+  external: boolean;
+  submenu?: NavSubmenu;
+  toggleLabels: Pick<NavDropdownProps, 'expandLabel' | 'collapseLabel'>;
+}
+
+function NavLink({ entry, className, onClick }: { entry: NavEntry; className: string; onClick?: () => void }) {
+  const { label, href = '', external } = entry;
+  if (!external) return <Link href={href} className={className} onClick={onClick}>{label}</Link>;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className} onClick={onClick}>
+      {label}
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-70">
+        <path d="M7 17l9.2-9.2M17 17V7H7" />
+      </svg>
+    </a>
+  );
 }
 
 export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps) {
@@ -47,8 +74,6 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
     if (isMenuOpen) setIsMenuOpen(false);
     if (openDropdown !== null) setOpenDropdown(null);
   }
-
-  const navItems = visibleNavItems(siteConfig.nav);
 
   const getLabel = (name: string, url: string): string => {
     const featureKey = featureLabelKey(url);
@@ -97,57 +122,7 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
     setOpenDropdown(null);
   }
 
-  // While the menu is open it behaves like a modal panel: body scroll is
-  // locked, the page behind it is inert, Tab cycles within the toggle and
-  // the panel, focus moves into the panel, and Escape closes it and returns
-  // focus to the toggle.
-  useEffect(() => {
-    if (!isMenuOpen) return;
-    document.body.style.overflow = 'hidden';
-    const background = [document.getElementById('main-content'), document.querySelector('[data-site-footer]')];
-    background.forEach((el) => el?.setAttribute('inert', ''));
-    menuPanelRef.current?.querySelector<HTMLElement>('a[href], button')?.focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Tab') {
-        // Keep Tab inside the open menu: the toggle (so it can be closed)
-        // plus the panel's controls. The page behind is inert, but the
-        // other navbar controls aren't, and focus must not slip out to them.
-        const toggle = menuButtonRef.current;
-        const panel = menuPanelRef.current;
-        if (!toggle || !panel) return;
-        const cycle = [toggle, ...panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')];
-        const index = cycle.indexOf(document.activeElement as HTMLElement);
-        const next = index === -1
-          ? (event.shiftKey ? cycle.length - 1 : 0)
-          : (index + (event.shiftKey ? cycle.length - 1 : 1)) % cycle.length;
-        event.preventDefault();
-        cycle[next].focus();
-        return;
-      }
-      if (event.key !== 'Escape') return;
-      setIsMenuOpen(false);
-      setOpenDropdown(null);
-      menuButtonRef.current?.focus();
-    };
-    // The panel, backdrop and toggle are all md:hidden. If the viewport grows
-    // past md while open (rotating a phone to landscape), close the menu, or
-    // the page would stay inert and scroll-locked with no visible control.
-    const desktop = window.matchMedia('(min-width: 768px)');
-    const onBreakpoint = (event: MediaQueryListEvent) => {
-      if (!event.matches) return;
-      setIsMenuOpen(false);
-      setOpenDropdown(null);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    desktop.addEventListener('change', onBreakpoint);
-    return () => {
-      document.body.style.overflow = '';
-      background.forEach((el) => el?.removeAttribute('inert'));
-      document.removeEventListener('keydown', onKeyDown);
-      desktop.removeEventListener('change', onBreakpoint);
-    };
-  }, [isMenuOpen]);
+  useModalPanel({ isOpen: isMenuOpen, onClose: closeMenu, toggleRef: menuButtonRef, panelRef: menuPanelRef });
 
   const seriesItems: NavMenuItem[] = seriesList.map((s) => ({
     key: s.slug,
@@ -168,9 +143,38 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
       dividerBefore: child.dividerBefore,
     }));
 
-  const submenuLabels = (label: string) => ({
-    expandLabel: tWith('nav_expand_submenu', { name: label }),
-    collapseLabel: tWith('nav_collapse_submenu', { name: label }),
+  /** Series and books list their featured entries; items with children list those. */
+  function submenuOf(item: ConfigNavItem): NavSubmenu | undefined {
+    const listPanel = 'min-w-[200px] max-h-[70vh] overflow-y-auto';
+    if (item.url === '/series' && seriesItems.length > 0) {
+      return { items: seriesItems, footer: { href: navHref('/series'), label: `${t('all_series')} →` }, panelClassName: listPanel };
+    }
+    if (item.url === '/books' && booksItems.length > 0) {
+      return { items: booksItems, footer: { href: navHref('/books'), label: `${t('all_books')} →` }, panelClassName: listPanel };
+    }
+    if (item.children && item.children.length > 0) {
+      return { items: childItems(item.children), align: 'right', panelClassName: 'min-w-[160px]' };
+    }
+  }
+
+  // Each item once, for the desktop bar and the mobile panel to draw.
+  const entries: NavEntry[] = visibleNavItems(siteConfig.nav).map((item) => {
+    const label = getLabel(item.name, item.url);
+    const submenu = submenuOf(item);
+    // An item with children ("More") only opens its menu, and is active when one of them is.
+    const grouping = submenu && !submenu.footer;
+    return {
+      key: item.url || item.name,
+      label,
+      href: grouping ? undefined : navHref(item.url),
+      active: grouping ? !!item.children?.some((child) => isActive(child.url)) : isActive(item.url),
+      external: !!item.external,
+      submenu,
+      toggleLabels: {
+        expandLabel: tWith('nav_expand_submenu', { name: label }),
+        collapseLabel: tWith('nav_collapse_submenu', { name: label }),
+      },
+    };
   });
 
   return (
@@ -216,87 +220,24 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
 
         <div className="flex items-center gap-4 md:gap-6 shrink-0">
           <div className="hidden md:flex items-center gap-6" data-testid="desktop-nav">
-            {navItems.map((item) => {
-              const isExternal = !!('external' in item && item.external);
-              const Component = isExternal ? 'a' : Link;
-              const props = isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {};
-              const active = isActive(item.url);
-              const label = getLabel(item.name, item.url);
-
-              if (item.url === '/books' && booksList.length > 0) {
-                return (
-                  <NavDropdown
-                    key={item.url}
-                    label={label}
-                    href={navHref(item.url)}
-                    active={active}
-                    items={booksItems}
-                    footer={{ href: navHref('/books'), label: `${t('all_books')} →` }}
-                    panelClassName="min-w-[200px] max-h-[70vh] overflow-y-auto"
-                    {...submenuLabels(label)}
-                  />
-                );
-              }
-
-              if (item.url === '/series' && seriesList.length > 0) {
-                return (
-                  <NavDropdown
-                    key={item.url}
-                    label={label}
-                    href={navHref(item.url)}
-                    active={active}
-                    items={seriesItems}
-                    footer={{ href: navHref('/series'), label: `${t('all_series')} →` }}
-                    panelClassName="min-w-[200px] max-h-[70vh] overflow-y-auto"
-                    {...submenuLabels(label)}
-                  />
-                );
-              }
-
-              // Static children dropdown (e.g., "More")
-              if (item.children && item.children.length > 0) {
-                const childActive = item.children.some(c => isActive(c.url));
-                return (
-                  <NavDropdown
-                    key={item.url || item.name}
-                    label={label}
-                    active={childActive}
-                    items={childItems(item.children)}
-                    align="right"
-                    panelClassName="min-w-[160px]"
-                    {...submenuLabels(label)}
-                  />
-                );
-              }
-
-              return (
-                <Component
-                  key={item.url}
-                  href={navHref(item.url)}
-                  {...props}
-                  className={`text-sm font-sans font-medium no-underline transition-colors duration-200 flex items-center gap-1 ${
-                    active ? 'text-accent' : 'text-foreground/80 hover:text-heading'
-                  }`}
-                >
-                  {label}
-                  {isExternal && (
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="opacity-70"
-                    >
-                      <path d="M7 17l9.2-9.2M17 17V7H7" />
-                    </svg>
-                  )}
-                </Component>
-              );
-            })}
+            {entries.map((entry) => entry.submenu ? (
+              <NavDropdown
+                key={entry.key}
+                label={entry.label}
+                href={entry.href}
+                active={entry.active}
+                {...entry.submenu}
+                {...entry.toggleLabels}
+              />
+            ) : (
+              <NavLink
+                key={entry.key}
+                entry={entry}
+                className={`text-sm font-sans font-medium no-underline transition-colors duration-200 flex items-center gap-1 ${
+                  entry.active ? 'text-accent' : 'text-foreground/80 hover:text-heading'
+                }`}
+              />
+            ))}
           </div>
           <div className="w-px h-4 bg-surface-raised mx-1 hidden md:block"></div>
           {/* Hamburger button - mobile only */}
@@ -349,85 +290,29 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
             data-testid="mobile-nav-panel"
           >
             <div className="max-w-6xl mx-auto px-6 py-4 flex flex-col gap-1">
-              {navItems.map((item) => {
-                const isExternal = !!('external' in item && item.external);
-                const active = isActive(item.url);
-                const label = getLabel(item.name, item.url);
-
-                if (item.url === '/series' && seriesList.length > 0) {
-                  return (
-                    <NavAccordion
-                      key={item.url}
-                      label={label}
-                      href={navHref(item.url)}
-                      active={active}
-                      items={seriesItems}
-                      footer={{ href: navHref('/series'), label: `${t('all_series')} →` }}
-                      isOpen={openDropdown === '/series'}
-                      onToggle={() => setOpenDropdown(openDropdown === '/series' ? null : '/series')}
-                      onNavigate={closeMenu}
-                      {...submenuLabels(label)}
-                    />
-                  );
-                }
-
-                if (item.url === '/books' && booksList.length > 0) {
-                  return (
-                    <NavAccordion
-                      key={item.url}
-                      label={label}
-                      href={navHref(item.url)}
-                      active={active}
-                      items={booksItems}
-                      footer={{ href: navHref('/books'), label: `${t('all_books')} →` }}
-                      isOpen={openDropdown === '/books'}
-                      onToggle={() => setOpenDropdown(openDropdown === '/books' ? null : '/books')}
-                      onNavigate={closeMenu}
-                      {...submenuLabels(label)}
-                    />
-                  );
-                }
-
-                // Static children accordion for mobile (e.g., "More")
-                if (item.children && item.children.length > 0) {
-                  const dropdownKey = item.url || item.name;
-                  const childActive = item.children.some(c => isActive(c.url));
-                  return (
-                    <NavAccordion
-                      key={dropdownKey}
-                      label={label}
-                      active={childActive}
-                      items={childItems(item.children)}
-                      isOpen={openDropdown === dropdownKey}
-                      onToggle={() => setOpenDropdown(openDropdown === dropdownKey ? null : dropdownKey)}
-                      onNavigate={closeMenu}
-                      {...submenuLabels(label)}
-                    />
-                  );
-                }
-
-                // Regular mobile nav item
-                const Component = isExternal ? 'a' : Link;
-                const props = isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {};
-                return (
-                  <Component
-                    key={item.url}
-                    href={navHref(item.url)}
-                    {...props}
-                    className={`flex items-center gap-2 px-3 py-3 text-base font-sans font-medium rounded-lg no-underline transition-colors ${
-                      active ? 'text-accent' : 'text-foreground/80 hover:text-accent hover:bg-surface-soft'
-                    }`}
-                    onClick={() => closeMenu()}
-                  >
-                    {label}
-                    {isExternal && (
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-70">
-                        <path d="M7 17l9.2-9.2M17 17V7H7" />
-                      </svg>
-                    )}
-                  </Component>
-                );
-              })}
+              {entries.map((entry) => entry.submenu ? (
+                <NavAccordion
+                  key={entry.key}
+                  label={entry.label}
+                  href={entry.href}
+                  active={entry.active}
+                  items={entry.submenu.items}
+                  footer={entry.submenu.footer}
+                  isOpen={openDropdown === entry.key}
+                  onToggle={() => setOpenDropdown(openDropdown === entry.key ? null : entry.key)}
+                  onNavigate={closeMenu}
+                  {...entry.toggleLabels}
+                />
+              ) : (
+                <NavLink
+                  key={entry.key}
+                  entry={entry}
+                  className={`flex items-center gap-2 px-3 py-3 text-base font-sans font-medium rounded-lg no-underline transition-colors ${
+                    entry.active ? 'text-accent' : 'text-foreground/80 hover:text-accent hover:bg-surface-soft'
+                  }`}
+                  onClick={closeMenu}
+                />
+              ))}
               {/* empty:hidden drops the bordered strip when LanguageSwitch renders nothing. */}
               <div className="empty:hidden mt-2 pt-3 border-t border-line px-3" data-testid="mobile-language-slot">
                 <LanguageSwitch />

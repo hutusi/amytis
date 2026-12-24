@@ -177,13 +177,13 @@ and keeps its unprefixed URLs.
 
 Layout & navigation:
 
-- `Navbar` with `NavDropdown` / `NavAccordion` — the desktop dropdowns and mobile accordions follow the WAI-ARIA disclosure pattern (click-to-toggle with `aria-expanded`/`aria-controls`, Escape restores focus; hover stays as a mouse convenience)
+- `Navbar` with `NavDropdown` / `NavAccordion` — the desktop dropdowns and mobile accordions follow the WAI-ARIA disclosure pattern (click-to-toggle with `aria-expanded`/`aria-controls`, Escape restores focus; hover stays as a mouse convenience). `Navbar` builds one list of entries that both draw; `src/hooks/useModalPanel.ts` makes the open mobile menu modal (scroll lock, inert page, Tab cycle, Escape)
 - `Footer`, `Hero` (configurable homepage hero) — server components; their language-reactive strings render through the `T` / `TLocale` / `TLabel` client leaves in `src/components/T.tsx`. Use those leaves instead of adding `'use client'` to a presentational component just for translations.
 - `LanguageSwitch` (i18n language selector), `ThemeToggle` (light/dark mode)
 
 Content renderers:
 
-- `MarkdownRenderer` — MDX with GFM, KaTeX math, build-time syntax highlighting via Shiki, Mermaid. Raw-HTML iframes render lazily at full width, sized by `rehype-embeds` from their attributes (see `EmbedControls` below and `docs/EMBEDS.md`). `rehype-image-metadata` resolves co-located `<img>` paths against the content's asset base, and `rehype-media-paths` does the same for `<video>`/`<audio>`/`<source>`/`<track>`/`<iframe>` `src` and video `poster`s, so they still work where the content renders away from its folder (the flow stream, series posts on autoPaths/customPaths URLs).
+- `MarkdownRenderer` — MDX with GFM, KaTeX math, build-time syntax highlighting via Shiki, Mermaid. It holds the plugin list; how each element is drawn is in `markdown-components.tsx`. Raw-HTML iframes render lazily at full width, sized by `rehype-embeds` from their attributes (see `EmbedControls` below and `docs/EMBEDS.md`). `rehype-image-metadata` resolves co-located `<img>` paths against the content's asset base, and `rehype-media-paths` does the same for `<video>`/`<audio>`/`<source>`/`<track>`/`<iframe>` `src` and video `poster`s, so they still work where the content renders away from its folder (the flow stream, series posts on autoPaths/customPaths URLs).
 - `CodeBlock` (async server component, calls Shiki) and `CodeBlockToolbar` (client: copy + word-wrap toggle), `Mermaid`
 - `CoverImage` — optimized image component with WebP support
 - `ImageZoom` — lightbox for content images, mounted once in the root layout. `rehype-zoomable-images` (in `MarkdownRenderer` and the post-sanitize rST pass) marks images `data-zoomable="true"`, except linked ones, Mermaid content, slide-deck slides and raw-HTML images with an inline `style` (badges/icons); one delegated click listener opens the marked image's full-size `src` in a native modal `<dialog>`. The top layer puts it above the immersive reader and outside the transformed flow cards; it locks `<html>` scrolling (the reader owns `<body>`'s) and stops key events, so Escape doesn't also exit the reader.
@@ -191,8 +191,15 @@ Content renderers:
 - `SlideDeck` (server) — a `:::slides` deck (`src/lib/remark-slide-deck.ts`): a focusable horizontal scroll-snap track of slide wrappers (`div#slides-<n>`, the deep-link targets) and a caption with the title and talk links. Slides render through the `img` override lazily and without the blur placeholder. It works as a plain scroller without JavaScript. Its controls (buttons, counter, keys, `#slides-<n>` hash sync, neighbour preloading and the fullscreen presenter `<dialog>`) are `SlideDeckRuntime`, a `React.lazy` chunk that the small `SlideDeckControls` gate imports after hydration: client components imported by `MarkdownRenderer` share one chunk per route, so a static import would cost every article page (guarded by `tests/tooling/client-bundle-guard.test.ts`). See `docs/SLIDES.md`.
 - `EmbedControls` / `EmbedRuntime` (client) — embedded pages (`docs/EMBEDS.md`). `src/lib/rehype-embeds.ts`, right after `rehype-media-paths`, sorts each iframe into a sizing class (`data-embed-sizing`: a ratio from numeric width + height, a fixed height, 16:9, or `authored` for an inline style, rendered as written) that the `iframe` override applies. An iframe whose `src` is on this site is the author's demo: it becomes a `figure[data-embed]` (the author's figure, or a new one around a bare iframe) with a bordered frame, a print-only note with its absolute URL, and a caption row ending in an "Open in new tab" link (both `data-pagefind-ignore`). A `sandbox`ed iframe gets neither, and stays an iframe in feeds: opened on its own, its page would run at the site's origin without the sandbox. The `figure` override mounts the `EmbedControls` gate in that figure; after hydration it `React.lazy`-loads `EmbedRuntime`, which sends the site theme to every iframe in the figure (`data-theme` on the iframe and on a same-origin demo's `<html>`, plus an `amytis:theme` `postMessage`) and fits `data-autoheight` frames to a same-origin demo's content with a `ResizeObserver` from the demo's own window. Same chunking reason and bundle guard as the slide-deck runtime.
 
+Shared pieces:
+
+- `ui/icons.tsx` — icons drawn in more than one place (chevrons, shuffle, fullscreen). An icon used once stays inline.
+- `AuthorLinks` — the "Written by …" line under a series or book title.
+
 Post & series surfaces:
 
+- `resolveSeriesScope()` in `src/lib/collections.ts` — which series or collection the reader is in (`?collection=<slug>` can switch it), with its posts, the position in it, the previous and next post, and links in the page's language. `PostSidebar`, `SeriesList`, `ImmersiveSeriesSidebar` and `PostNavigation` all take these from it.
+- `page-bodies/SeriesListing` — one page of a series or collection. `SeriesLandingBody` (`/series/<slug>`) and `SeriesPrefixListingBody` (`/<prefix>`) render it and state only what each adds: the landing page's first page has the start-reading buttons and is the one in the search index.
 - `RenderPostPage` — shared body for the two canonical-post routes (`/posts/[slug]` and prefixed `[slug]/[postSlug]`): owns the JSON-LD script, the simple-layout branch, and the related/adjacent/backlinks assembly. Its metadata is `postMetadata` in `src/lib/page-metadata.ts`, built on the generic `buildArticleMetadata` in `src/lib/metadata.ts`.
 - `IntentLink` (client) — `next/link` that prefetches on hover, focus or touch instead of on scroll. For cards, list rows and tag chips; navigation keeps `Link`.
 - `Breadcrumbs` (server) — the trail above a post or book chapter, built by `src/lib/breadcrumbs.ts`: Series › series › post for a series post (when the `series` feature is on), else Posts › post; Books › book › part or each enclosing section (plain text, no pages) › chapter. Localized hrefs and labels; the current page is last, `aria-current` and truncated. The same items feed a `BreadcrumbList` node in the page's JSON-LD `@graph` (`buildPostJsonLd` / `buildBookChapterJsonLd`), minus the steps without a page, which Google requires to have a URL. Rendered outside the indexed header and the immersive overlay; `layout: simple` posts and static pages get none. Notes and flow days use the same component: where their trail sits in a `hidden lg:block` sidebar (`NoteSidebar`, `FlowCalendarSidebar`), an `lg:hidden` copy above the article covers phones.
@@ -200,7 +207,7 @@ Post & series surfaces:
 - `PostList` — card-based post listing with thumbnails, metadata, excerpts, tags
 - `PostCard`, `PostSidebar`, `RelatedPosts`, `ShareBar`
 - `SeriesCatalog` — timeline-style listing with numbered entries and progress indicator
-- `SeriesSidebar` — series navigation sidebar with progress bar and color-coded states
+- `ImmersiveSeriesSidebar` — the series' posts in the immersive reader's sidebar
 - `SeriesList` — mobile-optimized series navigation matching sidebar design
 - `TocPanel` (sticky desktop TOC with active-heading tracking, inside `PostSidebar`) and `MobileToc` (server-rendered `<details>` below `lg`)
 - `BackToTop` — floating button on every page, mounted in the root layout: appears past two screens of scrolling, scrolls up (instant under reduced motion) and moves focus to `#main-content`; hidden in the immersive reader and in print
@@ -252,7 +259,7 @@ types → io/cache → series-metadata → parse → posts → series → {relat
 
 All eight feed routes are thin wrappers over `src/lib/feed-utils.ts` (`generateRssFeed` / `generateAtomFeed` / `getFeedItems`). With `feed.content: 'full'`:
 
-- Markdown/MDX items render through `src/lib/markdown-to-html.ts` — the same author-facing syntax set as `MarkdownRenderer` (GFM, GitHub alerts, VuePress containers, code groups, wikilinks, math) as a plain HTML string. Feed-specific choices: synthetic `<github-alert>`/`<code-group>` elements are rewritten to titled blockquotes / labeled `<pre>` blocks, a `<slide-deck>` becomes its first slide linked to `#slides-1` on the page with a caption of the title, a "View all N slides" link and the PDF/video links (in the item's locale), a local iframe demo becomes an "Open the interactive demo" link to it (`rehype-embeds` in feed mode, after the URLs are absolute) while external iframes stay, KaTeX emits MathML-only output (readers never load the KaTeX stylesheet), and Shiki / heading ids / `rehype-image-metadata` are deliberately skipped (page-only concerns). Mermaid fences likewise stay plain `<pre><code class="language-mermaid">` blocks — feed readers run no JS. If `MarkdownRenderer` gains a syntax plugin, add it here too — `tests/integration/feed-utils.test.ts` asserts the known syntaxes don't leak as literal text.
+- Markdown/MDX items render through `src/lib/markdown-to-html.ts` — the same author-facing syntax set as `MarkdownRenderer` (GFM, GitHub alerts, VuePress containers, code groups, wikilinks, math) as a plain HTML string. Feed-specific choices: synthetic `<github-alert>`/`<code-group>` elements are rewritten to titled blockquotes / labeled `<pre>` blocks, a `<slide-deck>` becomes its first slide linked to `#slides-1` on the page with a caption of the title, a "View all N slides" link and the PDF/video links (in the item's locale), a local iframe demo becomes an "Open the interactive demo" link to it (`rehype-embeds` in feed mode, after the URLs are absolute) while external iframes stay, KaTeX emits MathML-only output (readers never load the KaTeX stylesheet), and Shiki / heading ids / `rehype-image-metadata` are deliberately skipped (page-only concerns). Mermaid fences likewise stay plain `<pre><code class="language-mermaid">` blocks — feed readers run no JS. What both must do alike (KaTeX strictness, VuePress normalization, embed labels) is in `src/lib/markdown-options.ts`; the plugin lists are separate, so if `MarkdownRenderer` gains a syntax plugin, add it here too — `tests/integration/feed-utils.test.ts` asserts the known syntaxes don't leak as literal text.
 - rST items embed their docutils `renderedHtml`, sanitized by the same shared allowlist the on-page renderer uses (`src/lib/rst-sanitize.ts`); when docutils didn't run, the item falls back to the plain-text excerpt rather than mis-parsing rST source as Markdown.
 - Sorting and the `maxItems` cut happen before content rendering, so only surviving items pay the render cost. URLs are absolutized on the HAST by `src/lib/rehype-absolute-urls.ts` (never by regex over serialized HTML, which would rewrite code samples): `<img src>`, `<video poster>` and media `src` (`<video>`, `<audio>`, `<source>`, `<track>`, `<iframe>`) resolve through `resolveContentImagePath` (`src/lib/image-utils.ts`) against the entry's asset base — the same resolver `rehype-image-metadata` and `rehype-media-paths` use on the page, so co-located files of series posts on autoPaths/customPaths URLs point at `/posts/<slug>/…` in both places; the CDN prefix applies to images and posters only — and every other URL resolves against the item's page URL.
 
@@ -485,9 +492,14 @@ both take `rootHref` / `rootTitle` / `currentTitle` props plus a pre-rendered
 `sidebar` ReactNode. Two shells consume the reader:
 
 - `src/components/BookReadingShell.tsx` for chapters — passes
-  `<BookSidebar mode="fill" ...>` as the sidebar.
+  `<BookSidebar mode="fill" ...>` as the sidebar. Which groups are open and
+  which chapters are past comes from `indexBookToc` in `src/lib/book-toc.ts`,
+  shared with `BookMobileNav`.
 - `src/components/PostReadingShell.tsx` for series posts — passes
-  `<SeriesList mode="fill" ...>`. The toggle is gated on `post.series`;
+  `ImmersiveSeriesSidebar`. The top bar, the sidebar and previous/next all
+  follow the same `resolveSeriesScope()`: the collection in `?collection=`,
+  else the post's series. A post without a series can still be opened in the
+  reader from a collection it is in. The toggle is gated on `post.series`;
   non-series posts don't see a useless button.
 
 **Layout boundaries.** The provider needs to survive client-side navigation
@@ -521,7 +533,9 @@ sits as a sibling of `{children}` inside each layout (wrapped in its own
 `provider.enter()`, then strips the flag via `router.replace`. The Suspense
 boundary is load-bearing — `useSearchParams` triggers a static-export bailout,
 so wrapping the provider instead would drag the chapter/post page out of
-static prerender.
+static prerender. Links between posts inside the reader carry the flag too
+(`getImmersiveUrl()` / `useReaderLink()`), because the next post can be under
+another layout, whose provider starts with the mode off.
 
 **Overlay anatomy** (`ImmersiveReader.tsx`, `position: fixed inset-0 z-40`):
 
@@ -535,8 +549,8 @@ static prerender.
   Wide / Full as stacked line-icons), and a "Reset to defaults" link at the
   bottom (one-click, no confirmation). Dismisses on outside `pointerdown` or
   ESC; ESC with the popover closed exits the reader.
-- Sidebar in `mode="fill"` — either `BookSidebar` or `SeriesList`, without
-  their page-mode positioning classes. Auto-collapsed below `lg`
+- Sidebar — `BookSidebar` in `mode="fill"`, without its page-mode
+  positioning classes, or `ImmersiveSeriesSidebar`. Auto-collapsed below `lg`
   (one-directional: never auto-opens on resize to wide).
 - Main scroll area — article centred at the column width the user picked
   (`max-w-2xl` to `max-w-none`).

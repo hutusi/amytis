@@ -11,7 +11,7 @@ export interface NavMenuItem {
   dividerBefore?: boolean;
 }
 
-interface NavDropdownProps {
+export interface NavDropdownProps {
   label: string;
   /** When set, the label is a navigating link and the chevron becomes a
    *  separate disclosure button; without it the whole trigger is the button. */

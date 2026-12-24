@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { AppRouterContext, type AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { LanguageProvider } from '@/components/LanguageProvider';
@@ -10,12 +10,14 @@ const stubRouter: AppRouterInstance = {
   bfcacheId: 'test',
 };
 
-function Page({ pathname }: { pathname: string }) {
+const NONE: { name: string; slug: string }[] = [];
+
+function Page({ pathname, seriesList = NONE }: { pathname: string; seriesList?: typeof NONE }) {
   return (
     <AppRouterContext.Provider value={stubRouter}>
       <PathnameContext.Provider value={pathname}>
         <LanguageProvider>
-          <Navbar seriesList={[]} booksList={[]} />
+          <Navbar seriesList={seriesList} booksList={NONE} />
           <main id="main-content"><button type="button">behind</button></main>
           <footer data-site-footer>footer</footer>
         </LanguageProvider>
@@ -98,6 +100,34 @@ describe('mobile navigation menu', () => {
     toggle().focus();
     fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
     expect(panel.contains(document.activeElement)).toBe(true);
+  });
+
+  test('the bar and the panel show the same items', () => {
+    render(<Page pathname="/" seriesList={[{ name: 'Weekly', slug: 'weekly' }]} />);
+    fireEvent.click(toggle());
+    const labels = (testId: string) =>
+      [...screen.getByTestId(testId).querySelectorAll('a[href], button')].map((el) => el.textContent).filter(Boolean);
+    const inBar = labels('desktop-nav');
+    // Submenus are closed in the panel; the bar keeps theirs in the DOM.
+    expect(labels('mobile-nav-panel').length).toBeGreaterThan(3);
+    expect(labels('mobile-nav-panel').filter((label) => !inBar.includes(label))).toEqual([]);
+  });
+
+  test('opening a submenu shows its links and leaves the focus where it is', () => {
+    render(<Page pathname="/" seriesList={[{ name: 'Weekly', slug: 'weekly' }]} />);
+    fireEvent.click(toggle());
+    const panel = within(screen.getByTestId('mobile-nav-panel'));
+    expect(panel.queryByRole('link', { name: 'Weekly' })).toBeNull();
+
+    const expand = panel.getByRole('button', { name: /series/i });
+    expand.focus();
+    fireEvent.click(expand);
+    expect(panel.getByRole('link', { name: 'Weekly' }).getAttribute('href')).toBe('/series/weekly');
+    expect(document.activeElement).toBe(panel.getByRole('button', { name: /series/i }));
+
+    // One submenu at a time.
+    fireEvent.click(panel.getByRole('button', { name: /more/i }));
+    expect(panel.queryByRole('link', { name: 'Weekly' })).toBeNull();
   });
 
   test('an empty language switch leaves no box behind (single-language sites)', () => {

@@ -2,15 +2,16 @@
 
 import { useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { resolveActiveCollection } from '@/lib/collections';
+import { resolveSeriesScope } from '@/lib/collections';
 import Link from 'next/link';
 import IntentLink from './IntentLink';
 import type { CollectionContext, PostNavItem } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
-import { getPostUrl, getPostUrlInCollection, localizeUrl } from '@/lib/urls';
+import { getPostUrl } from '@/lib/urls';
 import PrevNextNav from './PrevNextNav';
 import MetaLabel from './ui/MetaLabel';
 import { padNumber } from '@/lib/format-utils';
+import { ChevronIcon } from '@/components/ui/icons';
 
 interface SeriesListProps {
   seriesSlug?: string;
@@ -24,43 +25,32 @@ interface SeriesListProps {
 /** Mobile series/collection list shown above the article body. */
 export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionContexts, currentUrl, collectionParam }: SeriesListProps & { collectionParam: string | null }) {
   const { t, language } = useLanguage();
-  const activeCollection = resolveActiveCollection(collectionContexts, collectionParam);
-
-  const effectiveSlug = activeCollection?.slug ?? seriesSlug;
-  const effectiveTitle = activeCollection?.title ?? seriesTitle;
-  const effectivePosts = activeCollection?.posts ?? posts;
-  const isCollectionContext = !!activeCollection;
-
-  const postHref = (post: PostNavItem) =>
-    isCollectionContext ? getPostUrlInCollection(post, activeCollection!.slug) : getPostUrl(post);
-
   const [isExpanded, setIsExpanded] = useState(false);
   const listId = useId();
+  const scope = resolveSeriesScope({ seriesSlug, seriesTitle, posts, collectionContexts, collectionParam, currentUrl, locale: language });
 
-  if (!effectivePosts || effectivePosts.length === 0) return null;
+  if (!scope) return null;
 
-  const currentIndex = effectivePosts.findIndex(p => getPostUrl(p) === currentUrl);
-  const prevPost = currentIndex > 0 ? effectivePosts[currentIndex - 1] : null;
-  const nextPost = currentIndex < effectivePosts.length - 1 ? effectivePosts[currentIndex + 1] : null;
+  const { currentIndex, prev, next, postHref } = scope;
 
   return (
     <div data-testid="series-list" className="ink-card p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <Link
-          href={localizeUrl(`/series/${effectiveSlug}`, language)}
+          href={scope.href}
           className="group flex items-center gap-2 no-underline"
         >
           <MetaLabel tone="accent">
-            {isCollectionContext ? t('collection') : t('series')}
+            {scope.isCollection ? t('collection') : t('series')}
           </MetaLabel>
           <span className="text-[10px] text-muted">•</span>
           <span className="text-sm font-serif font-bold text-heading group-hover:text-accent transition-colors">
-            {effectiveTitle}
+            {scope.title}
           </span>
         </Link>
         <span className="text-xs font-mono text-muted bg-surface-soft px-2 py-0.5 rounded-full">
-          {currentIndex + 1}/{effectivePosts.length}
+          {currentIndex + 1}/{scope.posts.length}
         </span>
       </div>
 
@@ -68,15 +58,15 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
       <div className="h-1 bg-surface-soft rounded-full overflow-hidden mb-4">
         <div
           className="h-full bg-accent/60 rounded-full transition-all duration-500"
-          style={{ width: `${((currentIndex + 1) / effectivePosts.length) * 100}%` }}
+          style={{ width: `${((currentIndex + 1) / scope.posts.length) * 100}%` }}
         />
       </div>
 
       {/* Prev / Next navigation */}
       <div className="mb-3">
         <PrevNextNav
-          prev={prevPost ? { href: postHref(prevPost), title: prevPost.title } : null}
-          next={nextPost ? { href: postHref(nextPost), title: nextPost.title } : null}
+          prev={prev ? { href: postHref(prev), title: prev.title } : null}
+          next={next ? { href: postHref(next), title: next.title } : null}
         />
       </div>
 
@@ -91,12 +81,7 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
         <span className="divider-hairline" />
         <span className="flex items-center gap-1">
           {isExpanded ? t('hide') : t('all_posts')}
-          <svg
-            className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronIcon direction="down" className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
         </span>
         <span className="divider-hairline" />
       </button>
@@ -104,7 +89,7 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
       {/* Collapsible posts list */}
       {isExpanded && (
         <ol id={listId} className="space-y-2 mt-3 animate-slide-down">
-          {effectivePosts.map((post, index) => {
+          {scope.posts.map((post, index) => {
             const isCurrent = getPostUrl(post) === currentUrl;
             const isPast = index < currentIndex;
 
@@ -149,13 +134,11 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
       {/* Footer */}
       <div className="mt-4 pt-3 border-t border-line">
         <Link
-          href={localizeUrl(`/series/${effectiveSlug}`, language)}
+          href={scope.href}
           className="text-xs font-sans text-muted hover:text-accent transition-colors no-underline flex items-center gap-1"
         >
-          {isCollectionContext ? t('view_full_collection') : t('view_full_series')}
-          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
+          {scope.isCollection ? t('view_full_collection') : t('view_full_series')}
+          <ChevronIcon direction="right" className="w-3 h-3" />
         </Link>
       </div>
     </div>

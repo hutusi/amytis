@@ -174,7 +174,7 @@ demo can remove the attribute itself.
   a local demo's figure, frame, print note and caption row (feed mode: the
   link). It runs after `rehype-media-paths` in `MarkdownRenderer` and after
   `rehype-absolute-urls` in `markdown-to-html`.
-- The `iframe` and `figure` overrides in `src/components/MarkdownRenderer.tsx`
+- The `iframe` and `figure` overrides in `src/components/markdown-components.tsx`
   apply the size and mount `EmbedControls` in a local demo's figure.
 - `EmbedControls` is a small gate that loads `EmbedRuntime` (theme sync and
   automatic height) on demand after hydration, like the slide-deck runtime;
