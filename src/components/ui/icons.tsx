@@ -28,15 +28,6 @@ export function ShuffleIcon({ className }: { className?: string }) {
   );
 }
 
-/** Arrow out of a corner: the link leaves the site. */
-export function ExternalLinkIcon({ className }: { className?: string }) {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M7 17l9.2-9.2M17 17V7H7" />
-    </svg>
-  );
-}
-
 /** Four corners of a frame: immersive reading. Children draw inside the frame. */
 export function FullscreenIcon({ children, ...props }: SVGProps<SVGSVGElement>) {
   return (
