@@ -4,8 +4,8 @@ import { paginationStaticParams } from '@/lib/pagination';
 import { siteConfig } from '../../../../../site.config';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { createListingMetadata } from '@/lib/metadata';
 import NotesIndexBody from '@/components/page-bodies/NotesIndexBody';
+import { notesListingMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -21,8 +21,7 @@ export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ page: string }> }): Promise<Metadata> {
   const { page } = await params;
-  const totalPages = Math.ceil(getAllNotes().length / PAGE_SIZE);
-  return createListingMetadata({ locale: DEFAULT_LOCALE, titleKey: 'notes', page: parseInt(page, 10), totalPages });
+  return notesListingMetadata(DEFAULT_LOCALE, parseInt(page, 10));
 }
 
 export default async function NotesPaginatedPage({ params }: { params: Promise<{ page: string }> }) {

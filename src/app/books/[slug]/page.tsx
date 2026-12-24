@@ -4,11 +4,8 @@ import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
 import BookLandingBody from '@/components/page-bodies/BookLandingBody';
-import { getCoverShareImage } from '@/lib/og-images';
-import { buildArticleMetadata } from '@/lib/metadata';
-import { getBookUrl } from '@/lib/urls';
-import { bookContentLocales, contentSeoUrls } from '@/lib/locale-routes';
 import { safeDecodeParam } from '@/lib/route-params';
+import { bookMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -24,27 +21,7 @@ export const dynamicParams = false;
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const book = getBookData(safeDecodeParam(slug));
-
-  if (!book) {
-    return { title: 'Book Not Found' };
-  }
-
-  const share = getCoverShareImage(book.coverImage);
-
-  // Twinned books advertise the reciprocal hreflang set; the canonical stays
-  // this unprefixed URL either way (byte-identical for single-locale books).
-  const seo = contentSeoUrls(getBookUrl(book.slug), bookContentLocales(book.slug));
-  return buildArticleMetadata({
-    locale: DEFAULT_LOCALE,
-    title: book.title,
-    description: book.excerpt,
-    type: 'website',
-    url: seo.canonicalUrl,
-    canonicalUrl: seo.canonicalUrl,
-    languageAlternates: seo.languageAlternates,
-    ogImage: share,
-    twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
-  });
+  return book ? bookMetadata(book) : { title: 'Book Not Found' };
 }
 
 export default async function BookLandingPage({ params }: { params: Promise<{ slug: string }> }) {

@@ -1,9 +1,8 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../../site.config';
-import { getBookChapterUrl, getBookUrl, getNoteUrl, getPostUrl, getPostsBasePath, getSeriesUrl, isNonDefaultLocale, localizeUrl, withTrailingSlash } from '@/lib/urls';
-import { buildArticleMetadata, ogImageEntry, siteOpenGraph, siteTwitterHandles, withSiteAlternates } from '@/lib/metadata';
-import { getCoverShareImage, getShareImage } from '@/lib/og-images';
+import { getPostsBasePath, isNonDefaultLocale, localizeUrl } from '@/lib/urls';
+import { siteOpenGraph } from '@/lib/metadata';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import RenderPostPage from '@/components/RenderPostPage';
 import PostsListingBody from '@/components/page-bodies/PostsListingBody';
@@ -14,17 +13,12 @@ import NoteDetailBody from '@/components/page-bodies/NoteDetailBody';
 import BookLandingBody from '@/components/page-bodies/BookLandingBody';
 import BookChapterBody from '@/components/page-bodies/BookChapterBody';
 import {
-  bookContentLocales,
-  chapterContentLocales,
-  contentSeoUrls,
   localeDeepParams,
   resolveLocalizedPath,
   type LocalizedResolution,
 } from '@/lib/locale-routes';
-import { getPostContentLocales } from '@/lib/content/posts';
-import { getNoteContentLocales } from '@/lib/content/notes';
 import { safeDecodeParam } from '@/lib/route-params';
-import { getSeriesData, getSeriesPosts } from '@/lib/content/series';
+import { bookMetadata, chapterMetadata, noteMetadata, postMetadata, seriesMetadata } from '@/lib/page-metadata';
 
 /**
  * Deep locale-prefixed paths (three or more segments): /zh/posts/<slug>,
@@ -58,129 +52,27 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
   const resolved = resolveFromParams(slug, postSlug, rest);
   if (!resolved) return { title: 'Page Not Found' };
   const { locale, resolution } = resolved;
-  const { t, tWith } = getTranslator(locale);
-  const siteTitle = resolveLocaleValue(siteConfig.title, locale);
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-
   switch (resolution?.kind) {
-    case 'post': {
-      // A zh TWIN canonicalizes to its unprefixed URL (same canonical as the
-      // default-tree side); a zh-original is self-canonical with no languages.
-      const seo = contentSeoUrls(getPostUrl(resolution.post), getPostContentLocales(resolution.post));
-      return buildArticleMetadata({
-        locale,
-        title: resolution.post.title,
-        description: resolution.post.excerpt,
-        publishedTime: resolution.post.date,
-        authors: resolution.post.authors,
-        canonicalUrl: seo.canonicalUrl,
-        languageAlternates: seo.languageAlternates,
-        ogImage: getShareImage({ kind: 'post', pagePath: getPostUrl(resolution.post), coverImage: resolution.post.coverImage }),
-        twitterCard: 'summary_large_image',
-      });
-    }
+    case 'post':
+      return postMetadata(resolution.post);
     case 'seriesPage':
-    case 'seriesPrefixListing': {
-      const seriesData = getSeriesData(resolution.seriesSlug, locale);
-      if (!seriesData) return { title: 'Page Not Found' };
-      const totalPages = Math.ceil(
-        getSeriesPosts(resolution.seriesSlug, locale).length / siteConfig.pagination.series
-      );
-      const pageSuffix = resolution.page > 1
-        ? ` - ${tWith('page_of_total', { page: resolution.page, total: totalPages })}`
-        : '';
-      // Entity OG mirrors the unprefixed series landing: cover image, og:url,
-      // per-cover twitter card. The URL reflects the ACTUAL route variant
-      // (/series/<s> vs /<prefix>) and page number — a paginated page must
-      // not identify itself as page 1.
-      const share = getCoverShareImage(seriesData.coverImage);
-      const landingPath = resolution.kind === 'seriesPrefixListing'
-        ? `/${resolution.prefix}`
-        : getSeriesUrl(resolution.seriesSlug);
-      const pagePath = resolution.page > 1 ? `${landingPath}/page/${resolution.page}` : landingPath;
-      const pageUrl = withTrailingSlash(`${siteUrl}${localizeUrl(pagePath, locale)}`);
-      return buildArticleMetadata({
-        locale,
-        title: seriesData.title,
-        titleSuffix: `${pageSuffix} - ${t('series')}`,
-        description: seriesData.excerpt,
-        type: 'website',
-        url: pageUrl,
-        canonicalUrl: pageUrl,
-        ogImage: share,
-        twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
-      });
-    }
+      return seriesMetadata({ slug: resolution.seriesSlug, locale, page: resolution.page });
+    case 'seriesPrefixListing':
+      return seriesMetadata({ slug: resolution.seriesSlug, locale, prefix: resolution.prefix, page: resolution.page });
     case 'postsListing':
-      return { title: `${t('posts')} | ${siteTitle}`, description: t('posts_description'), openGraph: siteOpenGraph(locale) };
-    case 'notesListing':
-      return { title: `${t('notes')} | ${siteTitle}`, openGraph: siteOpenGraph(locale) };
-    case 'book': {
-      const seo = contentSeoUrls(
-        localizeUrl(getBookUrl(resolution.book.slug), locale),
-        bookContentLocales(resolution.book.slug)
-      );
-      const share = getCoverShareImage(resolution.book.coverImage);
-      return buildArticleMetadata({
-        locale,
-        title: resolution.book.title,
-        description: resolution.book.excerpt,
-        type: 'website',
-        url: seo.canonicalUrl,
-        canonicalUrl: seo.canonicalUrl,
-        languageAlternates: seo.languageAlternates,
-        ogImage: share,
-        twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
-      });
-    }
-    case 'chapter': {
-      const seo = contentSeoUrls(
-        localizeUrl(getBookChapterUrl(resolution.book.slug, resolution.chapter.slug), locale),
-        chapterContentLocales(resolution.book.slug, resolution.chapter.slug)
-      );
-      const chapterOgTitle = `${resolution.chapter.title} - ${resolution.book.title}`;
-      const share = getShareImage({
-        kind: 'chapter',
-        pagePath: localizeUrl(getBookChapterUrl(resolution.book.slug, resolution.chapter.slug), locale),
-        coverImage: resolution.book.coverImage,
-      });
       return {
-        title: `${chapterOgTitle} | ${siteTitle}`,
-        description: resolution.chapter.excerpt,
-        alternates: withSiteAlternates({ canonical: seo.canonicalUrl, languages: seo.languageAlternates }),
-        openGraph: {
-          title: chapterOgTitle,
-          description: resolution.chapter.excerpt,
-          type: 'article',
-          url: seo.canonicalUrl,
-          siteName: siteTitle,
-          locale,
-          images: [ogImageEntry(share, resolution.chapter.title)],
-        },
-        twitter: {
-          card: share.source === 'site' ? 'summary' : 'summary_large_image',
-          title: chapterOgTitle,
-          description: resolution.chapter.excerpt,
-          images: [share.url],
-          ...siteTwitterHandles(),
-        },
+        title: `${getTranslator(locale).t('posts')} | ${resolveLocaleValue(siteConfig.title, locale)}`,
+        description: getTranslator(locale).t('posts_description'),
+        openGraph: siteOpenGraph(locale),
       };
-    }
-    case 'note': {
-      const notePath = localizeUrl(getNoteUrl(resolution.note.slug), locale);
-      const seo = contentSeoUrls(notePath, getNoteContentLocales(resolution.note));
-      const card = getShareImage({ kind: 'note', pagePath: notePath });
-      return buildArticleMetadata({
-        locale,
-        title: resolution.note.title,
-        description: resolution.note.excerpt,
-        publishedTime: resolution.note.date,
-        canonicalUrl: seo.canonicalUrl,
-        languageAlternates: seo.languageAlternates,
-        ogImage: card.source === 'card' ? card : undefined,
-        twitterCard: card.source === 'card' ? 'summary_large_image' : 'none',
-      });
-    }
+    case 'notesListing':
+      return { title: `${getTranslator(locale).t('notes')} | ${resolveLocaleValue(siteConfig.title, locale)}`, openGraph: siteOpenGraph(locale) };
+    case 'book':
+      return bookMetadata(resolution.book);
+    case 'chapter':
+      return chapterMetadata(resolution.book, resolution.chapter);
+    case 'note':
+      return noteMetadata(resolution.note);
     default:
       return { title: 'Page Not Found' };
   }

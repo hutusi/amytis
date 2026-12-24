@@ -1,4 +1,4 @@
-import { getSeriesData, getSeriesPosts, getCollectionPosts, resolveSeriesAuthors } from '@/lib/content/series';
+import { getSeriesData, getSeriesLandingPosts, resolveSeriesAuthors } from '@/lib/content/series';
 import { getAuthorSlug } from '@/lib/content/authors';
 import { notFound } from 'next/navigation';
 import SeriesCatalog from '@/components/SeriesCatalog';
@@ -28,7 +28,7 @@ export default function SeriesLandingBody({ locale, seriesSlug, page }: SeriesLa
   const { t, tWith } = getTranslator(locale);
   const seriesData = getSeriesData(seriesSlug, locale);
   const isCollection = seriesData?.type === 'collection';
-  const allPosts = isCollection ? getCollectionPosts(seriesSlug, locale) : getSeriesPosts(seriesSlug, locale);
+  const allPosts = getSeriesLandingPosts(seriesSlug, locale);
 
   if ((!seriesData && allPosts.length === 0) || (process.env.NODE_ENV === 'production' && seriesData?.draft)) {
     notFound();

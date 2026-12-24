@@ -1,15 +1,14 @@
 import { resolveFromParam, safeDecodeParam, withDevEncodedVariants } from '@/lib/route-params';
-import { getPostBySlug, getAllPosts, getPostContentLocales } from '@/lib/content/posts';
-import { contentSeoUrls } from '@/lib/locale-routes';
+import { getPostBySlug, getAllPosts } from '@/lib/content/posts';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
 import { getPostsBasePath, getPostUrl } from '@/lib/urls';
-import { buildRedirectMetadata, buildArticleMetadata } from '@/lib/metadata';
-import { getShareImage } from '@/lib/og-images';
+import { buildRedirectMetadata } from '@/lib/metadata';
 import RedirectPage from '@/components/RedirectPage';
 import { postsAcrossTrees } from '@/lib/route-aliases';
 import RenderPostPage from '@/components/RenderPostPage';
+import { postMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -79,20 +78,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return buildRedirectMetadata({ title: post.title, to: canonicalUrl });
   }
 
-  // Twins canonicalize to the unprefixed URL with reciprocal hreflang;
-  // single-locale posts keep their plain self-canonical (byte-identical).
-  const seo = contentSeoUrls(canonicalUrl, getPostContentLocales(post));
-  return buildArticleMetadata({
-    locale: DEFAULT_LOCALE,
-    title: post.title,
-    description: post.excerpt,
-    publishedTime: post.date,
-    authors: post.authors,
-    canonicalUrl: seo.canonicalUrl,
-    languageAlternates: seo.languageAlternates,
-    ogImage: getShareImage({ kind: 'post', pagePath: canonicalUrl, coverImage: post.coverImage }),
-    twitterCard: 'summary_large_image',
-  });
+  return postMetadata(post);
 }
 
 export default async function PostPage({

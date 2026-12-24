@@ -1,18 +1,15 @@
-import { getSeriesData, getSeriesPosts } from '@/lib/content/series';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
-import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
-import { getSeriesUrl, localizeUrl, withTrailingSlash } from '@/lib/urls';
+import { getSeriesUrl, localizeUrl } from '@/lib/urls';
 import SeriesLandingBody from '@/components/page-bodies/SeriesLandingBody';
 import RedirectPage from '@/components/RedirectPage';
 import { seriesSlugParams, resolveSeriesParam } from '@/lib/route-aliases';
 import { isFeatureEnabled } from '@/lib/features';
-import { getCoverShareImage } from '@/lib/og-images';
-import { buildRedirectMetadata, buildArticleMetadata } from '@/lib/metadata';
+import { buildRedirectMetadata } from '@/lib/metadata';
+import { seriesMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
-const { t } = getTranslator(DEFAULT_LOCALE);
 
 export async function generateStaticParams() {
   if (!isFeatureEnabled('series')) return [{ slug: '_' }];
@@ -30,37 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       to: localizeUrl(getSeriesUrl(resolution.canonicalSlug), resolution.data.locale),
     });
   }
-  const slug = resolution.slug;
-
-  const seriesData = getSeriesData(slug);
-
-  if (!seriesData) {
-    // If no explicit series metadata, try to infer from posts or return default
-    const posts = getSeriesPosts(slug);
-    if (posts.length > 0) {
-        return {
-            title: `${slug} - ${t('series')} | ${resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE)}`,
-            description: `${posts.length} ${t('posts').toLowerCase()} - ${slug}.`,
-        }
-    }
-    return { title: 'Series Not Found' };
-  }
-
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-  const share = getCoverShareImage(seriesData.coverImage);
-
-  const canonicalUrl = withTrailingSlash(`${siteUrl}${getSeriesUrl(slug)}`);
-  return buildArticleMetadata({
-    locale: DEFAULT_LOCALE,
-    title: seriesData.title,
-    titleSuffix: ` - ${t('series')}`,
-    description: seriesData.excerpt,
-    type: 'website',
-    url: canonicalUrl,
-    canonicalUrl,
-    ogImage: share,
-    twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
-  });
+  return seriesMetadata({ slug: resolution.slug, locale: DEFAULT_LOCALE });
 }
 
 export default async function SeriesPage({ params }: { params: Promise<{ slug: string }> }) {

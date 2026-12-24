@@ -195,6 +195,8 @@ interface ArticleMetadataOptions {
   languageAlternates?: Record<string, string>;
   /** Absolute OG image and its size (from getShareImage / getCoverShareImage). Omit to emit no images. */
   ogImage?: ShareImage;
+  /** og:image:alt, when it should say something other than `title`. */
+  ogImageAlt?: string;
   /** 'none' omits the twitter block entirely (notes). */
   twitterCard?: 'summary' | 'summary_large_image' | 'none';
 }
@@ -217,6 +219,7 @@ export function buildArticleMetadata({
   canonicalUrl,
   languageAlternates,
   ogImage,
+  ogImageAlt = title,
   twitterCard = ogImage ? 'summary_large_image' : 'summary',
 }: ArticleMetadataOptions): Metadata {
   const siteTitle = resolveLocaleValue(siteConfig.title, locale);
@@ -234,7 +237,7 @@ export function buildArticleMetadata({
       ...(authors ? { authors } : {}),
       ...(url ? { url } : {}),
       ...(ogImage
-        ? { images: [ogImageEntry(ogImage, title)] }
+        ? { images: [ogImageEntry(ogImage, ogImageAlt)] }
         : {}),
       siteName: siteTitle,
     },

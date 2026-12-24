@@ -1,16 +1,14 @@
-import { getListingPosts } from '@/lib/content/posts';
 import PostsListingBody from '@/components/page-bodies/PostsListingBody';
 import { siteConfig } from '../../../site.config';
 import { Metadata } from 'next';
-import { createListingMetadata } from '@/lib/metadata';
 import { getPostsBasePath } from '@/lib/urls';
 import { notFound } from 'next/navigation';
+import { postsListingMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const allPosts = getListingPosts();
-  return createListingMetadata({ locale: DEFAULT_LOCALE, titleKey: 'posts', descriptionKey: 'posts_subtitle', count: allPosts.length });
+export function generateMetadata(): Metadata {
+  return postsListingMetadata(DEFAULT_LOCALE);
 }
 
 export default function AllPostsPage() {
