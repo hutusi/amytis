@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 2.4.0
+- **Only if something outside your site reads `/search.json`:** the file is gone. `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows.
+- **Two mistakes now stop the build, with an error that names them.** One is a `redirectFrom` that claims the address of another series: remove that line. The other is a draft series with published posts, named like a reserved path such as `zh` or `books`: rename the series.
+
 ### Fixed
 - **Wikilinks Work in Simple-Layout Posts**: a post with `layout: simple` showed `[[target]]` with its brackets, as plain text, although the target listed it as a backlink. It now links, as in other posts.
 - **Backlink Quotes Show Titles**: for a link without display text, such as `[[tailwind-v4]]`, the text quoted beside a backlink showed the slug where the page shows the title. It now shows the title too.
