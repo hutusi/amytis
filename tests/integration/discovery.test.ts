@@ -223,17 +223,22 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       expect(context).not.toContain('Unrelated');
     });
 
+    // The two lines of the note sidebar hold some 90 letters, or half as many
+    // Chinese characters.
     test.each([
-      ['English', 'Filler words here. '.repeat(20), ' and more of them. '.repeat(20)],
-      ['Chinese', '前面还有很多文字，'.repeat(20), '后面也有很多文字，'.repeat(20)],
-    ])('the link comes early in a quote, where the two lines of the note sidebar show it: %s', (_language, before, after) => {
-      const content = `${before}[[target]]${after}`;
-      const index = indexBacklinks([{ slug: 's', title: 's', type: 'note', url: '/notes/s', content }], new Map([['target', { url: '/notes/target', title: 'Its Title' }]]));
-      const [{ context }] = index.get('/notes/target')!;
-      const [lead, rest] = context.split('Its Title');
-      expect(lead.length).toBeGreaterThan(0);
-      expect(lead.length).toBeLessThanOrEqual(40);
-      expect(rest.length).toBeGreaterThan(80);
+      ['English, cut inside a word', 'many filler words '.repeat(20), 'Its Title', 'many filler words '.repeat(2)],
+      ['Chinese', '前面还有很多文字，'.repeat(20), '它的标题', '字，前面还有很多文字，前面还有很多文字，'],
+      ['a little Chinese, then an English title', '字'.repeat(39), 'Its Title', '字'.repeat(20)],
+      ['a little Chinese, then a Chinese title', '字'.repeat(39), '它的标题', '字'.repeat(20)],
+      ['Chinese, cut inside an English word', `我们用Tailwind${'字'.repeat(18)}`, 'Its Title', '字'.repeat(18)],
+      ['Chinese characters outside the BMP', '𠮷'.repeat(39), '它的标题', '𠮷'.repeat(20)],
+    ])('a quote keeps a short lead-in, so the note sidebar shows the link: %s', (_name, before, title, lead) => {
+      for (const after of [' and more of them'.repeat(20), '后面也有很多文字，'.repeat(20)]) {
+        const content = `${before}[[target]]${after}`;
+        const index = indexBacklinks([{ slug: 's', title: 's', type: 'note', url: '/notes/s', content }], new Map([['target', { url: '/notes/target', title }]]));
+        const [{ context }] = index.get('/notes/target')!;
+        expect(context).toStartWith(`${lead}${title}${after.slice(0, 80)}`);
+      }
     });
 
     test('a page nothing links to has an empty list', () => {

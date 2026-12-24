@@ -195,21 +195,34 @@ export interface BacklinkSource {
   context: string;
 }
 
-// How much text a quote keeps around its link. The note sidebar shows two lines,
-// some 90 letters or 45 Chinese characters: with more in front, the link itself
-// is out of sight.
+// How much text a quote keeps around its link. In front it is a width, where a
+// Chinese character counts as two letters: the note sidebar shows two lines,
+// some 90 letters wide, and with more in front the link itself is out of sight.
 const QUOTE_BEFORE = 40;
 const QUOTE_AFTER = 120;
 
+/** As much of the end of `text` as fits in `width`. From U+2E80 up characters are taken as wide, as on share cards. */
+function endWithin(text: string, width: number): string {
+  let start = text.length;
+  for (const char of [...text.slice(-width)].reverse()) {
+    width -= char.codePointAt(0)! >= 0x2e80 ? 2 : 1;
+    if (width < 0) break;
+    start -= char.length;
+  }
+  return text.slice(start);
+}
+
 function extractWikilinkContext(text: string, matchStart: number, matchEnd: number): string {
-  const start = Math.max(0, matchStart - QUOTE_BEFORE);
+  let before = endWithin(text.slice(0, matchStart), QUOTE_BEFORE);
+  // Drop a word that was cut in two. Chinese has no spaces to end one at, so
+  // there it would take the sentence.
+  if (before.length < matchStart) before = before.replace(/^[^\s.!?\u2e80-\uffff]{1,30}/, '');
+
   const end = Math.min(text.length, matchEnd + QUOTE_AFTER);
-  let ctx = text.slice(start, end);
+  let rest = text.slice(matchStart, end);
+  if (end < text.length) rest = rest.replace(/[^\s.!?]{1,30}$/, '');
 
-  if (start > 0) ctx = ctx.replace(/^[^\s.!?]{1,30}/, '').trimStart();
-  if (end < text.length) ctx = ctx.replace(/[^\s.!?]{1,30}$/, '').trimEnd();
-
-  return ctx.trim().slice(0, 200);
+  return (before + rest).trim().slice(0, 200);
 }
 
 /** A document that may link to others: what identifies it as a source, and its body. */
