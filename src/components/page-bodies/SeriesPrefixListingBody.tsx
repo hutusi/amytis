@@ -1,4 +1,4 @@
-import { getSeriesData, getSeriesPosts, resolveSeriesAuthors } from '@/lib/content/series';
+import { getSeriesData, getSeriesLandingPosts, resolveSeriesAuthors } from '@/lib/content/series';
 import { getAuthorSlug } from '@/lib/content/authors';
 import { notFound } from 'next/navigation';
 import SeriesCatalog from '@/components/SeriesCatalog';
@@ -24,13 +24,14 @@ interface SeriesPrefixListingBodyProps {
  * Shared body for a series listing served at a custom or auto top-level
  * prefix (e.g. `/weeklies`, `/my-series`). Rendered by the `seriesListing`
  * branches of `/[slug]` + `/[slug]/page/[page]` and the locale-prefixed trees.
- * Unlike SeriesLandingBody (`/series/<slug>`), this surface has no
- * collection handling and no start-reading CTAs.
+ * Lists what SeriesLandingBody (`/series/<slug>`) does, without its
+ * start-reading CTAs.
  */
 export default function SeriesPrefixListingBody({ locale, seriesSlug, prefix, page }: SeriesPrefixListingBodyProps) {
   const { t } = getTranslator(locale);
   const seriesData = getSeriesData(seriesSlug, locale);
-  const allPosts = getSeriesPosts(seriesSlug, locale);
+  const isCollection = seriesData?.type === 'collection';
+  const allPosts = getSeriesLandingPosts(seriesSlug, locale);
 
   if ((!seriesData && allPosts.length === 0) || (process.env.NODE_ENV === 'production' && seriesData?.draft)) {
     notFound();
@@ -64,7 +65,7 @@ export default function SeriesPrefixListingBody({ locale, seriesSlug, prefix, pa
         )}
         <div className="text-center max-w-2xl mx-auto">
           <span className="badge-accent mb-4">
-            {t('series')} • {allPosts.length} {t('parts')}
+            {isCollection ? t('collection') : t('series')} • {allPosts.length} {t('parts')}
           </span>
           <h1 className="page-title mb-4">
             {title}
@@ -95,7 +96,7 @@ export default function SeriesPrefixListingBody({ locale, seriesSlug, prefix, pa
           )}
         </div>
       </header>
-      <SeriesCatalog posts={posts} locale={locale} startIndex={start} totalPosts={allPosts.length} />
+      <SeriesCatalog posts={posts} locale={locale} startIndex={start} totalPosts={allPosts.length} collectionSlug={isCollection ? seriesSlug : undefined} />
       {(page > 1 || totalPages > 1) && (
         <div className="mt-12">
           <Pagination currentPage={page} totalPages={totalPages} basePath={localizeUrl(`/${prefix}`, locale)} />

@@ -20,9 +20,8 @@ interface SeriesLandingBodyProps {
 
 /**
  * Shared body for the canonical series landing page (`/series/<slug>`),
- * page 1 and page N. Handles collections and, on page 1, the
- * start-reading / immersive CTAs — the custom-prefix listing surface
- * (SeriesPrefixListingBody) deliberately has neither.
+ * page 1 and page N. Page 1 has the start-reading / immersive CTAs, which the
+ * custom-prefix listing surface (SeriesPrefixListingBody) deliberately omits.
  */
 export default function SeriesLandingBody({ locale, seriesSlug, page }: SeriesLandingBodyProps) {
   const { t, tWith } = getTranslator(locale);

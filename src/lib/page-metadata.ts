@@ -3,7 +3,7 @@ import { siteConfig } from '../../site.config';
 import { getAllBooks, type BookChapterData, type BookData } from '@/lib/content/books';
 import { getAllNotes, getNoteContentLocales, type NoteData } from '@/lib/content/notes';
 import { getListingPosts, getPageContentLocales, getPostContentLocales } from '@/lib/content/posts';
-import { getAllSeries, getSeriesData, getSeriesLandingPosts, getSeriesPosts } from '@/lib/content/series';
+import { getAllSeries, getSeriesData, getSeriesLandingPosts } from '@/lib/content/series';
 import type { PostData } from '@/lib/content/types';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { bookContentLocales, chapterContentLocales, contentSeoUrls } from '@/lib/locale-routes';
@@ -124,8 +124,7 @@ export function chapterMetadata(book: BookData, chapter: BookChapterData): Metad
 
 /**
  * A series at `/series/<slug>`, or at its own prefix (`/weeklies`) when
- * `prefix` is given. The two are separate pages with separate URLs, and may
- * list different posts (see SeriesPrefixListingBody).
+ * `prefix` is given. The two list the same posts at separate URLs.
  */
 export function seriesMetadata({ slug, locale, prefix, page = 1 }: {
   slug: string;
@@ -135,7 +134,7 @@ export function seriesMetadata({ slug, locale, prefix, page = 1 }: {
 }): Metadata {
   const { t, tWith } = getTranslator(locale);
   const series = getSeriesData(slug, locale);
-  const posts = prefix === undefined ? getSeriesLandingPosts(slug, locale) : getSeriesPosts(slug, locale);
+  const posts = getSeriesLandingPosts(slug, locale);
   if (!series && posts.length === 0) return { title: 'Series Not Found' };
 
   // A series can exist without an index file, through its posts' frontmatter.
