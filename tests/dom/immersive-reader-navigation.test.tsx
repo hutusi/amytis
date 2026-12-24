@@ -11,16 +11,17 @@ import type { PostNavItem } from '@/lib/content/types';
 // it hides the menu and locks scrolling, the reader must be there instead.
 
 const posts: PostNavItem[] = [1, 2].map((n) => ({ slug: `part-${n}`, title: `Part ${n}`, date: `2026-01-0${n}`, series: 'demo', locale: 'en' }));
+const picks = { slug: 'picks', title: 'Picks', posts };
 
 const EnterButton = () => <button onClick={useImmersiveReading().enter}>enter</button>;
 
-type Page = 'part-1' | 'part-2' | 'series index';
+type Page = 'part-1' | 'part-2' | 'series index' | 'post in a collection';
 
 function Site({ page }: { page: Page }) {
   const url = `/demo/${page}`;
   return (
     <PathnameContext.Provider value={url}>
-      <SearchParamsContext.Provider value={new URLSearchParams()}>
+      <SearchParamsContext.Provider value={new URLSearchParams(page === 'post in a collection' ? 'collection=picks' : '')}>
         <LanguageProvider locale="en">
           <ImmersiveReadingProvider>
             <EnterButton />
@@ -28,8 +29,7 @@ function Site({ page }: { page: Page }) {
               <PostReadingShell
                 key={page} // Next mounts a new page for each URL
                 post={{ url, title: page, headings: [] }}
-                seriesSlug="demo"
-                seriesPosts={posts}
+                {...(page === 'post in a collection' ? { collectionContexts: [picks] } : { seriesSlug: 'demo', seriesPosts: posts })}
                 overlayArticle={<p>in the reader</p>}
               >
                 <p>normal page</p>
@@ -75,4 +75,14 @@ describe('leaving the page while the immersive reader is open', () => {
     fireEvent.click(screen.getByText('enter'));
     expect(state()).toEqual(CLOSED);
   });
+});
+
+test('a post without a series opens in the reader with the collection it was opened from', () => {
+  render(<Site page="post in a collection" />);
+  fireEvent.click(screen.getByText('enter'));
+  expect(state()).toEqual(OPEN);
+  expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Picks');
+  const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+  expect(hrefs).toContain('/series/picks');
+  expect(hrefs).toContain('/demo/part-1?collection=picks&immersive=1');
 });
