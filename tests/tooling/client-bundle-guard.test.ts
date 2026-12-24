@@ -38,7 +38,7 @@ describe('client bundle guards', () => {
     expect(deck).not.toMatch(/^['"]use client['"]/m);
     const gate = fs.readFileSync('src/components/SlideDeckControls.tsx', 'utf8');
     expect(gate).toContain("import('@/components/SlideDeckRuntime')");
-    for (const file of ['src/components/MarkdownRenderer.tsx', 'src/components/SlideDeck.tsx', 'src/components/SlideDeckControls.tsx']) {
+    for (const file of ['src/components/MarkdownRenderer.tsx', 'src/components/markdown-components.tsx', 'src/components/SlideDeck.tsx', 'src/components/SlideDeckControls.tsx']) {
       expect(staticValueImports(fs.readFileSync(file, 'utf8'))).not.toContain('@/components/SlideDeckRuntime');
     }
     // A CSS import anywhere in the article module graph is linked on every
@@ -54,7 +54,7 @@ describe('client bundle guards', () => {
     // should fetch the runtime.
     const gate = fs.readFileSync('src/components/EmbedControls.tsx', 'utf8');
     expect(gate).toContain("import('@/components/EmbedRuntime')");
-    for (const file of ['src/components/MarkdownRenderer.tsx', 'src/components/EmbedControls.tsx']) {
+    for (const file of ['src/components/MarkdownRenderer.tsx', 'src/components/markdown-components.tsx', 'src/components/EmbedControls.tsx']) {
       expect(staticValueImports(fs.readFileSync(file, 'utf8'))).not.toContain('@/components/EmbedRuntime');
     }
     for (const file of ['src/components/EmbedControls.tsx', 'src/components/EmbedRuntime.tsx']) {

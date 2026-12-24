@@ -222,7 +222,7 @@ render and doesn't need the bump).
 
 ## How it works
 
-- **Markdown/MDX**: `MarkdownRenderer.tsx` parses fence meta (preserved via
+- **Markdown/MDX**: `markdown-components.tsx` parses fence meta (preserved via
   the small `rehype-fence-meta.ts` plugin because `react-markdown` strips
   `node.data` before invoking overrides). `CodeBlock` is an async server
   component that calls `highlightToHast` and inlines the resulting HTML.
@@ -242,5 +242,5 @@ render and doesn't need the bump).
   Markdown unaffected.
 - The Shiki highlighter is a singleton on `globalThis` — never instantiate
   it per render. Loading WASM grammars takes ~1–2 s.
-- Mermaid blocks are short-circuited in `MarkdownRenderer.tsx` before
+- Mermaid blocks are short-circuited in `markdown-components.tsx` before
   `CodeBlock` is reached; they never go through Shiki.
