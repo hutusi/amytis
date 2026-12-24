@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Upgrading from 2.4.0
 - **Only if something outside your site reads `/search.json`:** the file is gone. `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows.
 - **Two mistakes now stop the build, with an error that names them.** One is a `redirectFrom` that claims the address of another series: remove that line. The other is a draft series with published posts, named like a reserved path such as `zh` or `books`: rename the series.
-- **Only if you changed the code:** some code moved, so the upgrade may report a conflict in a file you edited. How `MarkdownRenderer` draws each element is now in `src/components/markdown-components.tsx`; the series page is in `page-bodies/SeriesListing.tsx`; titles, descriptions and share images of pages are in `src/lib/page-metadata.ts`. Make your edit there. `stripMarkdown` is gone, with `/search.json`.
+- **Only if you changed the code:** some code moved, so the upgrade may report a conflict in a file you edited. How `MarkdownRenderer` draws each element is now in `src/components/markdown-components.tsx`; the series page is in `src/components/page-bodies/SeriesListing.tsx`; titles, descriptions and share images of pages are in `src/lib/page-metadata.ts`. Make your edit there. `stripMarkdown` is gone, with `/search.json`.
 
 ### Fixed
 - **Wikilinks Work in Simple-Layout Posts**: a post with `layout: simple` showed `[[target]]` with its brackets, as plain text, although the target listed it as a backlink. It now links, as in other posts.
