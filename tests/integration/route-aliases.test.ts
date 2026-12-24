@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import {
   topLevelSlugParams,
@@ -13,11 +16,13 @@ import {
   collectSingleSegmentAliases,
   collectSeriesPageAliases,
 } from '../../src/lib/route-aliases';
+import { parseMarkdownFileForTests, parseRstFileForTests } from '../../src/lib/content/parse';
 import { getAllPages, getAllPosts } from '../../src/lib/content/posts';
-import { getAllSeries, getCollectionPosts, getSeriesPosts } from '../../src/lib/content/series';
+import { getAllSeries, getCollectionPosts, getSeriesData, getSeriesPosts } from '../../src/lib/content/series';
 import { localeSecondLevelParams } from '../../src/lib/locale-routes';
 import type { PostData } from '../../src/lib/content/types';
-import PostPage from '../../src/app/posts/[slug]/page';
+import PostPage, { generateStaticParams as postParams } from '../../src/app/posts/[slug]/page';
+import RedirectPage from '../../src/components/RedirectPage';
 import { withDraftSeries, withPosts } from '../helpers/content';
 
 // Real-content fixtures this suite relies on (see content/):
@@ -301,6 +306,71 @@ describe('Integration: route aliases', () => {
           expect(resolvePrefixedPost(inSeries.series!, slug)).toMatchObject({ kind: 'canonical', post: { series: inSeries.series } });
         });
       }
+    });
+  });
+
+  describe('redirectFrom works however the path is written', () => {
+    /** A post, or a series index, with these redirectFrom lines in its file. */
+    function parsed(redirectFrom: string[], format: 'md' | 'rst' = 'md'): PostData {
+      const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'amytis-alias-')), `moved.${format}`);
+      try {
+        fs.writeFileSync(file, format === 'md'
+          ? ['---', 'title: Moved', 'date: 2026-01-01', 'redirectFrom:', ...redirectFrom.map(from => `  - "${from}"`), '---', '', 'Text'].join('\n')
+          : ['Moved', '=====', '', ':date: 2026-01-01', `:redirectFrom: ${redirectFrom.join(', ')}`, '', 'Text', ''].join('\n'));
+        return format === 'md' ? parseMarkdownFileForTests(file, 'moved') : parseRstFileForTests(file, 'moved');
+      } finally {
+        fs.rmSync(path.dirname(file), { recursive: true, force: true });
+      }
+    }
+    const forms = (at: string) => [at, `${at}/`, at.slice(1), `${encodeURI(at)}/`];
+    const to = '/posts/moved';
+
+    for (const format of ['md', 'rst'] as const) {
+      test(`a post's old address (${format}, ASCII and Unicode)`, async () => {
+        for (const name of ['old-name', '旧名']) {
+          for (const from of forms(`/digital-garden/${name}`)) {
+            withPosts(getAllPosts(), posts => [...posts, parsed([from], format)], () => {
+              expect(prefixedPostParams()).toContainEqual({ slug: 'digital-garden', postSlug: name });
+              expect(resolvePrefixedPost('digital-garden', name)).toMatchObject({ kind: 'redirect', to });
+            });
+          }
+          for (const from of forms(`/${name}`)) {
+            withPosts(getAllPosts(), posts => [...posts, parsed([from], format)], () => {
+              expect(topLevelSlugParams()).toContainEqual({ slug: name });
+              expect(resolveTopLevelSlug(name)).toMatchObject({ kind: 'redirect', to });
+            });
+          }
+          for (const from of forms(`/posts/${name}`)) {
+            await withPosts(getAllPosts(), posts => [...posts, parsed([from], format)], async () => {
+              expect(await postParams()).toContainEqual({ slug: name });
+              const page = await PostPage({ params: Promise.resolve({ slug: name }) });
+              expect(page).toMatchObject({ type: RedirectPage, props: { to } });
+            });
+          }
+        }
+      });
+    }
+
+    test('a series\' old address', () => {
+      const data = getSeriesData('digital-garden')!;
+      const before = data.redirectFrom;
+      try {
+        forms('/series/old').forEach((from, i) => {
+          const name = `old-${i}`; // lookups are memoized by path
+          data.redirectFrom = parsed([from.replace('old', name)]).redirectFrom;
+          expect(seriesSlugParams()).toContainEqual({ slug: name });
+          expect(resolveSeriesParam(name)).toMatchObject({ kind: 'alias', canonicalSlug: 'digital-garden' });
+        });
+      } finally {
+        data.redirectFrom = before;
+      }
+    });
+
+    test('the same address twice counts once, and its own URL is no alias', () => {
+      expect(parsed(['/old', '/old/', 'old']).redirectFrom).toEqual(['/old']);
+      withPosts(getAllPosts(), posts => [...posts, parsed(['/old', '/old/', '/posts/moved/'])], () => {
+        expect(topLevelSlugParams().filter(p => p.slug === 'old')).toHaveLength(1);
+      });
     });
   });
 

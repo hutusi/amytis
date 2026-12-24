@@ -16,7 +16,7 @@ import {
   getNonDefaultLocales,
   localizeUrl,
 } from './urls';
-import { safeDecodeParam, resolveFromParam, withDevEncodedVariants } from './route-params';
+import { normalizeRoutePath, safeDecodeParam, resolveFromParam, withDevEncodedVariants } from './route-params';
 
 /**
  * The dynamic alias surface — the single owner of how `[slug]`,
@@ -52,23 +52,10 @@ function contentLocalesInScanOrder(): string[] {
 
 // ─── series redirectFrom lookup (absorbed from series-redirects.ts) ──────────
 
-function normalizeRedirectPath(path: string): string | null {
-  const trimmed = path.trim();
-  if (!trimmed) return null;
-
-  try {
-    const decoded = decodeURIComponent(trimmed);
-    return decoded.startsWith('/') ? decoded : `/${decoded}`;
-  } catch {
-    return null;
-  }
-}
-
 const seriesRedirectMemo = createKeyedMemo<string, { slug: string; data: PostData } | null>();
 
 export function findSeriesByRedirectFrom(path: string): { slug: string; data: PostData } | null {
-  const normalizedPath = normalizeRedirectPath(path);
-  if (!normalizedPath) return null;
+  const normalizedPath = normalizeRoutePath(path);
 
   // Memoized: routes ask 2–3 times per request (params, metadata, page body).
   // Scans every locale tree — a migrated series' data carries its locale, so
@@ -77,16 +64,7 @@ export function findSeriesByRedirectFrom(path: string): { slug: string; data: Po
     for (const locale of contentLocalesInScanOrder()) {
       for (const seriesSlug of Object.keys(getAllSeries(locale))) {
         const data = getSeriesData(seriesSlug, locale);
-        if (!data) continue;
-
-        const hasRedirect = (data.redirectFrom ?? []).some((redirectFrom) => {
-          const normalizedRedirect = normalizeRedirectPath(redirectFrom);
-          return normalizedRedirect === normalizedPath;
-        });
-
-        if (hasRedirect) {
-          return { slug: seriesSlug, data };
-        }
+        if (data?.redirectFrom?.includes(normalizedPath)) return { slug: seriesSlug, data };
       }
     }
 

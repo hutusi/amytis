@@ -14,6 +14,14 @@ export function safeDecodeParam(param: string): string {
 }
 
 /**
+ * The one form site paths are compared in: decoded, with a leading slash and no
+ * trailing one. Authors write `redirectFrom` in every other form too.
+ */
+export function normalizeRoutePath(path: string): string {
+  return `/${path.trim().split('/').filter(Boolean).map(safeDecodeParam).join('/')}`;
+}
+
+/**
  * All lookup candidates for a raw route param, most-likely first:
  * decoded, raw, NFC, NFD — deduplicated, order preserved.
  */
