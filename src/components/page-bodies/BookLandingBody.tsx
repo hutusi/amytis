@@ -7,7 +7,7 @@ import Link from 'next/link';
 import IntentLink from '@/components/IntentLink';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { buildBookJsonLd, serializeJsonLd } from '@/lib/json-ld';
-import { absolutePageUrl, getBookChapterUrl, getBookUrl, getSiteUrl, localizeUrl } from '@/lib/urls';
+import { absolutePageUrl, getBookChapterUrl, getBookUrl, getImmersiveUrl, getSiteUrl, localizeUrl } from '@/lib/urls';
 import { siteConfig } from '../../../site.config';
 import { ChevronIcon, FullscreenIcon } from '@/components/ui/icons';
 
@@ -127,7 +127,7 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
                   on mount, which calls enter() then strips the flag from the URL
                   so back-navigation doesn't re-trigger it. */}
               <Link
-                href={`${localizeUrl(getBookChapterUrl(book.slug, firstChapter.id), locale)}?immersive=1`}
+                href={getImmersiveUrl(localizeUrl(getBookChapterUrl(book.slug, firstChapter.id), locale))}
                 className="inline-flex items-center gap-2 px-5 py-3 border border-line-strong text-foreground/80 hover:text-accent hover:border-accent/50 rounded-xl font-sans font-medium text-sm no-underline transition-colors"
               >
                 <FullscreenIcon className="w-4 h-4" />

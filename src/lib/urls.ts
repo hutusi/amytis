@@ -223,6 +223,11 @@ export function getPostUrlInCollection(post: { slug: string; series?: string }, 
   return `${getPostUrl(post)}?${new URLSearchParams({ collection: collectionSlug }).toString()}`;
 }
 
+/** A post or chapter URL that opens in the immersive reader. Its query may already name a collection. */
+export function getImmersiveUrl(url: string): string {
+  return `${url}${url.includes('?') ? '&' : '?'}immersive=1`;
+}
+
 let cachedSiteHost: string | null | undefined;
 
 function getSiteHost(): string | null {

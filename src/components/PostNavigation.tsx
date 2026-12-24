@@ -5,6 +5,7 @@ import { resolveSeriesScope } from '@/lib/collections';
 import Link from 'next/link';
 import type { CollectionContext, PostNavItem } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
+import { useReaderLink } from './ImmersiveReadingProvider';
 import MetaLabel from './ui/MetaLabel';
 import { getPostUrl } from '@/lib/urls';
 import { ChevronIcon } from '@/components/ui/icons';
@@ -20,13 +21,14 @@ interface PostNavigationProps {
 /** Prev/next links for a post, in series or `collectionParam` collection order. */
 export function PostNavigationView({ prev, next, currentUrl, collectionContexts, collectionParam }: PostNavigationProps & { collectionParam: string | null }) {
   const { t, language } = useLanguage();
+  const readerLink = useReaderLink();
   // The caller's prev/next already follow the series: only a collection changes them.
   const collection = currentUrl
     ? resolveSeriesScope({ collectionContexts, collectionParam, currentUrl, locale: language })
     : null;
   const effectivePrev = collection ? collection.prev : prev;
   const effectiveNext = collection ? collection.next : next;
-  const postHref = collection?.postHref ?? getPostUrl;
+  const postHref = (post: PostNavItem) => readerLink((collection?.postHref ?? getPostUrl)(post));
 
   if (!effectivePrev && !effectiveNext) return null;
 

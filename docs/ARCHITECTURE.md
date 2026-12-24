@@ -531,7 +531,9 @@ sits as a sibling of `{children}` inside each layout (wrapped in its own
 `provider.enter()`, then strips the flag via `router.replace`. The Suspense
 boundary is load-bearing — `useSearchParams` triggers a static-export bailout,
 so wrapping the provider instead would drag the chapter/post page out of
-static prerender.
+static prerender. Links between posts inside the reader carry the flag too
+(`getImmersiveUrl()` / `useReaderLink()`), because the next post can be under
+another layout, whose provider starts with the mode off.
 
 **Overlay anatomy** (`ImmersiveReader.tsx`, `position: fixed inset-0 z-40`):
 

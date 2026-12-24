@@ -7,11 +7,10 @@ import Link from 'next/link';
 import IntentLink from './IntentLink';
 import type { CollectionContext, Heading, PostNavItem } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
-import { useImmersiveReading } from './ImmersiveReadingProvider';
 import { useSidebarAutoScroll } from '@/hooks/useSidebarAutoScroll';
 import InlineBookToc from './InlineBookToc';
 import MetaLabel from './ui/MetaLabel';
-import { getPostUrl, getSeriesListUrl, localizeUrl } from '@/lib/urls';
+import { getImmersiveUrl, getPostUrl, getSeriesListUrl, localizeUrl } from '@/lib/urls';
 import { ChevronIcon } from '@/components/ui/icons';
 
 // Dedicated TOC sidebar for the immersive reader on a series post. Visually
@@ -44,17 +43,8 @@ export default function ImmersiveSeriesSidebar({
   headings = [],
 }: ImmersiveSeriesSidebarProps) {
   const { t, language } = useLanguage();
-  const { enabled: immersiveEnabled } = useImmersiveReading();
   const collectionParam = useSearchParams().get('collection');
   const scope = resolveSeriesScope({ seriesSlug, seriesTitle, posts, collectionContexts, collectionParam, currentUrl, locale: language });
-
-  // Collections mix posts from different layout segments (`/posts/[slug]` vs
-  // `/[series]/[slug]`). When clicking across that boundary, the
-  // ImmersiveReadingProvider remounts with `enabled=false` and the overlay
-  // closes. Appending `?immersive=1` lets the destination layout's
-  // ImmersiveReadingFlagHandler re-enter the reader and strip the flag.
-  const withImmersive = (href: string) =>
-    immersiveEnabled ? `${href}${href.includes('?') ? '&' : '?'}immersive=1` : href;
 
   const currentItemRef = useRef<HTMLLIElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -95,7 +85,7 @@ export default function ImmersiveSeriesSidebar({
             return (
               <li key={getPostUrl(post)} ref={isCurrent ? currentItemRef : undefined}>
                 <IntentLink
-                  href={withImmersive(scope.postHref(post))}
+                  href={getImmersiveUrl(scope.postHref(post))}
                   className={`block py-2 px-3 rounded-lg text-sm no-underline transition-all duration-200 ${
                     isCurrent
                       ? 'bg-accent/10 text-accent font-semibold border-l-2 border-accent'

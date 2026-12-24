@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { getImmersiveUrl } from '@/lib/urls';
 import { DEFAULT_PREFS, readStoredPrefs, writeStoredPrefs } from '@/lib/immersive-reading-prefs';
 
 export type ReadingFontSize = 's' | 'm' | 'l' | 'xl';
@@ -30,6 +31,20 @@ interface ImmersiveReadingContextValue {
 }
 
 const ImmersiveReadingContext = createContext<ImmersiveReadingContextValue | undefined>(undefined);
+
+/** True for the article in ImmersiveReader. Without a provider it is false, so parts of any page can ask. */
+export const InsideReaderContext = createContext(false);
+
+/**
+ * For links from an article to other posts: keeps the reader open when they
+ * are followed in it. The other post can be under another layout (`/posts/…`,
+ * `/<series>/…`) with a provider of its own, which `?immersive=1` has enter
+ * the mode again.
+ */
+export function useReaderLink(): (href: string) => string {
+  const insideReader = useContext(InsideReaderContext);
+  return (href) => (insideReader ? getImmersiveUrl(href) : href);
+}
 
 export function ImmersiveReadingProvider({ children }: { children: ReactNode }) {
   // Initial state intentionally matches DEFAULT_PREFS so SSR/CSR render

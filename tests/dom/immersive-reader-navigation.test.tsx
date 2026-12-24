@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { PathnameContext, SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { ImmersiveReadingProvider, useImmersiveReading } from '@/components/ImmersiveReadingProvider';
 import { LanguageProvider } from '@/components/LanguageProvider';
+import PostNavigation from '@/components/PostNavigation';
 import PostReadingShell from '@/components/PostReadingShell';
 import type { PostNavItem } from '@/lib/content/types';
 
@@ -11,17 +12,22 @@ import type { PostNavItem } from '@/lib/content/types';
 // it hides the menu and locks scrolling, the reader must be there instead.
 
 const posts: PostNavItem[] = [1, 2].map((n) => ({ slug: `part-${n}`, title: `Part ${n}`, date: `2026-01-0${n}`, series: 'demo', locale: 'en' }));
-const picks = { slug: 'picks', title: 'Picks', posts };
+// The same posts in two collections, in opposite order.
+const collectionContexts = [
+  { slug: 'picks', title: 'Picks', posts },
+  { slug: 'best', title: 'Best', posts: [...posts].reverse() },
+];
 
 const EnterButton = () => <button onClick={useImmersiveReading().enter}>enter</button>;
 
-type Page = 'part-1' | 'part-2' | 'series index' | 'post in a collection';
+type Page = 'part-1' | 'part-2' | 'series index';
 
-function Site({ page }: { page: Page }) {
+function Site({ page, collection, standalone = false }: { page: Page; collection?: string; standalone?: boolean }) {
   const url = `/demo/${page}`;
+  const navigation = { prev: null, next: posts[1], currentUrl: url, collectionContexts };
   return (
     <PathnameContext.Provider value={url}>
-      <SearchParamsContext.Provider value={new URLSearchParams(page === 'post in a collection' ? 'collection=picks' : '')}>
+      <SearchParamsContext.Provider value={new URLSearchParams(collection ? { collection } : {})}>
         <LanguageProvider locale="en">
           <ImmersiveReadingProvider>
             <EnterButton />
@@ -29,10 +35,11 @@ function Site({ page }: { page: Page }) {
               <PostReadingShell
                 key={page} // Next mounts a new page for each URL
                 post={{ url, title: page, headings: [] }}
-                {...(page === 'post in a collection' ? { collectionContexts: [picks] } : { seriesSlug: 'demo', seriesPosts: posts })}
-                overlayArticle={<p>in the reader</p>}
+                {...(!standalone && { seriesSlug: 'demo', seriesTitle: 'Demo', seriesPosts: posts })}
+                collectionContexts={collectionContexts}
+                overlayArticle={<PostNavigation {...navigation} />}
               >
-                <p>normal page</p>
+                <PostNavigation {...navigation} />
               </PostReadingShell>
             )}
           </ImmersiveReadingProvider>
@@ -77,12 +84,28 @@ describe('leaving the page while the immersive reader is open', () => {
   });
 });
 
-test('a post without a series opens in the reader with the collection it was opened from', () => {
-  render(<Site page="post in a collection" />);
-  fireEvent.click(screen.getByText('enter'));
-  expect(state()).toEqual(OPEN);
-  expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Picks');
-  const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-  expect(hrefs).toContain('/series/picks');
-  expect(hrefs).toContain('/demo/part-1?collection=picks&immersive=1');
+describe('the reader follows one list', () => {
+  /** Where the reader's links lead: its top bar and sidebar title, and previous/next. */
+  const openReader = (site: Parameters<typeof Site>[0]) => {
+    render(<Site {...site} />);
+    fireEvent.click(screen.getByText('enter'));
+    if (!state().reader) return null;
+    const hrefs = (root: ParentNode) => [...root.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    return {
+      label: screen.getByRole('dialog').getAttribute('aria-label'),
+      series: new Set(hrefs(document.body).filter((href) => href!.startsWith('/series/'))),
+      navigation: hrefs(screen.getByRole('navigation', { name: /post navigation/i })),
+    };
+  };
+
+  test('the series of the post', () => {
+    expect(openReader({ page: 'part-1' })).toEqual({
+      label: 'Demo', series: new Set(['/series/demo']), navigation: ['/demo/part-2?immersive=1'],
+    });
+  });
+
+  test('previous and next on the normal page don\'t open the reader', () => {
+    render(<Site page="part-1" />);
+    expect(screen.getByRole('navigation', { name: /post navigation/i }).querySelector('a')!.getAttribute('href')).toBe('/demo/part-2');
+  });
 });

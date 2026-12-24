@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import ImmersiveReaderTopBar from '@/components/ImmersiveReaderTopBar';
 import {
+  InsideReaderContext,
   useImmersiveReading,
   type ReadingColumnWidth,
   type ReadingFontSize,
@@ -124,7 +125,7 @@ export default function ImmersiveReader({
 
         <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto print:overflow-visible">
           <article className={`${COLUMN_WIDTH_CLASS[columnWidth]} mx-auto ${COLUMN_PADDING_CLASS[columnWidth]} py-10`}>
-            {children}
+            <InsideReaderContext.Provider value>{children}</InsideReaderContext.Provider>
           </article>
         </main>
       </div>
