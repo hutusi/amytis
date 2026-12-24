@@ -14,7 +14,7 @@ import {
   resolveSeriesListingPrefix,
   findSeriesByRedirectFrom,
   collectSingleSegmentAliases,
-  collectSeriesPageAliases,
+  collectSeriesAliases,
 } from '../../src/lib/route-aliases';
 import { parseMarkdownFileForTests, parseRstFileForTests } from '../../src/lib/content/parse';
 import { getAllPages, getAllPosts } from '../../src/lib/content/posts';
@@ -124,25 +124,34 @@ describe('Integration: route aliases', () => {
       expect(collectSingleSegmentAliases(posts, new Set())).toEqual([]);
     });
 
-    test('a series page alias claimed by two series throws', () => {
-      const series = [
-        { slug: 's1', totalPages: 3, redirectFrom: ['/series/old'] },
-        { slug: 's2', totalPages: 2, redirectFrom: ['/series/old'] },
-      ];
-      expect(() => collectSeriesPageAliases(series)).toThrow(/claimed by both "s1" and "s2"/);
+    const en = { locale: 'en', totalPages: 1 };
+    const zh = { locale: 'zh', totalPages: 1 };
+
+    test('a series alias claimed by two series throws', () => {
+      expect(() => collectSeriesAliases([
+        { ...en, slug: 's1', redirectFrom: ['/series/old'] },
+        { ...en, slug: 's2', redirectFrom: ['/series/old'] },
+      ])).toThrow(/claimed by both "s1" and "s2"/);
     });
 
-    test('a series page alias shadowing an existing series slug throws', () => {
-      const series = [
-        { slug: 's1', totalPages: 3, redirectFrom: ['/series/s2'] },
-        { slug: 's2', totalPages: 1, redirectFrom: [] },
-      ];
-      expect(() => collectSeriesPageAliases(series)).toThrow(/conflicts with an existing series slug/);
+    test('a series alias that is the address of another series throws, its translation included', () => {
+      expect(() => collectSeriesAliases([
+        { ...en, slug: 's1', redirectFrom: ['/series/s2'] },
+        { ...en, slug: 's2', redirectFrom: [] },
+      ])).toThrow(/for "s1" \(en\) conflicts with an existing series/);
+      expect(() => collectSeriesAliases([
+        { ...en, slug: 's1', redirectFrom: [] },
+        { ...zh, slug: 's1', redirectFrom: ['/series/s1'] },
+      ])).toThrow(/for "s1" \(zh\) conflicts with an existing series/);
     });
 
-    test('aliases of single-page series are not emitted', () => {
-      const series = [{ slug: 's1', totalPages: 1, redirectFrom: ['/series/old'] }];
-      expect(collectSeriesPageAliases(series).size).toBe(0);
+    test('a series\' own address is no alias; one it moved from is, with its page count', () => {
+      expect([...collectSeriesAliases([
+        { ...en, slug: 's1', redirectFrom: ['/series/s1', '/series/old'] },
+        // Moved from the default tree under the same slug, and twins that kept the same line.
+        { ...zh, slug: 'moved', totalPages: 3, redirectFrom: ['/series/moved'] },
+        { ...zh, slug: 's1', totalPages: 2, redirectFrom: ['/series/old'] },
+      ])]).toEqual([['old', 1], ['moved', 3]]);
     });
   });
 
@@ -380,6 +389,24 @@ describe('Integration: route aliases', () => {
         kind: 'canonical',
         slug: 'markdown-showcase',
       });
+    });
+
+    test('a series opens at its own address, whatever claims it', async () => {
+      for (const [slug, claimedBy, from] of [
+        ['ai-nexus-weekly', 'ai-nexus-weekly', '/series/ai-nexus-weekly'],
+        ['nextjs-deep-dive', 'digital-garden', '/series/nextjs-deep-dive'],
+      ]) {
+        const data = getSeriesData(claimedBy)!;
+        const before = data.redirectFrom;
+        data.redirectFrom = [from];
+        try {
+          expect(resolveSeriesParam(slug)).toEqual({ kind: 'canonical', slug });
+          if (slug === claimedBy) expect(seriesSlugParams().filter(p => p.slug === slug)).toHaveLength(1);
+          else expect(() => seriesSlugParams()).toThrow(/conflicts with an existing series/);
+        } finally {
+          data.redirectFrom = before;
+        }
+      }
     });
 
     test('redirectFrom alias resolves to the canonical series', () => {

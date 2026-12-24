@@ -1,7 +1,7 @@
 import { siteConfig } from '../../site.config';
 import type { PostData } from './content/types';
 import { getAllPages, getAllPagesIncludingUnpublished, getAllPosts, getListingPosts, getPageBySlug } from './content/posts';
-import { getAllSeries, getSeriesData, getSeriesLandingPosts } from './content/series';
+import { getAllSeries, getSeriesData, getSeriesLandingPosts, isSeriesListed } from './content/series';
 import { createKeyedMemo } from './content/cache';
 import { pageCount, pageNumbers } from './pagination';
 import {
@@ -104,42 +104,54 @@ export function collectSingleSegmentAliases(
 }
 
 /**
- * Paginated series aliases for `series/[slug]/page/[page]`. Returns
- * alias slug → totalPages for every redirectFrom alias of a multi-page
- * series. Throws when one alias is claimed by two series or shadows an
- * existing series slug.
+ * The old `/series/<alias>` addresses declared by series of every tree, each
+ * with the number of pages of the series it leads to. Throws when two series
+ * claim one alias, or when it is the address of a series: only those of the
+ * default tree are served there. A series' own address is no alias. Twins may
+ * both keep an alias from before the translation; the first one given has it.
  */
-export function collectSeriesPageAliases(
-  series: Array<{ slug: string; totalPages: number; redirectFrom: string[] }>,
+export function collectSeriesAliases(
+  series: Array<{ slug: string; locale: string; totalPages: number; redirectFrom: string[] }>,
 ): Map<string, number> {
   const seriesBase = getSeriesListUrl().replace(/^\/+|\/+$/g, '');
-  const reservedSlugs = new Set(series.map(s => s.slug));
-  const claimedAliases = new Map<string, string>();
-  const aliasPages = new Map<string, number>();
+  const served = new Set(series.filter(s => s.locale === DEFAULT_LOCALE).map(s => s.slug));
+  const claimedBy = new Map<string, string>();
+  const aliases = new Map<string, number>();
 
-  for (const { slug, totalPages, redirectFrom } of series) {
+  for (const { slug, locale, totalPages, redirectFrom } of series) {
     for (const from of redirectFrom) {
       const segments = from.split('/').filter(Boolean);
       if (segments.length !== 2 || segments[0] !== seriesBase) continue;
-      const aliasSlug = segments[1];
-      if (aliasSlug === slug || totalPages <= 1) continue;
-      const claimedBy = claimedAliases.get(aliasSlug);
-      if (claimedBy && claimedBy !== slug) {
+      const alias = segments[1];
+      if (locale === DEFAULT_LOCALE && alias === slug) continue;
+      if (served.has(alias)) {
         throw new Error(
-          `[amytis] series redirectFrom alias "${from}" is claimed by both "${claimedBy}" and "${slug}".`
+          `[amytis] series redirectFrom alias "${from}" for "${slug}" (${locale}) conflicts with an existing series slug.`
         );
       }
-      if (!claimedBy && reservedSlugs.has(aliasSlug)) {
+      const claimant = claimedBy.get(alias);
+      if (claimant === slug) continue;
+      if (claimant !== undefined) {
         throw new Error(
-          `[amytis] series redirectFrom alias "${from}" for "${slug}" conflicts with an existing series slug.`
+          `[amytis] series redirectFrom alias "${from}" is claimed by both "${claimant}" and "${slug}".`
         );
       }
-      claimedAliases.set(aliasSlug, slug);
-      reservedSlugs.add(aliasSlug);
-      aliasPages.set(aliasSlug, totalPages);
+      claimedBy.set(alias, slug);
+      aliases.set(alias, totalPages);
     }
   }
-  return aliasPages;
+  return aliases;
+}
+
+/** collectSeriesAliases over the content: a series that moved into a locale tree keeps its old unprefixed address. */
+function seriesAliases(): Map<string, number> {
+  return collectSeriesAliases(contentLocalesInScanOrder().flatMap(locale =>
+    Object.entries(getAllSeries(locale)).map(([slug, posts]) => ({
+      slug,
+      locale,
+      totalPages: pageCount(posts.length, SERIES_PAGE_SIZE),
+      redirectFrom: getSeriesData(slug, locale)?.redirectFrom ?? [],
+    }))));
 }
 
 // ─── series at their own prefix ──────────────────────────────────────────────
@@ -310,73 +322,24 @@ export function prefixedPostParams(): { slug: string; postSlug: string }[] {
 
 /** `series/[slug]`: canonical series slugs + redirectFrom aliases (+ dev-encoded variants). */
 export function seriesSlugParams(): { slug: string }[] {
-  const allSeries = getAllSeries();
-  const slugs = new Set(Object.keys(allSeries));
-
-  // Also include old slugs from redirectFrom entries at /series/[old-slug] —
-  // scanning every locale tree, so a series that migrated into content/zh/
-  // keeps its old unprefixed URL alive as a redirect.
-  for (const locale of contentLocalesInScanOrder()) {
-    for (const seriesSlug of Object.keys(getAllSeries(locale))) {
-      const data = getSeriesData(seriesSlug, locale);
-      for (const from of data?.redirectFrom ?? []) {
-        const segments = from.split('/').filter(Boolean);
-        if (segments.length !== 2 || segments[0] !== 'series') continue;
-        if (from === localizeUrl(`/series/${seriesSlug}`, locale)) continue;
-        slugs.add(segments[1]);
-      }
-    }
-  }
-
-  const params = withDevEncodedVariants(Array.from(slugs).map((slug) => ({ slug })));
+  const slugs = [...Object.keys(getAllSeries()), ...seriesAliases().keys()];
+  const params = withDevEncodedVariants(slugs.map((slug) => ({ slug })));
   return params.length > 0 ? params : [{ slug: '_' }];
 }
 
-/** `series/[slug]/page/[page]`: pagination (page 2+) for series and their aliases. */
+/**
+ * `series/[slug]/page/[page]`: pagination (page 2+) for series and their
+ * aliases. Only the default tree's series: locale trees paginate under their
+ * own prefix (locale-routes.ts).
+ */
 export function seriesPageParams(): { slug: string; page: string }[] {
-  const allSeries = getAllSeries();
-  const seen = new Set<string>();
+  const totals = [
+    ...Object.entries(getAllSeries()).map(([slug, posts]) => [slug, pageCount(posts.length, SERIES_PAGE_SIZE)] as const),
+    ...seriesAliases(),
+  ];
   const params: { slug: string; page: string }[] = [];
-  const pushParam = (slug: string, page: string) => {
-    const key = `${slug}:${page}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    params.push({ slug, page });
-  };
-
-  const seriesEntries = Object.keys(allSeries).map(slug => ({
-    slug,
-    totalPages: pageCount(allSeries[slug].length, SERIES_PAGE_SIZE),
-    redirectFrom: getSeriesData(slug)?.redirectFrom ?? [],
-  }));
-
-  // Canonical pagination pages exist for the DEFAULT tree only; locale trees
-  // paginate under their own prefix (locale-routes.ts).
-  for (const { slug, totalPages } of seriesEntries) {
-    for (let i = 2; i <= totalPages; i++) {
-      pushParam(slug, i.toString());
-    }
-  }
-
-  // Alias pagination also covers locale-tree series with unprefixed
-  // /series/<old> aliases — the old paginated URLs redirect into the tree.
-  const aliasEntries = [...seriesEntries];
-  for (const locale of getNonDefaultLocales()) {
-    for (const [slug, posts] of Object.entries(getAllSeries(locale))) {
-      const redirectFrom = getSeriesData(slug, locale)?.redirectFrom ?? [];
-      if (redirectFrom.length === 0) continue;
-      aliasEntries.push({
-        slug,
-        totalPages: pageCount(posts.length, SERIES_PAGE_SIZE),
-        redirectFrom,
-      });
-    }
-  }
-
-  for (const [aliasSlug, totalPages] of collectSeriesPageAliases(aliasEntries)) {
-    for (let i = 2; i <= totalPages; i++) {
-      pushParam(aliasSlug, i.toString());
-    }
+  for (const [slug, totalPages] of totals) {
+    for (let page = 2; page <= totalPages; page++) params.push({ slug, page: page.toString() });
   }
 
   const expanded = withDevEncodedVariants(params);
@@ -484,10 +447,10 @@ export type SeriesParamResolution =
   | { kind: 'canonical'; slug: string }
   | { kind: 'alias'; slug: string; canonicalSlug: string; data: PostData };
 
-/** Resolve a `series/[slug]` param: canonical series slug or redirectFrom alias. */
+/** Resolve a `series/[slug]` param: a series at its own address, else a redirectFrom alias. */
 export function resolveSeriesParam(rawSlug: string): SeriesParamResolution {
   const slug = safeDecodeParam(rawSlug);
-  const redirect = findSeriesByRedirectFrom(`${getSeriesListUrl()}/${slug}`);
+  const redirect = isSeriesListed(slug) ? null : findSeriesByRedirectFrom(`${getSeriesListUrl()}/${slug}`);
   if (redirect) {
     return { kind: 'alias', slug, canonicalSlug: redirect.slug, data: redirect.data };
   }

@@ -30,6 +30,10 @@ it to live under its locale prefix (`/zh/my-series/…`).
    the new `/zh/…` URLs. Collisions with real routes or other aliases fail
    the build.
 
+   If you later write a default-language series under the same slug, remove
+   its old `/series/<slug>` line from the translation. The page is a real one
+   again, so the build fails until you do.
+
 3. **Build and spot-check** the old URLs redirect and the new `/zh/…` pages
    render.
 

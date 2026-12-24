@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Posts That Share a Slug Open the Right Page**: slugs may repeat between series, but some addresses went to the newest post of that slug. This affected a collection's own prefix (`/<collection>/<slug>`), a post its series leaves out of a manual `posts:` order, a `redirectFrom` address, and `/posts/<slug>` when a series has a post of the same slug.
 - **Old Addresses Redirect However They Are Written**: a `redirectFrom` path with a trailing slash (`/old-name/`), without the leading one, or percent-encoded got a page, but usually a 404 instead of a redirect.
 - **No Way to an Unpublished Translation**: with a series or book still a draft in the default language, the language switcher on its translation led to a 404. For a draft book in any language, so did `hreflang`.
+- **A Series Always Opens at Its Own Address**: a series that listed its own address in `redirectFrom` redirected to itself without end, and one that listed another series' address took it over. The first is now ignored. The second fails the build, also when a translation still lists the address of a series that exists in the default language again.
 
 ### Removed
 - **`/search.json`**: nothing has read it since search moved to Pagefind, and it was uploaded on every deploy. If something outside your site uses it: `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows, up to `feed.maxItems`, but no books or notes.
