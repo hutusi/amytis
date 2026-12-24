@@ -5,12 +5,14 @@ import { getSeriesListUrl, localizeUrl } from '@/lib/urls';
 import SeriesLandingBody from '@/components/page-bodies/SeriesLandingBody';
 import RedirectPage from '@/components/RedirectPage';
 import { seriesPageParams, resolveSeriesParam } from '@/lib/route-aliases';
+import { isFeatureEnabled } from '@/lib/features';
 import { buildRedirectMetadata } from '@/lib/metadata';
 import { seriesMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
 export async function generateStaticParams() {
+  if (!isFeatureEnabled('series')) return [{ slug: '_', page: '2' }];
   return seriesPageParams();
 }
 
@@ -30,6 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function SeriesPage({ params }: { params: Promise<{ slug: string; page: string }> }) {
+  if (!isFeatureEnabled('series')) notFound();
   const { slug: rawSlug, page: pageStr } = await params;
   const page = parseInt(pageStr);
   const resolution = resolveSeriesParam(rawSlug);
