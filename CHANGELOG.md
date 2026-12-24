@@ -5,7 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.4.0] - 2026-12-24
+
+### Upgrading from 2.3.0
+- **On your own server, add one cache rule.** The upgrade updates `nginx.conf.example` and the Caddy example in `docs/deployment.md`, not the config on your server. Copy the `/vendor/katex/` rule from there, so browsers keep the KaTeX files for a year. The site works without it. On Vercel, `vercel.json` has it.
+- **Check your embedded iframes.** One with a numeric `width` and `height` now takes that shape, and one with only a `height` keeps it, where both used to be 16:9. Remove the attributes to get 16:9 back. Under `linkCheck: 'error'`, an iframe whose page is missing from the export now fails the build.
+- **Links to headings with a colon may need updating.** `## Video at 16:9` now has the id `#video-at-169`. The link check lists links on your own site that point to an id that no longer exists.
+- **Only if you changed the code:** `getBacklinks` takes a page's URL instead of its slug. A slug still compiles but finds nothing. `PostList`, `TagContentTabs` and `NoteContent` take short list items instead of whole posts and notes: convert with `toPostListItems` or `toNoteListItems`. The `currentSlug` prop of the series sidebars and the post navigation is now `currentUrl`.
 
 ### Added
 - **Interactive Demos**: keep a demo as a standalone HTML page next to a post (`demos/raft.html`) and embed it with a plain `<figure><iframe src="./demos/raft.html" height="480" title="…"></iframe><figcaption>…</figcaption></figure>`. No new syntax; the file stays portable. Under the frame the caption is followed by an "Open in new tab" link. On paper the frame becomes its caption and URL, and in feeds a link to the demo. The demo follows the site's light and dark theme if it reads the theme, and `data-autoheight` fits the frame to the demo's content. A demo with a `sandbox` attribute gets no link, since opened on its own it would run without the sandbox. Keep HTML you didn't write on another origin: a sandbox doesn't make it safe on yours. See `docs/EMBEDS.md`; the showcase post has a working example.
