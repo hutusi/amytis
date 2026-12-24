@@ -195,10 +195,15 @@ export interface BacklinkSource {
   context: string;
 }
 
+// How much text a quote keeps around its link. The note sidebar shows two lines,
+// some 90 letters or 45 Chinese characters: with more in front, the link itself
+// is out of sight.
+const QUOTE_BEFORE = 40;
+const QUOTE_AFTER = 120;
+
 function extractWikilinkContext(text: string, matchStart: number, matchEnd: number): string {
-  const RADIUS = 120;
-  const start = Math.max(0, matchStart - RADIUS);
-  const end = Math.min(text.length, matchEnd + RADIUS);
+  const start = Math.max(0, matchStart - QUOTE_BEFORE);
+  const end = Math.min(text.length, matchEnd + QUOTE_AFTER);
   let ctx = text.slice(start, end);
 
   if (start > 0) ctx = ctx.replace(/^[^\s.!?]{1,30}/, '').trimStart();

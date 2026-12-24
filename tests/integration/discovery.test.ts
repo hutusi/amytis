@@ -223,6 +223,19 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       expect(context).not.toContain('Unrelated');
     });
 
+    test.each([
+      ['English', 'Filler words here. '.repeat(20), ' and more of them. '.repeat(20)],
+      ['Chinese', '前面还有很多文字，'.repeat(20), '后面也有很多文字，'.repeat(20)],
+    ])('the link comes early in a quote, where the two lines of the note sidebar show it: %s', (_language, before, after) => {
+      const content = `${before}[[target]]${after}`;
+      const index = indexBacklinks([{ slug: 's', title: 's', type: 'note', url: '/notes/s', content }], new Map([['target', { url: '/notes/target', title: 'Its Title' }]]));
+      const [{ context }] = index.get('/notes/target')!;
+      const [lead, rest] = context.split('Its Title');
+      expect(lead.length).toBeGreaterThan(0);
+      expect(lead.length).toBeLessThanOrEqual(40);
+      expect(rest.length).toBeGreaterThan(80);
+    });
+
     test('a page nothing links to has an empty list', () => {
       expect(getBacklinks('/posts/definitely-not-a-real-post-xyz')).toEqual([]);
     });
