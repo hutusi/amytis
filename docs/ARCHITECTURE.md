@@ -90,7 +90,7 @@ src/app/
 - Legacy aliases declared in frontmatter `redirectFrom` are emitted as static redirect pages, so old URLs can continue resolving after a rename or path migration. Feed readers key items on their id, not on redirects: set `feedId` to the post's old `<guid>` too, or subscribers get the moved post again as a new item (see "Feeds").
 - Which series are also listed at a prefix of their own comes from `seriesListingPrefixes(locale)` in `src/lib/route-aliases.ts`, for the route params and the sitemap of every language tree. Such a page lists the same posts as `/series/<slug>` (`getSeriesLandingPosts`), a collection's included.
 - `page/[page]` routes get their numbers from `pageNumbers(count, pageSize)` in `src/lib/pagination.ts`. Count the list the page body slices, or the last page is generated as a 404 (`tests/integration/listing-pages.test.ts` opens every one).
-- Dynamic route handlers validate whether a request is canonical or legacy, then either render the content or return `RedirectPage`.
+- `/posts/<slug>`, `/<prefix>/<slug>` and their translations find their post with `resolvePrefixedPost` in `src/lib/route-aliases.ts`, then render it or return `RedirectPage`. Slugs may repeat between series, so the post whose own URL was asked for comes first; a lookup by slug alone is the last resort.
 - Dynamic route params should return raw segment values from `generateStaticParams()` (do not pre-encode values).
 - Links should always target concrete paths, not route placeholders such as `/posts/[slug]`.
 - When moving series posts off the default posts path, `scripts/add-series-redirects.ts` updates frontmatter `redirectFrom` entries so static redirect pages can be generated.

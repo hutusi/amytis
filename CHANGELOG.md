@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **No Series Pages With Series Turned Off**: with the `series` feature off, page 2 and up of long series were still built.
 - **Posts of a Draft Series Keep Their Pages**: with `draft: true` on a series index but not on its posts, a production build still listed the posts, and every link to them was a 404 under `series.autoPaths`.
 - **Sitemap Leaves Out Unwritten Chapters**: a chapter listed in a book's index without a file was in the sitemap in the default language.
+- **Posts That Share a Slug Open the Right Page**: slugs may repeat between series, but some addresses went to the newest post of that slug. This affected a collection's own prefix (`/<collection>/<slug>`), a post its series leaves out of a manual `posts:` order, a `redirectFrom` address, and `/posts/<slug>` when a series has a post of the same slug.
 
 ### Removed
 - **`/search.json`**: nothing has read it since search moved to Pagefind, and it was uploaded on every deploy. If something outside your site uses it, switch to a feed such as `/all.xml`.

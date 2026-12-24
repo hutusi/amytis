@@ -13,8 +13,11 @@ import {
   collectSingleSegmentAliases,
   collectSeriesPageAliases,
 } from '../../src/lib/route-aliases';
-import { getAllPages } from '../../src/lib/content/posts';
-import { getAllSeries } from '../../src/lib/content/series';
+import { getAllPages, getAllPosts } from '../../src/lib/content/posts';
+import { getAllSeries, getCollectionPosts, getSeriesPosts } from '../../src/lib/content/series';
+import type { PostData } from '../../src/lib/content/types';
+import PostPage from '../../src/app/posts/[slug]/page';
+import { withDraftSeries, withPosts } from '../helpers/content';
 
 // Real-content fixtures this suite relies on (see content/):
 // - post "the-art-of-algorithms" with redirectFrom
@@ -61,19 +64,13 @@ describe('Integration: route aliases', () => {
     });
 
     test('published posts of a draft series keep their pages', () => {
-      // A production build leaves draft series out of getAllSeries, while
-      // their posts stay in every listing, feed and sitemap.
-      const allSeries = getAllSeries();
-      const posts = allSeries['digital-garden'];
+      const posts = getSeriesPosts('digital-garden');
       expect(posts.length).toBeGreaterThan(0);
-      delete allSeries['digital-garden'];
-      try {
+      withDraftSeries('digital-garden', 'en', () => {
         expect(topLevelSlugParams().map(p => p.slug)).not.toContain('digital-garden');
         const params = prefixedPostParams();
         for (const { slug } of posts) expect(params).toContainEqual({ slug: 'digital-garden', postSlug: slug });
-      } finally {
-        allSeries['digital-garden'] = posts;
-      }
+      });
     });
 
     test('prefixedPostParams adds encoded variants outside production only', () => {
@@ -227,6 +224,59 @@ describe('Integration: route aliases', () => {
             post: { slug, series },
           });
         }
+      }
+    });
+
+    // first-post exists in rst-toctree and in rst-toctree-precedence, and a
+    // lookup by slug alone finds the second.
+    const inToctree = () => getAllPosts().find(p => p.series === 'rst-toctree' && p.slug === 'first-post')!;
+    const inPrecedence = () => getAllPosts().find(p => p.series === 'rst-toctree-precedence' && p.slug === 'first-post')!;
+
+    test('a post its series leaves out of a manual order has its own page', () => {
+      for (const post of [inToctree(), inPrecedence()]) {
+        withPosts(getSeriesPosts(post.series!), posts => posts.filter(p => p !== post), () => {
+          expect(resolvePrefixedPost(post.series!, 'first-post')).toMatchObject({ kind: 'canonical', post: { series: post.series } });
+        });
+      }
+    });
+
+    test('a collection redirects to the post it lists', () => {
+      for (const post of [inToctree(), inPrecedence()]) {
+        withPosts(getCollectionPosts('modern-web-dev'), () => [post], () => {
+          expect(resolvePrefixedPost('modern-web-dev', 'first-post')).toMatchObject({ kind: 'redirect', to: `/${post.series}/first-post` });
+        });
+      }
+    });
+
+    test('of two posts with one slug, a collection redirects to the one it lists first', () => {
+      for (const listed of [[inToctree(), inPrecedence()], [inPrecedence(), inToctree()]]) {
+        withPosts(getCollectionPosts('modern-web-dev'), () => listed, () => {
+          expect(resolvePrefixedPost('modern-web-dev', 'first-post')).toMatchObject({ kind: 'redirect', to: `/${listed[0].series}/first-post` });
+        });
+      }
+    });
+
+    test('redirectFrom leads to the post that declares it', () => {
+      for (const post of [inToctree(), inPrecedence()]) {
+        const moved = { ...post, redirectFrom: ['/old-place/first-post'] };
+        withPosts(getAllPosts(), posts => posts.map(p => (p === post ? moved : p)), () => {
+          expect(prefixedPostParams()).toContainEqual({ slug: 'old-place', postSlug: 'first-post' });
+          expect(resolvePrefixedPost('old-place', 'first-post')).toMatchObject({ kind: 'redirect', to: `/${post.series}/first-post` });
+        });
+      }
+    });
+
+    test('/posts/<slug> opens the standalone post when a series has one of that slug (ASCII and Unicode)', async () => {
+      for (const slug of ['syntax-highlighting', '中文测试文章']) {
+        const inSeries = getAllPosts().find(p => p.slug === slug)!;
+        const standalone: PostData = { ...inSeries, series: undefined, title: 'Standalone' };
+        await withPosts(getAllPosts(), posts => [...posts, standalone], async () => {
+          for (const param of [slug, encodeURIComponent(slug)]) {
+            const page = await PostPage({ params: Promise.resolve({ slug: param }) });
+            expect(page.props).toMatchObject({ post: { title: 'Standalone' } });
+          }
+          expect(resolvePrefixedPost(inSeries.series!, slug)).toMatchObject({ kind: 'canonical', post: { series: inSeries.series } });
+        });
       }
     });
   });

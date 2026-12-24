@@ -1,7 +1,7 @@
 import { siteConfig } from '../../site.config';
 import type { PostData } from './content/types';
-import { getAllPages, getAllPagesIncludingUnpublished, getAllPosts, getListingPosts, getPageBySlug, getPostBySlug } from './content/posts';
-import { getAllSeries, getSeriesData, getSeriesPosts } from './content/series';
+import { getAllPages, getAllPagesIncludingUnpublished, getAllPosts, getListingPosts, getPageBySlug } from './content/posts';
+import { getAllSeries, getSeriesData, getSeriesLandingPosts } from './content/series';
 import { createKeyedMemo } from './content/cache';
 import { pageCount, pageNumbers } from './pagination';
 import {
@@ -454,62 +454,40 @@ export type PrefixedPostResolution =
   | null;
 
 /**
- * Resolve a `[slug]/[postSlug]` request: find the post, validate the prefix
- * is a known surface (custom basePath, series custom/auto path, or a legacy
- * redirect declared on the post), then classify canonical vs redirect.
+ * Resolve a `/<prefix>/<postSlug>` request: the post whose own URL it is, else
+ * a redirect to the one it stands for.
  *
- * When the prefix names a series, the post is looked up *within that series*
- * first: bare slugs are unique per canonical URL but may legally repeat across
- * series (see the carve-out in content/discovery.ts), so a global first-match
- * would send one series' child to the other. Only non-series surfaces
- * (basePath, legacy redirects) fall back to the global bare-slug lookup.
+ * Slugs may repeat between series (see the carve-out in content/discovery.ts),
+ * so a lookup by slug alone can find the wrong post. The surest match goes first:
+ * 1. the post whose own URL this is;
+ * 2. a post that declares it in redirectFrom;
+ * 3. at a series prefix, a post the series or collection lists from elsewhere
+ *    (of two with one slug, the one listed first);
+ * 4. under the posts basePath, any post of that slug (the newest).
  */
 export function resolvePrefixedPost(rawPrefix: string, rawPostSlug: string, locale: string = DEFAULT_LOCALE): PrefixedPostResolution {
-  const decodedPrefix = safeDecodeParam(rawPrefix);
-  // The request path in canonical form: locale trees serve the same grammar
-  // under their prefix, and getPostUrl on a locale-tree post is prefixed too,
-  // so the canonical-vs-redirect comparison below stays an identity check.
-  const currentPath = localizeUrl(`/${decodedPrefix}/${safeDecodeParam(rawPostSlug)}`, locale);
+  const prefix = safeDecodeParam(rawPrefix);
+  // Locale trees serve the same paths under their prefix, and getPostUrl on
+  // one of their posts is prefixed too, so both sides compare as they are.
+  const pathOf = (postSlug: string) => localizeUrl(`/${prefix}/${postSlug}`, locale);
+  const currentPath = pathOf(safeDecodeParam(rawPostSlug));
+  const findBySlug = (posts: PostData[], accept: (post: PostData) => boolean = () => true) =>
+    resolveFromParam(rawPostSlug, slug => posts.find(p => p.slug === slug && accept(p)) ?? null);
 
-  const basePath = getPostsBasePath();
-  const customPaths = getSeriesCustomPaths();
-  // Unprefixed /posts/<slug> is served by the static posts/[slug] route, but
-  // no such static twin exists under a locale prefix — /zh/posts/<slug> must
-  // resolve here even when basePath is 'posts'.
-  const isValidBasePath = decodedPrefix === basePath && (basePath !== 'posts' || locale !== DEFAULT_LOCALE);
-  const matchedSeriesSlug = Object.entries(customPaths).find(([, path]) => path === decodedPrefix)?.[0];
-  const isAutoSeriesPath = getSeriesAutoPaths() && !Object.hasOwn(customPaths, decodedPrefix) && getSeriesData(decodedPrefix, locale) !== null;
-
-  // A custom-path prefix maps to its series slug; an auto-path prefix IS the
-  // series slug. Scope the lookup to that series so same-slug children of a
-  // different series can't win the match.
-  const owningSeries = matchedSeriesSlug ?? (isAutoSeriesPath ? decodedPrefix : undefined);
-  const seriesScopedPost = owningSeries
-    ? resolveFromParam(rawPostSlug, slug => getSeriesPosts(owningSeries, locale).find(p => p.slug === slug) ?? null)
-    : null;
-
-  // The legacy redirectFrom fallback stays a default-tree surface: no alias
-  // pages are generated at locale-prefixed paths (migration aliases live at
-  // their old unprefixed URLs).
+  const allPosts = getAllPosts(locale);
+  const seriesSlug = resolveSeriesListingPrefix(prefix, locale);
   const post =
-    seriesScopedPost ??
-    resolveFromParam(rawPostSlug, slug => getPostBySlug(slug, locale)) ??
-    (locale === DEFAULT_LOCALE
-      ? postsAcrossTrees().find(candidate => candidate.redirectFrom?.includes(currentPath)) ?? null
-      : null);
+    findBySlug(allPosts, p => getPostUrl(p) === pathOf(p.slug)) ??
+    // Aliases live at unprefixed paths only, whichever tree the post is in now.
+    (locale === DEFAULT_LOCALE ? postsAcrossTrees().find(p => p.redirectFrom?.includes(currentPath)) : undefined) ??
+    (seriesSlug ? findBySlug(getSeriesLandingPosts(seriesSlug, locale)) : null) ??
+    (prefix === getPostsBasePath() ? findBySlug(allPosts) : null);
   if (!post) return null;
 
-  const isLegacyRedirect = post.redirectFrom?.includes(currentPath) ?? false;
-
-  if (!isValidBasePath && !matchedSeriesSlug && !isAutoSeriesPath && !isLegacyRedirect) {
-    return null;
-  }
-
   const canonicalUrl = getPostUrl(post);
-  if (canonicalUrl !== currentPath) {
-    return { kind: 'redirect', post, to: canonicalUrl };
-  }
-  return { kind: 'canonical', post };
+  return canonicalUrl === currentPath
+    ? { kind: 'canonical', post }
+    : { kind: 'redirect', post, to: canonicalUrl };
 }
 
 export type SeriesParamResolution =
