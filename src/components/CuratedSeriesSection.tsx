@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import HorizontalScroll from './HorizontalScroll';
 import CoverImage from './CoverImage';
 import SectionHeading from './ui/SectionHeading';
@@ -88,7 +89,7 @@ export default function CuratedSeriesSection({ allSeries, maxItems, order = 'shu
               }`}
             >
               {/* Duplicate of the title link below: kept out of the Tab order and the a11y tree. */}
-              <Link href={series.url} tabIndex={-1} aria-hidden="true" className="relative h-44 w-full overflow-hidden bg-surface-soft block">
+              <IntentLink href={series.url} tabIndex={-1} aria-hidden="true" className="relative h-44 w-full overflow-hidden bg-surface-soft block">
                 <CoverImage
                   src={series.coverImage}
                   title={series.title}
@@ -97,7 +98,7 @@ export default function CuratedSeriesSection({ allSeries, maxItems, order = 'shu
                   sizes="(min-width: 1200px) 536px, (min-width: 768px) 50vw, 85vw"
                 />
                 <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-500" />
-              </Link>
+              </IntentLink>
               <div className="p-6 flex flex-col flex-1 relative z-10">
                 <div className="mb-4">
                   <span className="badge-accent">
@@ -105,9 +106,9 @@ export default function CuratedSeriesSection({ allSeries, maxItems, order = 'shu
                   </span>
                 </div>
                 <h3 className="mb-3 font-serif text-2xl font-bold text-heading group-hover:text-accent transition-colors line-clamp-2">
-                  <Link href={series.url} className="no-underline focus-visible:text-accent">
+                  <IntentLink href={series.url} className="no-underline focus-visible:text-accent">
                     {series.title}
-                  </Link>
+                  </IntentLink>
                 </h3>
                 <p className="mb-6 text-muted font-serif italic line-clamp-2 text-base">
                   {series.excerpt}
@@ -115,8 +116,8 @@ export default function CuratedSeriesSection({ allSeries, maxItems, order = 'shu
                 <div className="mt-auto pt-6 border-t border-line">
                   <div className="flex flex-col gap-2">
                     {series.topPosts.map((p, idx) => (
-                      <Link
-                        key={p.slug}
+                      <IntentLink
+                        key={p.url}
                         href={p.url}
                         className="flex items-center gap-3 group/link no-underline"
                       >
@@ -126,7 +127,7 @@ export default function CuratedSeriesSection({ allSeries, maxItems, order = 'shu
                         <span className="text-sm text-foreground/80 group-hover/link:text-accent transition-colors truncate">
                           {p.title}
                         </span>
-                      </Link>
+                      </IntentLink>
                     ))}
                   </div>
                 </div>

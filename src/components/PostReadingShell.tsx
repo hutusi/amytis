@@ -5,10 +5,10 @@ import { useImmersiveReading } from '@/components/ImmersiveReadingProvider';
 import ImmersiveReader from '@/components/ImmersiveReader';
 import ImmersiveSeriesSidebar from '@/components/ImmersiveSeriesSidebar';
 import { getSeriesUrl } from '@/lib/urls';
-import type { CollectionContext, Heading, PostNavItem } from '@/lib/content/types';
+import type { ClientSafe, CollectionContext, Heading, PostNavItem } from '@/lib/content/types';
 
 interface PostReadingShellProps {
-  post: { slug: string; title: string; series?: string; headings?: Heading[] };
+  post: ClientSafe<{ url: string; title: string; headings?: Heading[] }>;
   seriesSlug?: string;
   seriesTitle?: string;
   seriesPosts?: PostNavItem[];
@@ -57,7 +57,7 @@ export default function PostReadingShell({
           seriesTitle={seriesTitle ?? seriesSlug}
           posts={seriesPosts}
           collectionContexts={collectionContexts}
-          currentSlug={post.slug}
+          currentUrl={post.url}
           headings={post.headings}
         />
       }

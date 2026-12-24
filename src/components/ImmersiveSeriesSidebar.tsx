@@ -26,7 +26,8 @@ interface ImmersiveSeriesSidebarProps {
    *  collection's scope by appending `?collection=<slug>` to the URL. Same
    *  resolution logic as SeriesList. */
   collectionContexts?: CollectionContext[];
-  currentSlug: string;
+  /** getPostUrl of the open post. Not its slug: a collection may hold two posts with the same one. */
+  currentUrl: string;
   /** h2/h3 headings for the current post — rendered as an inline TOC under
    *  the current post's row via the shared InlineBookToc component. */
   headings?: Heading[];
@@ -37,7 +38,7 @@ export default function ImmersiveSeriesSidebar({
   seriesTitle,
   posts,
   collectionContexts,
-  currentSlug,
+  currentUrl,
   headings = [],
 }: ImmersiveSeriesSidebarProps) {
   const { t } = useLanguage();
@@ -64,10 +65,10 @@ export default function ImmersiveSeriesSidebar({
     return `${base}${sep}immersive=1`;
   };
 
-  const currentIndex = effectivePosts.findIndex(p => p.slug === currentSlug);
+  const currentIndex = effectivePosts.findIndex(p => getPostUrl(p) === currentUrl);
   const currentItemRef = useRef<HTMLLIElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
-  useSidebarAutoScroll(sidebarRef, currentItemRef, currentSlug);
+  useSidebarAutoScroll(sidebarRef, currentItemRef, currentUrl);
 
   if (effectivePosts.length === 0) return null;
 
@@ -99,10 +100,10 @@ export default function ImmersiveSeriesSidebar({
       <nav aria-label={isCollectionContext ? t('collection') : t('series')}>
         <ul className="space-y-1">
           {effectivePosts.map((post, index) => {
-            const isCurrent = post.slug === currentSlug;
+            const isCurrent = getPostUrl(post) === currentUrl;
             const isPast = index < currentIndex;
             return (
-              <li key={post.slug} ref={isCurrent ? currentItemRef : undefined}>
+              <li key={getPostUrl(post)} ref={isCurrent ? currentItemRef : undefined}>
                 <Link
                   href={postHref(post)}
                   className={`block py-2 px-3 rounded-lg text-sm no-underline transition-all duration-200 ${

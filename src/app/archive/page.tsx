@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from '@/components/IntentLink';
 import { getSeriesData } from '@/lib/content/series';
 import { getPostsWithLocaleOriginals } from '@/lib/content/posts';
 import type { PostData } from '@/lib/content/types';
@@ -130,9 +130,8 @@ export default function ArchivePage() {
                           {monthPosts.map((post) => {
                             const day = post.date.split('-')[2];
                             return (
-                              <li key={post.slug} className="group">
-                                <Link
-                                  prefetch={false}
+                              <li key={getPostUrl(post)} className="group">
+                                <IntentLink
                                   href={getPostUrl(post)}
                                   className="block no-underline rounded-lg px-2 -mx-2 py-1 -my-1 hover:bg-surface-faint transition-colors"
                                 >
@@ -164,7 +163,7 @@ export default function ArchivePage() {
                                       </span>
                                     )}
                                   </div>
-                                </Link>
+                                </IntentLink>
                               </li>
                             );
                           })}

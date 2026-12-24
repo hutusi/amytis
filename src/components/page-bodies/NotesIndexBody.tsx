@@ -1,4 +1,4 @@
-import { getAllNotes, getNoteTags } from '@/lib/content/notes';
+import { getAllNotes, getNoteTags, toNoteListItems } from '@/lib/content/notes';
 import { notFound } from 'next/navigation';
 import { firstPage, paginate } from '@/lib/pagination';
 import { localizeUrl } from '@/lib/urls';
@@ -40,7 +40,7 @@ export default function NotesIndexBody({ locale, page }: NotesIndexBodyProps) {
         />
       )}
       <NoteContent
-        notes={notes}
+        notes={toNoteListItems(notes)}
         tags={tags}
         pagination={
           page > 1 || totalPages > 1

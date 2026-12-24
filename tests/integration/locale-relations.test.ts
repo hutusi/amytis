@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { getAdjacentPosts, getRelatedPosts } from '../../src/lib/content/related';
 import { buildSlugRegistry, getBacklinks } from '../../src/lib/content/discovery';
 import { getPostBySlug } from '../../src/lib/content/posts';
-import { getPostUrl } from '../../src/lib/urls';
+import { getAllNotes } from '../../src/lib/content/notes';
+import { getNoteUrl, getPostUrl } from '../../src/lib/urls';
 
 // Post relationships and wikilink resolution are within-locale (PR #125
 // review, finding 3): a zh post's related/adjacent pool is the zh tree, and
@@ -57,8 +58,9 @@ describe('locale wikilink registry overlay', () => {
 
   test('backlinks are within-locale', () => {
     // No zh content wikilinks anything yet — the zh index must be empty for
-    // a slug that HAS default-tree backlinks, if any exist; at minimum the
-    // call is locale-scoped and does not throw.
-    expect(Array.isArray(getBacklinks('zh-original-demo', 'zh'))).toBe(true);
+    // a page that HAS default-tree backlinks.
+    const linked = getAllNotes().map(n => getNoteUrl(n.slug)).filter(url => getBacklinks(url).length > 0);
+    expect(linked.length).toBeGreaterThan(0);
+    for (const url of linked) expect(getBacklinks(url, 'zh')).toEqual([]);
   });
 });

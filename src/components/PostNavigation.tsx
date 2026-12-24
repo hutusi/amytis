@@ -11,12 +11,13 @@ import { getPostUrl, getPostUrlInCollection } from '@/lib/urls';
 interface PostNavigationProps {
   prev: PostNavItem | null;
   next: PostNavItem | null;
-  currentSlug?: string;
+  /** getPostUrl of the open post. Not its slug: a collection may hold two posts with the same one. */
+  currentUrl?: string;
   collectionContexts?: CollectionContext[];
 }
 
 /** Prev/next links for a post, in series or `collectionParam` collection order. */
-export function PostNavigationView({ prev, next, currentSlug, collectionContexts, collectionParam }: PostNavigationProps & { collectionParam: string | null }) {
+export function PostNavigationView({ prev, next, currentUrl, collectionContexts, collectionParam }: PostNavigationProps & { collectionParam: string | null }) {
   const { t } = useLanguage();
   const activeCollection = resolveActiveCollection(collectionContexts, collectionParam);
 
@@ -25,9 +26,9 @@ export function PostNavigationView({ prev, next, currentSlug, collectionContexts
   let effectivePrev: PostNavItem | null = prev;
   let effectiveNext: PostNavItem | null = next;
 
-  if (activeCollection && currentSlug) {
+  if (activeCollection && currentUrl) {
     const posts = activeCollection.posts;
-    const idx = posts.findIndex(p => p.slug === currentSlug);
+    const idx = posts.findIndex(p => getPostUrl(p) === currentUrl);
     effectivePrev = idx > 0 ? posts[idx - 1] : null;
     effectiveNext = idx < posts.length - 1 ? posts[idx + 1] : null;
   }

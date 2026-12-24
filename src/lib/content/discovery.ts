@@ -2,6 +2,7 @@ import fs from 'fs';
 import { siteConfig } from '../../../site.config';
 import { getPostUrl, getFlowUrl, getNoteUrl, getSeriesUrl, localizeUrl } from '../urls';
 import { isFeatureEnabled } from '../features';
+import { findWikilinks, type WikilinkDocument } from '../wikilinks';
 import { domainDir } from './io';
 import { createMemo, createProdKeyedMemo } from './cache';
 import { getAllPosts, getPostsWithLocaleOriginals } from './posts';
@@ -200,59 +201,70 @@ function extractWikilinkContext(text: string, matchStart: number, matchEnd: numb
   const end = Math.min(text.length, matchEnd + RADIUS);
   let ctx = text.slice(start, end);
 
-  // Replace wikilinks in context with just display text for readability
-  ctx = ctx.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_, slug, display) => display || slug);
-
   if (start > 0) ctx = ctx.replace(/^[^\s.!?]{1,30}/, '').trimStart();
   if (end < text.length) ctx = ctx.replace(/[^\s.!?]{1,30}$/, '').trimEnd();
 
   return ctx.trim().slice(0, 200);
 }
 
-function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
-  const index = new Map<string, BacklinkSource[]>();
+/** A document that may link to others: what identifies it as a source, and its body. */
+type BacklinkDocument = WikilinkDocument & Omit<BacklinkSource, 'context'>;
 
-  const addBacklinks = (
-    content: string,
-    sourceSlug: string,
-    sourceTitle: string,
-    sourceType: BacklinkSource['type'],
-    sourceUrl: string
-  ) => {
-    // Create a fresh RegExp per call to avoid lastIndex issues with 'g' flag
-    const WIKILINK = /\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g;
-    let match;
-    while ((match = WIKILINK.exec(content)) !== null) {
-      const targetSlug = match[1].trim();
-      if (targetSlug === sourceSlug) continue; // skip self-references
-      const context = extractWikilinkContext(content, match.index, match.index + match[0].length);
-      let sources = index.get(targetSlug);
+/**
+ * Who links to each page, by the page's URL. The registry decides which page
+ * a link opens, as it does for the rendered link: aliases reach their note,
+ * and of posts that share a slug only the one [[slug]] opens gets the
+ * backlink. Pure; exported for tests.
+ */
+export function indexBacklinks(
+  documents: BacklinkDocument[],
+  registry: ReadonlyMap<string, Pick<SlugRegistryEntry, 'url'>>,
+): Map<string, BacklinkSource[]> {
+  const index = new Map<string, BacklinkSource[]>();
+  for (const document of documents) {
+    const { slug, title, type, url } = document;
+    const { text, links } = findWikilinks(document);
+    for (const { target, start, end } of links) {
+      const targetUrl = registry.get(target)?.url;
+      if (!targetUrl || targetUrl === url) continue; // broken link, or to itself
+      let sources = index.get(targetUrl);
       if (!sources) {
         sources = [];
-        index.set(targetSlug, sources);
+        index.set(targetUrl, sources);
       }
-      if (!sources.some(b => b.slug === sourceSlug && b.type === sourceType)) {
-        sources.push({ slug: sourceSlug, title: sourceTitle, type: sourceType, url: sourceUrl, context });
-      }
-    }
-  };
-
-  getAllPosts(locale).forEach(p => addBacklinks(p.content, p.slug, p.title, 'post', getPostUrl(p)));
-  // A note or flow is only a backlink when its page is built (the `flow` feature).
-  if (isFeatureEnabled('flow')) {
-    getAllNotes(locale).forEach(n => addBacklinks(n.content, n.slug, n.title, 'note', localizeUrl(getNoteUrl(n.slug), locale)));
-    if (locale === DEFAULT_LOCALE) {
-      getAllFlows().forEach(f => addBacklinks(f.content, f.slug, f.title, 'flow', getFlowUrl(f.slug)));
+      // One entry per source page, however often it links.
+      if (sources.some(existing => existing.url === url)) continue;
+      sources.push({ slug, title, type, url, context: extractWikilinkContext(text, start, end) });
     }
   }
-
   return index;
+}
+
+function buildBacklinkIndex(locale: string): Map<string, BacklinkSource[]> {
+  const registry = buildSlugRegistry(locale);
+  const posts: BacklinkDocument[] = getAllPosts(locale).map(p => ({ ...p, type: 'post', url: getPostUrl(p) }));
+  // A note or flow is only a backlink when its page is built (the `flow` feature).
+  if (!isFeatureEnabled('flow')) return indexBacklinks(posts, registry);
+
+  const notes = getAllNotes(locale);
+  const flows = locale === DEFAULT_LOCALE ? getAllFlows() : [];
+  return indexBacklinks(
+    [
+      ...posts,
+      ...notes.map(n => ({ ...n, type: 'note' as const, url: localizeUrl(getNoteUrl(n.slug), locale) })),
+      ...flows.map(f => ({ ...f, type: 'flow' as const, url: getFlowUrl(f.slug) })),
+    ],
+    registry,
+  );
 }
 
 const backlinkIndexMemo = createProdKeyedMemo<string, Map<string, BacklinkSource[]>>();
 
-/** Backlinks are within-locale: who links to this slug from the same tree. */
-export function getBacklinks(slug: string, locale: string = DEFAULT_LOCALE): BacklinkSource[] {
+/**
+ * Who links to the page at this URL (getPostUrl & co., with its locale
+ * prefix), from the same locale tree. Not by slug: two posts may share one.
+ */
+export function getBacklinks(pageUrl: string, locale: string = DEFAULT_LOCALE): BacklinkSource[] {
   // Prod-only memo: dev rebuilds per call so HMR sees fresh wikilinks.
-  return backlinkIndexMemo.get(locale, () => buildBacklinkIndex(locale)).get(slug) ?? [];
+  return backlinkIndexMemo.get(locale, () => buildBacklinkIndex(locale)).get(pageUrl) ?? [];
 }

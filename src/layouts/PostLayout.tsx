@@ -148,7 +148,7 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
   const navigationProps = {
     prev: prevPost ?? null,
     next: nextPost ?? null,
-    currentSlug: post.slug,
+    currentUrl: getPostUrl(post),
     collectionContexts,
   };
   const navigation = (
@@ -161,7 +161,7 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
     seriesTitle: hasSeries ? (seriesTitle || post.series) : undefined,
     posts: hasSeries ? seriesPosts : undefined,
     collectionContexts,
-    currentSlug: post.slug,
+    currentUrl: getPostUrl(post),
   };
 
   // Slim subtree for the immersive overlay: header + body + prev/next nav. We
@@ -179,7 +179,7 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
 
   return (
     <PostReadingShell
-      post={post}
+      post={{ url: getPostUrl(post), title: post.title, headings: post.headings }}
       seriesSlug={hasSeries ? post.series : undefined}
       seriesTitle={hasSeries ? (seriesTitle || post.series) : undefined}
       seriesPosts={hasSeries ? seriesPosts : undefined}

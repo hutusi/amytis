@@ -1,40 +1,23 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import { useLanguage } from './LanguageProvider';
 import PostList from './PostList';
 import FlowTimelineEntry from './FlowTimelineEntry';
 import Tag from './Tag';
 import MetaLabel from './ui/MetaLabel';
 import { localizeUrl, getNoteUrl } from '@/lib/urls';
-import type { PostData } from '@/lib/content/types';
+import type { ClientSafe, NoteListItem, PostListItem } from '@/lib/content/types';
+import type { FlowIndexItem } from '@/lib/flow-stream';
 
 type Tab = 'all' | 'posts' | 'flows' | 'notes';
 
-interface FlowEntry {
-  slug: string;
-  date: string;
-  title: string;
-  excerpt: string;
-  tags: string[];
-}
-
-interface NoteEntry {
-  slug: string;
-  date: string;
-  title: string;
-  excerpt: string;
-  tags: string[];
-  /** Locale tree the note came from — links must stay in it. */
-  locale: string;
-}
-
 interface TagContentTabsProps {
-  posts: PostData[];
+  posts: ClientSafe<PostListItem>[];
   locale: string;
-  flows: FlowEntry[];
-  notes: NoteEntry[];
+  flows: ClientSafe<FlowIndexItem>[];
+  notes: ClientSafe<NoteListItem>[];
 }
 
 export default function TagContentTabs({ posts, locale, flows, notes }: TagContentTabsProps) {
@@ -177,9 +160,9 @@ export default function TagContentTabs({ posts, locale, flows, notes }: TagConte
                   <div className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-accent" />
                   <time className="text-xs font-mono text-accent">{note.date}</time>
                   <h3 className="mt-1 mb-2 font-serif text-xl font-bold text-heading">
-                    <Link prefetch={false} href={localizeUrl(getNoteUrl(note.slug), note.locale)} className="no-underline hover:text-accent transition-colors">
+                    <IntentLink href={localizeUrl(getNoteUrl(note.slug), note.locale)} className="no-underline hover:text-accent transition-colors">
                       {note.title}
-                    </Link>
+                    </IntentLink>
                   </h3>
                   <p className="text-sm text-muted leading-relaxed line-clamp-3">{note.excerpt}</p>
                   {note.tags.length > 0 && (

@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { siteConfig } from '../../../site.config';
 import { byDateDesc } from '../sort';
-import type { PostData } from './types';
+import type { PostData, PostListItem } from './types';
 import {
   contentRoot,
   domainDir,
@@ -138,6 +138,13 @@ export function getListingPosts(locale: string = DEFAULT_LOCALE): PostData[] {
   const excluded = new Set(siteConfig.posts?.excludeFromListing ?? []);
   if (excluded.size === 0) return getAllPosts(locale);
   return getAllPosts(locale).filter(p => !p.series || !excluded.has(p.series));
+}
+
+/** Project posts to what a card shows, for lists rendered by a client component (see ClientSafe). */
+export function toPostListItems(posts: PostData[]): PostListItem[] {
+  return posts.map(({ slug, title, subtitle, date, excerpt, category, tags, series, coverImage, draft, readingMinutes, locale }) => ({
+    slug, title, subtitle, date, excerpt, category, tags, series, coverImage, draft, readingMinutes, locale,
+  }));
 }
 
 export function getPostBySlug(slug: string, locale: string = DEFAULT_LOCALE): PostData | null {

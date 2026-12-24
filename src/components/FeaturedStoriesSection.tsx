@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import CoverImage from './CoverImage';
 import SectionHeading from './ui/SectionHeading';
 import { useLanguage } from './LanguageProvider';
@@ -111,7 +111,7 @@ export default function FeaturedStoriesSection({ allFeatured, maxItems, order = 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         {/* Hero card — full image with obi (belly band) text overlay */}
         <div className={secondary.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
-          <Link href={getPostUrl({ ...hero, locale })} className={`group block no-underline${secondary.length > 0 ? ' h-full' : ''}`}>
+          <IntentLink href={getPostUrl({ ...hero, locale })} className={`group block no-underline${secondary.length > 0 ? ' h-full' : ''}`}>
             <div className={`relative overflow-hidden rounded-2xl bg-surface-soft ${secondary.length > 0 ? 'aspect-[16/9] lg:aspect-auto lg:h-full' : 'aspect-[16/9]'}`}>
               <CoverImage
                 src={hero.coverImage}
@@ -144,15 +144,15 @@ export default function FeaturedStoriesSection({ allFeatured, maxItems, order = 
                 )}
               </div>
             </div>
-          </Link>
+          </IntentLink>
         </div>
 
         {/* Secondary cards — box style with flush right image */}
         {secondary.length > 0 && (
           <div className="lg:col-span-5 flex flex-col gap-4">
             {secondary.map(post => (
-              <Link
-                key={post.slug}
+              <IntentLink
+                key={getPostUrl(post)}
                 href={getPostUrl({ ...post, locale })}
                 className="group flex no-underline ink-card overflow-hidden hover:border-accent/30 hover:bg-surface-soft hover:shadow-md hover:shadow-accent/5 transition-all duration-300 h-32"
               >
@@ -184,7 +184,7 @@ export default function FeaturedStoriesSection({ allFeatured, maxItems, order = 
                     sizes="128px"
                   />
                 </div>
-              </Link>
+              </IntentLink>
             ))}
           </div>
         )}

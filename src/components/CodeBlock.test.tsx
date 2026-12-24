@@ -93,6 +93,25 @@ describe("CodeBlock", () => {
     expect(html).toContain("no highlighting wanted here");
   });
 
+  // The copy button copies the text of the rendered <code>, so that text must
+  // be the source: exact whitespace, minus the markers the block hides.
+  test.each([
+    ["exact source", 'if (a < b && c) {\n\n\treturn "x";\n    }  ', 'if (a < b && c) {\n\n\treturn "x";\n    }  '],
+    ["[!code] markers left out", "const a = 1 // [!code --]\nconst a = 2 // [!code ++]", "const a = 1\nconst a = 2"],
+  ])("the block's text is what copy should give: %s", async (_name, source, shown) => {
+    const element = await CodeBlock({ language: "ts", showLineNumbers: true, children: source });
+    const html = await renderCodeBlock(element);
+    const code = /<code>([\s\S]*)<\/code>/.exec(html)![1];
+    const text = code
+      .replace(/<[^>]+>/g, "")
+      .replace(/&#x3C;|&lt;/g, "<")
+      .replace(/&#x26;|&amp;/g, "&");
+
+    expect(text).toBe(shown);
+    // Nor does the source travel to the page a second way, as a prop.
+    expect(html).not.toContain("[!code");
+  });
+
   test("emits no client highlighter script tags", async () => {
     const element = await CodeBlock({
       language: "javascript",

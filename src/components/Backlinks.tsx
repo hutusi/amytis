@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { BacklinkSource } from '@/lib/content/discovery';
 import { getTranslator } from '@/lib/i18n';
 import MetaLabel from '@/components/ui/MetaLabel';
@@ -19,17 +19,17 @@ export default function Backlinks({ backlinks, locale }: BacklinksProps) {
       </h3>
       <div className="flex flex-col gap-4">
         {backlinks.map(bl => (
-          <div key={`${bl.type}-${bl.slug}`} className="flex flex-col gap-1">
+          <div key={bl.url} className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <MetaLabel className="text-muted border border-line rounded px-1.5 py-0.5">
                 {bl.type}
               </MetaLabel>
-              <Link
+              <IntentLink
                 href={bl.url}
                 className="text-sm font-medium text-heading hover:text-accent no-underline transition-colors"
               >
                 {bl.title}
-              </Link>
+              </IntentLink>
             </div>
             {bl.context && (
               <p className="text-sm text-muted leading-relaxed">&ldquo;{bl.context}&rdquo;</p>

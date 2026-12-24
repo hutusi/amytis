@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import CoverImage from './CoverImage';
 import { cn } from '@/lib/cn';
 import { COVER_ZOOM } from '@/lib/ui-classes';
@@ -46,7 +46,7 @@ export default function ContentCard({
   const Heading = compact ? 'h3' : 'h2';
 
   return (
-    <Link href={href} className="group block no-underline">
+    <IntentLink href={href} className="group block no-underline">
       {/* ink-card surface + card-base's chrome minus its built-in p-8, so the
           inner padding below doesn't have to fight a p-0 override. */}
       <div className="ink-card group relative flex h-full flex-col overflow-hidden transition-all hover:border-accent/30">
@@ -80,6 +80,6 @@ export default function ContentCard({
           )}
         </div>
       </div>
-    </Link>
+    </IntentLink>
   );
 }

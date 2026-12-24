@@ -29,7 +29,7 @@ You can link between any content (Posts, Notes, Flows) using double-bracket synt
   - If it matches a Flow date slug, it links to `/flows/YYYY/MM/DD`
 
 ### 3. Backlinks
-At the bottom of every Note, Amytis automatically generates a "Linked References" section. This lists every other page that links *to* the current note, along with a context snippet showing how it was referenced.
+At the bottom of every Note, Amytis automatically generates a "Linked References" section. This lists every other page that links *to* the current note, along with a context snippet showing how it was referenced. A link written with one of the note's `aliases` counts; a `[[link]]` shown inside code does not.
 
 ### 4. Knowledge Graph
 The `/graph` route visualizes your entire digital garden as an interactive network graph.

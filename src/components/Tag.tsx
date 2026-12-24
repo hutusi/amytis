@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import { cn } from '@/lib/cn';
 
 interface TagProps {
@@ -40,7 +40,7 @@ export default function Tag({ tag, count, variant = 'default', showHash = true, 
   const withHash = variant === 'pill' ? false : showHash;
 
   return (
-    <Link
+    <IntentLink
       href={`/tags/${encodeURIComponent(tag.toLowerCase())}`}
       className={cn(baseClasses, variantClasses[variant], className)}
     >
@@ -58,6 +58,6 @@ export default function Tag({ tag, count, variant = 'default', showHash = true, 
       ) : (
         <span>{withHash ? '#' : ''}{tag}</span>
       )}
-    </Link>
+    </IntentLink>
   );
 }

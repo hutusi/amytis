@@ -1,6 +1,7 @@
 import { visit } from 'unist-util-visit';
 import type { Root, Text, Parent } from 'mdast';
 import type { SlugRegistryEntry } from './content/discovery';
+import { wikilinkPattern } from './wikilinks';
 
 interface WikilinksOptions {
   slugRegistry: Map<string, SlugRegistryEntry>;
@@ -23,8 +24,7 @@ export default function remarkWikilinks({ slugRegistry }: WikilinksOptions) {
       if (!parent || index === undefined) return;
       if (!node.value.includes('[[')) return;
 
-      // Create fresh regex each time to avoid lastIndex issue with 'g' flag
-      const WIKILINK = /\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g;
+      const WIKILINK = wikilinkPattern();
       if (!WIKILINK.test(node.value)) return;
       WIKILINK.lastIndex = 0;
 

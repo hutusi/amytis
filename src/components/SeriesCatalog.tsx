@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { PostData } from '@/lib/content/types';
 import CoverImage from './CoverImage';
 import Tag from './Tag';
@@ -28,9 +28,9 @@ export default function SeriesCatalog({ posts, locale, startIndex = 0, totalPost
 
       <div className="space-y-6">
         {posts.map((post, index) => (
-          <article key={post.slug} className="group relative">
+          <article key={getPostUrl(post)} className="group relative">
             {/* Cover link — sits above card content via z-index, tag links use z-10 to appear above it */}
-            <Link
+            <IntentLink
               href={postHref(post)}
               className="absolute inset-0 z-0 rounded-2xl"
               aria-label={post.title}
@@ -51,7 +51,7 @@ export default function SeriesCatalog({ posts, locale, startIndex = 0, totalPost
                 <div className="flex flex-col sm:flex-row">
                   {/* Thumbnail */}
                   <div className="relative w-full sm:w-48 h-40 sm:h-auto flex-shrink-0 overflow-hidden bg-surface-soft">
-                    <Link href={postHref(post)} className="relative z-10 block h-full w-full" tabIndex={-1} aria-hidden>
+                    <IntentLink href={postHref(post)} className="relative z-10 block h-full w-full" tabIndex={-1} aria-hidden>
                       <CoverImage
                         src={post.coverImage}
                         title={post.title}
@@ -59,7 +59,7 @@ export default function SeriesCatalog({ posts, locale, startIndex = 0, totalPost
                         className={COVER_ZOOM}
                         sizes="(min-width: 640px) 192px, 100vw"
                       />
-                    </Link>
+                    </IntentLink>
                     {/* Mobile number badge */}
                     <div className="absolute top-3 left-3 z-10 md:hidden flex h-8 w-8 items-center justify-center rounded-full bg-background/90 backdrop-blur border border-line-strong">
                       <span className="text-xs font-mono font-bold text-muted">

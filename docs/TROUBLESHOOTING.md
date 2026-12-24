@@ -20,6 +20,13 @@ The messages come from **browser extensions** (e.g. uBlock Origin, Privacy Badge
 
 **To verify:** Open `http://localhost:3000` in a Chrome Incognito window with extensions disabled — both messages will be gone.
 
+## A new post's page errors once in dev mode
+
+In `bun dev`, the first visit to a page whose file you just added can fail with
+`missing param … in "generateStaticParams()"`. Next's dev server answers that request from its previous
+list of pages and refreshes the list in the background. Reload once more. If the error stays, the URL
+doesn't match the file: check the slug, and `draft` or `date` in the frontmatter.
+
 ## Build fails with "site.config.ts references site assets that do not exist"
 
 `scripts/copy-assets.ts` (the first step of every build script) checks that the site-relative paths in `ogImage`, `logo.src` and `logo.favicon` exist under `public/` (the favicon may also be an app-directory icon such as `src/app/favicon.ico`). A missing file would otherwise break every social share card (og:image, twitter:image, JSON-LD, the RSS `<image>`) or the tab icon on every page with no build error.

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import CoverImage from '@/components/CoverImage';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import Link from 'next/link';
+import IntentLink from '@/components/IntentLink';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { buildBookJsonLd, serializeJsonLd } from '@/lib/json-ld';
 import { getBookUrl, getBookChapterUrl, localizeUrl, withTrailingSlash } from '@/lib/urls';
@@ -17,7 +18,7 @@ const MAX_HEADING_DEPTH = 2;
 function chapterRow(ref: BookChapterRef, slug: string, key: string, locale: string) {
   return (
     <li key={key}>
-      <Link
+      <IntentLink
         href={localizeUrl(getBookChapterUrl(slug, ref.id), locale)}
         className="group flex items-center gap-3 py-2 text-foreground/80 hover:text-accent no-underline transition-colors"
       >
@@ -25,7 +26,7 @@ function chapterRow(ref: BookChapterRef, slug: string, key: string, locale: stri
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
         </svg>
         <span className="text-base">{ref.title}</span>
-      </Link>
+      </IntentLink>
     </li>
   );
 }
@@ -182,7 +183,7 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
               return renderTocSection(item, book.slug, `section-${idx}`, 0, locale);
             }
             return (
-              <Link
+              <IntentLink
                 key={item.id}
                 href={localizeUrl(getBookChapterUrl(book.slug, item.id), locale)}
                 className="group flex items-center gap-3 py-2 text-foreground/80 hover:text-accent no-underline transition-colors"
@@ -191,7 +192,7 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
                 <span className="text-base">{item.title}</span>
-              </Link>
+              </IntentLink>
             );
           })}
         </div>

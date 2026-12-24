@@ -71,8 +71,19 @@ server {
         access_log off;
     }
 
+    # --- Cache: vendored CSS and fonts (KaTeX; the path carries the version) ---
+    # Only the versioned folder: a series may be called "vendor", and its pages
+    # must not be cached. Stays above the image/font regex, as the first match wins.
+    location ~ ^/vendor/katex/\d {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        access_log off;
+    }
+
     # --- Cache: images and fonts ---
-    location ~* \.(webp|png|jpg|jpeg|gif|ico|svg|woff2|woff|ttf)$ {
+    location ~* \.(avif|webp|png|jpg|jpeg|gif|ico|svg|woff2|woff|ttf)$ {
         add_header Cache-Control "public, max-age=86400";
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
         add_header X-Content-Type-Options "nosniff" always;

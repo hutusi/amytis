@@ -183,6 +183,7 @@ Content renderers:
 Post & series surfaces:
 
 - `RenderPostPage` — shared body for the two canonical-post routes (`/posts/[slug]` and prefixed `[slug]/[postSlug]`): owns the JSON-LD script, the simple-layout branch, and the related/adjacent/backlinks assembly. Detail-route metadata goes through `buildArticleMetadata` in `src/lib/metadata.ts`.
+- `IntentLink` (client) — `next/link` that prefetches on hover, focus or touch instead of on scroll. For cards, list rows and tag chips; navigation keeps `Link`.
 - `Breadcrumbs` (server) — the trail above a post or book chapter, built by `src/lib/breadcrumbs.ts`: Series › series › post for a series post (when the `series` feature is on), else Posts › post; Books › book › part or each enclosing section (plain text, no pages) › chapter. Localized hrefs and labels; the current page is last, `aria-current` and truncated. The same items feed a `BreadcrumbList` node in the page's JSON-LD `@graph` (`buildPostJsonLd` / `buildBookChapterJsonLd`), minus the steps without a page, which Google requires to have a URL. Rendered outside the indexed header and the immersive overlay; `layout: simple` posts and static pages get none. Notes and flow days use the same component: where their trail sits in a `hidden lg:block` sidebar (`NoteSidebar`, `FlowCalendarSidebar`), an `lg:hidden` copy above the article covers phones.
 - `PostLayout` / `SimpleLayout` — post page layouts with TOC, series sidebar, external links, comments
 - `PostList` — card-based post listing with thumbnails, metadata, excerpts, tags
@@ -221,9 +222,9 @@ types → io/cache → series-metadata → parse → posts → series → {relat
                                           ↘ books / flows / notes (leaf domains)
 ```
 
-- `types.ts` — `PostData`, `Heading`, `CollectionContext`, … Zero runtime imports, so client components can type-import without dragging `fs` into the bundle.
+- `types.ts` — `PostData`, `Heading`, `CollectionContext`, … Zero runtime imports, so client components can type-import without dragging `fs` into the bundle. Also `ClientSafe<T>`, the prop type for client components that render content records: everything such a component receives is serialized into the page, so a full post would ship its whole source. `ClientSafe` makes that a type error; project first with `toPostListItems`, `toNoteListItems`, `toFlowIndexItems` or `toPostNavItems`.
 - `io.ts` — content directory constants, filename conventions, and `readUtf8File` (the ONLY `fs.readFileSync` in the layer; carries the `turbopackIgnore` annotation, enforced by a guard test in `io.test.ts`).
-- `cache.ts` — `createMemo` / `createKeyedMemo` (env-keyed, cache in dev too) and `createProdMemo` (prod-only; dev recomputes for HMR freshness). The two flavors are deliberate — do not merge them.
+- `cache.ts` — `createMemo` / `createKeyedMemo` (env-keyed, cache in dev too; under `next dev` they start over when a file in `content/` changes, checked at most once a second) and `createProdMemo` (prod-only; dev recomputes on every call). The two flavors are deliberate — do not merge them.
 - `series-metadata.ts` — series index discovery (`resolveSeriesIndexInfo`, `getSeriesContentEntries` with the mixed-format/duplicate-slug throws) plus `getSeriesTitle` / `getSeriesAuthors`, read directly from index files. This is what keeps parse↔series acyclic: nothing here imports `parse.ts`.
 - `schema.ts` — shared frontmatter fields (`dateField`, `draftField`, `tagsField`) and `invalidFrontmatterError` (all invalid-frontmatter throws embed the Zod field details in the Error message, not just stdout).
 - `cover-image.ts` — `normalizeCoverImage`, the single relative-cover-image → public-path normalization used by `parse.ts` and `books.ts` (leaf module, keeps the graph acyclic).
@@ -233,7 +234,7 @@ types → io/cache → series-metadata → parse → posts → series → {relat
 - `series.ts` — `getSeriesData`, `getSeriesPosts`, `getAllSeries`, `getFeaturedSeries`, `getSeriesLatestPostDate`, `resolveSeriesAuthors`, and the collection queries (`getCollectionPosts`, `getCollectionsForPost`). Collections live here, not in their own module: a collection IS a series folder (`type: collection`), and splitting them would create an import cycle.
 - `books.ts` / `flows.ts` / `notes.ts` — self-contained leaf domains (schema + discovery + queries each).
 - `related.ts` — `getRelatedPosts`, `getAdjacentPosts` (series-aware adjacency).
-- `discovery.ts` — cross-content aggregates: `getAllTags`, `buildSlugRegistry` (wikilink targets), `getBacklinks`.
+- `discovery.ts` — cross-content aggregates: `getAllTags`, `buildSlugRegistry` (wikilink targets), `getBacklinks`. Which `[[links]]` a document contains is decided by `findWikilinks` in `src/lib/wikilinks.ts`, shared with the knowledge graph. It runs `MarkdownRenderer`'s remark plugins, so add a new one to both; `wikilinks.test.tsx` compares it with the rendered page. Backlink quotes are cut from the text it returns, not from the Markdown source.
 - Text metrics: `src/lib/text-metrics.ts` owns reading-time, word-count, excerpt, and heading extraction for **all** formats. The Markdown pipeline, the JS rST fallback (`rst.ts`), and the Python rST renderer (`rst-renderer.ts`, via the `…FromText` plain-text variants) share its tokenizer and pacing constants, so the metrics can never disagree across pipelines.
 
 ## Feeds

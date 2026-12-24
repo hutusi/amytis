@@ -168,6 +168,40 @@ export function isRstFilename(name: string): boolean {
   return name.endsWith('.rst');
 }
 
+/**
+ * Changes whenever a content file under `root` is added, removed, renamed or
+ * edited. Reads sizes and modification times, not the files, so it is cheap
+ * enough to repeat while `next dev` runs (see cache.ts).
+ */
+export function contentFingerprint(root: string = pagesDirectory): string {
+  const parts: string[] = [];
+  const list = (dir: string) => {
+    try {
+      return fs.readdirSync(dir, { withFileTypes: true });
+    } catch (error) {
+      // No such folder, or since its parent was listed it was removed, or
+      // replaced by a file.
+      const { code } = error as NodeJS.ErrnoException;
+      if (code === 'ENOENT' || code === 'ENOTDIR') return [];
+      throw error;
+    }
+  };
+  const walk = (dir: string) => {
+    for (const entry of list(dir)) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (isMarkdownFilename(entry.name) || isRstFilename(entry.name)) {
+        // Gone between the listing and here: the next check sees it missing.
+        const stat = fs.statSync(fullPath, { throwIfNoEntry: false });
+        if (stat) parts.push(`${fullPath}:${stat.size}:${stat.mtimeMs}`);
+      }
+    }
+  };
+  walk(root);
+  return parts.join('\n');
+}
+
 /** Split a `YYYY-MM-DD-slug` file name into slug + date (honoring `posts.includeDateInUrl`). */
 export function parseSlugAndDate(rawName: string): { slug: string; dateFromFileName?: string } {
   const dateRegex = /^(\d{4}-\d{2}-\d{2})-(.*)$/;
