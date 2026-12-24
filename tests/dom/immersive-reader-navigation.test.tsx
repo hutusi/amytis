@@ -78,8 +78,11 @@ describe('leaving the page while the immersive reader is open', () => {
   });
 
   test('entering on a page without a reader changes nothing', () => {
-    render(<Site page="series index" />);
+    // As ?immersive=1 does there. Nor may it open the reader on a later page.
+    const { rerender } = render(<Site page="series index" />);
     fireEvent.click(screen.getByText('enter'));
+    expect(state()).toEqual(CLOSED);
+    rerender(<Site page="part-1" />);
     expect(state()).toEqual(CLOSED);
   });
 });

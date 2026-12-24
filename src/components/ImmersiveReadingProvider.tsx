@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { getImmersiveUrl } from '@/lib/urls';
 import { DEFAULT_PREFS, readStoredPrefs, writeStoredPrefs } from '@/lib/immersive-reading-prefs';
 
@@ -61,11 +62,14 @@ export function ImmersiveReadingProvider({ children }: { children: ReactNode }) 
   // one is on screen, and leaving for a page without one ends the mode.
   // Between two posts or chapters one reader leaves and the next arrives in
   // the same update, so the count doesn't reach 0 and the mode stays on.
+  // On a page that never had a reader, `?immersive=1` still switches the mode
+  // on: it ends with that page, or a later post would open in the reader.
   const [readers, setReaders] = useState(0);
   const onScreen = readers > 0;
-  const [wasOnScreen, setWasOnScreen] = useState(false);
-  if (onScreen !== wasOnScreen) {
-    setWasOnScreen(onScreen);
+  const pathname = usePathname();
+  const [last, setLast] = useState({ onScreen, pathname });
+  if (onScreen !== last.onScreen || pathname !== last.pathname) {
+    setLast({ onScreen, pathname });
     if (!onScreen) {
       setEnabled(false);
       setPrefsPanelOpen(false);
