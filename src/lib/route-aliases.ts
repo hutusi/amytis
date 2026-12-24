@@ -356,7 +356,7 @@ export function resolveSeriesListingPrefix(prefix: string, locale: string = DEFA
   const customPaths = getSeriesCustomPaths();
   return (
     Object.entries(customPaths).find(([, path]) => path === prefix)?.[0] ??
-    (getSeriesAutoPaths() && !Object.hasOwn(customPaths, prefix) && getSeriesData(prefix, locale) ? prefix : undefined)
+    (getSeriesAutoPaths() && !Object.hasOwn(customPaths, prefix) && isSeriesListed(prefix, locale) ? prefix : undefined)
   );
 }
 

@@ -8,7 +8,7 @@ import {
   getTwinPage,
   getTwinPost,
 } from './content/posts';
-import { getAllSeries, getSeriesData, isSeriesListed } from './content/series';
+import { getAllSeries, isSeriesListed } from './content/series';
 import { getAllBooks, getBookChapter, getBookData, type BookChapterData, type BookData } from './content/books';
 import { getAllNotes, getNoteBySlug, getTwinNote, type NoteData } from './content/notes';
 import { createKeyedMemo } from './content/cache';
@@ -165,14 +165,12 @@ export function resolveLocalizedPath(locale: string, segments: string[]): Locali
 
   if (first === 'series') {
     if (!kindEnabled('series')) return null; // mirrors series/[slug]'s feature gate
-    if (n === 2) {
-      const data = resolveFromParam(segments[1], slug => getSeriesData(slug, locale));
-      return data ? { kind: 'seriesPage', locale, seriesSlug: data.slug, page: 1 } : null;
-    }
+    const seriesSlug = resolveFromParam(segments[1], slug => isSeriesListed(slug, locale) ? slug : null);
+    if (!seriesSlug) return null;
+    if (n === 2) return { kind: 'seriesPage', locale, seriesSlug, page: 1 };
     if (n === 4 && safeDecodeParam(segments[2]) === 'page') {
-      const data = resolveFromParam(segments[1], slug => getSeriesData(slug, locale));
       const page = parsePageNumber(segments[3]);
-      return data && page ? { kind: 'seriesPage', locale, seriesSlug: data.slug, page } : null;
+      return page ? { kind: 'seriesPage', locale, seriesSlug, page } : null;
     }
     return null;
   }
