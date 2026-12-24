@@ -2,7 +2,6 @@ import { siteConfig } from '../../site.config';
 import type { PostData } from './content/types';
 import {
   getAllPages,
-  getAllPagesIncludingUnpublished,
   getAllPosts,
   getListingPosts,
   getPageBySlug,
@@ -22,18 +21,15 @@ import {
   getNoteUrl,
   getPostUrl,
   getPostsBasePath,
-  getSeriesAutoPaths,
-  getSeriesCustomPaths,
   getSeriesListUrl,
   getSeriesUrl,
   getStaticPageUrl,
   localizeUrl,
   splitLocaleFromPath,
-  validateSeriesAutoPaths,
   withTrailingSlash,
 } from './urls';
 import { pageCount, pageNumbers } from './pagination';
-import { resolvePrefixedPost, resolveSeriesListingPrefix, seriesListingPrefixes } from './route-aliases';
+import { resolvePrefixedPost, resolveSeriesListingPrefix, seriesListingPrefixes, validateSeriesPrefixes } from './route-aliases';
 import { resolveFromParam, safeDecodeParam, withDevEncodedVariants } from './route-params';
 import { isFeatureEnabled } from './features';
 
@@ -217,21 +213,11 @@ export function localeHomeParams(): { slug: string }[] {
     .map(locale => ({ slug: locale }));
 }
 
-/** Per-tree collision validation, mirroring prefixedPostParams for the default tree. */
-function validateLocaleSeriesPaths(locale: string): void {
-  if (!getSeriesAutoPaths()) return;
-  const pageSlugSet = getAllPagesIncludingUnpublished(locale).map(p => p.slug);
-  validateSeriesAutoPaths(Object.keys(getAllSeries(locale)), [
-    ...pageSlugSet,
-    ...Object.values(getSeriesCustomPaths()),
-  ]);
-}
-
 /** `[slug]/[postSlug]` additions: /<locale>/<x> — pages, section roots, series prefixes. */
 export function localeSecondLevelParams(): { slug: string; postSlug: string }[] {
   const params: { slug: string; postSlug: string }[] = [];
   for (const locale of getNonDefaultLocales()) {
-    validateLocaleSeriesPaths(locale);
+    validateSeriesPrefixes(locale);
     for (const page of getAllPages(locale)) {
       params.push({ slug: locale, postSlug: page.slug });
     }

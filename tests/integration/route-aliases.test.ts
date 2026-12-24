@@ -15,6 +15,7 @@ import {
 } from '../../src/lib/route-aliases';
 import { getAllPages, getAllPosts } from '../../src/lib/content/posts';
 import { getAllSeries, getCollectionPosts, getSeriesPosts } from '../../src/lib/content/series';
+import { localeSecondLevelParams } from '../../src/lib/locale-routes';
 import type { PostData } from '../../src/lib/content/types';
 import PostPage from '../../src/app/posts/[slug]/page';
 import { withDraftSeries, withPosts } from '../helpers/content';
@@ -137,6 +138,28 @@ describe('Integration: route aliases', () => {
     test('aliases of single-page series are not emitted', () => {
       const series = [{ slug: 's1', totalPages: 1, redirectFrom: ['/series/old'] }];
       expect(collectSeriesPageAliases(series).size).toBe(0);
+    });
+  });
+
+  describe('a draft series still claims its prefix', () => {
+    // Its published posts are served under it, and in production the series
+    // itself is missing from getAllSeries.
+    const postIn = (series: string, locale: string) =>
+      ({ ...getAllPosts(locale)[0], slug: 'in-a-draft-series', series }) as PostData;
+
+    test('named like a locale, it throws instead of building pages the locale tree hides', () => {
+      withPosts(getAllPosts(), posts => [...posts, postIn('zh', 'en')], () => {
+        expect(() => prefixedPostParams()).toThrow(/Series slug "zh" conflicts with the configured locale prefix/);
+      });
+    });
+
+    test('named like a static page or a section, in either tree', () => {
+      withPosts(getAllPosts(), posts => [...posts, postIn('about', 'en')], () => {
+        expect(() => prefixedPostParams()).toThrow(/Series slug "about" conflicts/);
+      });
+      withPosts(getAllPosts('zh'), posts => [...posts, postIn('books', 'zh')], () => {
+        expect(() => localeSecondLevelParams()).toThrow(/Series slug "books" conflicts/);
+      });
     });
   });
 

@@ -189,6 +189,23 @@ export function seriesListingPrefixes(locale: string): Array<{ prefix: string; s
   return result;
 }
 
+/**
+ * Throws if a series slug of this tree collides with a reserved route, a static
+ * page or a customPaths prefix. A production build leaves draft series out of
+ * getAllSeries, but their published posts are still served under the slug, so
+ * the series those posts name count too.
+ */
+export function validateSeriesPrefixes(locale: string): void {
+  const slugs = new Set([
+    ...Object.keys(getAllSeries(locale)),
+    ...getAllPosts(locale).flatMap(post => post.series ?? []),
+  ]);
+  validateSeriesAutoPaths([...slugs], [
+    ...getAllPagesIncludingUnpublished(locale).map(page => page.slug),
+    ...Object.values(getSeriesCustomPaths()),
+  ]);
+}
+
 // ─── generateStaticParams providers ──────────────────────────────────────────
 
 /** `[slug]`: pages + custom basePath + series custom/auto paths + 1-segment redirectFrom. */
@@ -273,12 +290,7 @@ export function prefixedPostParams(): { slug: string; postSlug: string }[] {
   const params: { slug: string; postSlug: string }[] = [];
   const basePath = getPostsBasePath();
   const allSeries = getAllSeries();
-
-  // Throws if a series slug collides with a reserved route, static page, or customPaths prefix.
-  validateSeriesAutoPaths(Object.keys(allSeries), [
-    ...getAllPagesIncludingUnpublished().map(p => p.slug),
-    ...Object.values(getSeriesCustomPaths()),
-  ]);
+  validateSeriesPrefixes(DEFAULT_LOCALE);
 
   // Every published post at its own URL. Read from the post, not from the
   // series lists: those leave out a draft series, whose posts are still listed.
