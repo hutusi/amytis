@@ -198,11 +198,11 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       });
     });
 
-    test('the quoted context surrounds the link, also when its target is written with a character reference', () => {
-      const content = `Unrelated opening.\n\n${'Filler words. '.repeat(20)}Close by: [[q&amp;a]] is the link.`;
+    test('the quoted context surrounds the link and reads like the page, without Markdown marks', () => {
+      const content = `Unrelated opening.\n\n${'Filler words. '.repeat(20)}\n\n## Close by\n\n**The link** is [[q&amp;a]] in \`code\`.`;
       const index = indexBacklinks([{ slug: 's', title: 's', type: 'note', url: '/notes/s', content }], new Map([['q&a', { url: '/notes/qa' }]]));
       const [{ context }] = index.get('/notes/qa')!;
-      expect(context).toContain('Close by');
+      expect(context).toEndWith('Close by\nThe link is q&a in code.');
       expect(context).not.toContain('Unrelated');
     });
 

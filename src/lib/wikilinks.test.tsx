@@ -48,6 +48,8 @@ describe('findWikilinks agrees with the rendered page', () => {
     ['nested container titles', ['one', 'one'], '::::tip[A [[one]]]\n:::warning B [[two]]\n[[one]]\n:::\n\n[[one]]\n::::'],
     ['a slide deck title', ['two'], ':::slides[Deck [[one]]]\n![a](./a.png)\n![b](https://example.com/b.png)\n:::\n\n[[two]]'],
     ['only an escaped link', ['one'], '\\[\\[one]]'],
+    ['an escaped reference in the label', ['one'], '[[one|a\\&#93;b]]'],
+    ['escaped opening brackets without an end', [], '\\[\\['.repeat(3)],
     ['a footnote nothing refers to', ['two'], '[[two]]\n\n[^x]: See [[one]].'],
     ['a footnote only an unused one refers to', [], 'Text.\n\n[^x]: See.[^y]\n\n[^y]: See [[one]].'],
     ['footnotes that refer to each other', ['two', 'one'], 'Text.[^x]\n\n[^y]: See [[one]].[^x]\n\n[^x]: [[two]].[^y]'],
@@ -55,6 +57,7 @@ describe('findWikilinks agrees with the rendered page', () => {
     ['maths, only with latex on', ['two'], { content: 'Is $x[[one]]$ and [[two]].\n\n$$ [[one]] $$', latex: true }],
     ['the same without latex', ['one', 'two', 'one'], 'Is $x[[one]]$ and [[two]].\n\n$$ [[one]] $$'],
     ['rST through the fallback', ['one'], { content: 'See [[one]] and ``[[two]]``.', sourceFormat: 'rst' }],
+    ['an rST :doc: target with brackets', ['one'], { content: 'See :doc:`[one]]`.', sourceFormat: 'rst' }],
     ['rST through docutils', [], { content: 'See [[one]].', sourceFormat: 'rst', renderedHtml: '<p>See [[one]].</p>' }],
   ];
 
@@ -65,27 +68,22 @@ describe('findWikilinks agrees with the rendered page', () => {
   });
 });
 
-describe('findWikilinks positions', () => {
-  test.each([
-    ['`code` 中文 [[slug|Name]] end', ['[[slug|Name]]']],
-    ['`[[slug]]` first, then [[slug]]', ['[[slug]]']],
-    ['| a |\n|---|\n| [[slug\\|Name]] |', ['[[slug\\|Name]]']],
-    ['[[a]] me@example.com [[b]] [[a]]', ['[[a]]', '[[b]]', '[[a]]']],
-    ['[^x]: Note [[a]].\n\nText [[b]].[^x]', ['[[b]]', '[[a]]']],
-    ['First paragraph.\n\nThen [[a&amp;b]] and [[c]].', ['[[a&amp;b]]', '[[c]]']],
-    ['One [[a&amp;b]], two [[c]], three [[a&b]].', ['[[a&amp;b]]', '[[c]]', '[[a&b]]']],
-    ['[[a]] `[[b]]` me@example.com [[b]] [[a]]', ['[[a]]', '[[b]]', '[[a]]']],
-    ['`[[b]]` [[a&amp;b]] me@example.com [[b]]', ['[[a&amp;b]]', '[[b]]']],
-    // The page makes a link of these too, so the next one must keep its place.
-    ['\\[\\[a]] then [[b]]', ['\\[\\[a]]', '[[b]]']],
-    ['[[a]] \\[[b\\]] [[c]] [[d]]', ['[[a]]', '\\[[b\\]]', '[[c]]', '[[d]]']],
-    ['&#91;&lbrack;a&#x5D;] then [[b&#124;B]] [[c]]', ['&#91;&lbrack;a&#x5D;]', '[[b&#124;B]]', '[[c]]']],
-  ])('%s', (content, written) => {
-    const { source, links } = findWikilinks({ content });
-    expect(links.map(({ start, end }) => source.slice(start, end))).toEqual(written);
-    // Never the code sample, which is spelled the same.
-    expect(links.filter(({ start }) => source[start - 1] === '`')).toEqual([]);
-  });
+test('the text to quote reads like the page, with each link in its place', () => {
+  const quoted = (content: string, document: Partial<WikilinkDocument> = {}) => {
+    const { text, links } = findWikilinks({ content, ...document });
+    return links.reduceRight((all, { start, end }) => `${all.slice(0, start)}<${all.slice(start, end)}>${all.slice(end)}`, text).trim();
+  };
+  expect(quoted('## A *title*\n\n- **[[one]]** and `code`\n- [[two| the second ]],\\\n  a [site](https://example.com)'))
+    .toBe('A title\n<one> and code\n<the second>, a site');
+  expect(quoted('| a | b |\n|---|---|\n| [[one\\|Name]] | x<br>y |')).toBe('a\nb\n<Name>\nx y');
+  expect(quoted('[^x]: Note [[one]].\n\nText [[two]].[^x]')).toBe('Text <two>.\nNote <one>.');
+  expect(quoted('Mass $E=mc^2$ [[one]]', { latex: true })).toBe('Mass E=mc^2 <one>');
+  // However a target or its brackets are written, and beside a code sample that
+  // reads the same.
+  expect(quoted('[[a&amp;b]] [[c]] [[a&b]]')).toBe('<a&b> <c> <a&b>');
+  expect(quoted('\\[\\[a]] &#91;&lbrack;b&#x5D;] [[c]]')).toBe('<a> <b> <c>');
+  expect(quoted('\\&lbrack;&lbrack;ghost]] then [[one]]')).toBe('&lbrack;[ghost]] then <one>');
+  expect(quoted('`[[a]]` x/me@example.com [[a]] [[a&lt;b]]')).toBe('[[a]] x/me@example.com <a> <a<b>');
 });
 
 test('content a plugin rejects has no links, instead of failing the pages that ask', async () => {

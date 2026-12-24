@@ -2,7 +2,7 @@ import fs from 'fs';
 import { siteConfig } from '../../../site.config';
 import { getPostUrl, getFlowUrl, getNoteUrl, getSeriesUrl, localizeUrl } from '../urls';
 import { isFeatureEnabled } from '../features';
-import { findWikilinks, wikilinkPattern, type WikilinkDocument } from '../wikilinks';
+import { findWikilinks, type WikilinkDocument } from '../wikilinks';
 import { domainDir } from './io';
 import { createMemo, createProdKeyedMemo } from './cache';
 import { getAllPosts, getPostsWithLocaleOriginals } from './posts';
@@ -201,9 +201,6 @@ function extractWikilinkContext(text: string, matchStart: number, matchEnd: numb
   const end = Math.min(text.length, matchEnd + RADIUS);
   let ctx = text.slice(start, end);
 
-  // Replace wikilinks in context with just display text for readability
-  ctx = ctx.replace(wikilinkPattern(), (_, slug, display) => display || slug);
-
   if (start > 0) ctx = ctx.replace(/^[^\s.!?]{1,30}/, '').trimStart();
   if (end < text.length) ctx = ctx.replace(/[^\s.!?]{1,30}$/, '').trimEnd();
 
@@ -226,7 +223,7 @@ export function indexBacklinks(
   const index = new Map<string, BacklinkSource[]>();
   for (const document of documents) {
     const { slug, title, type, url } = document;
-    const { source, links } = findWikilinks(document);
+    const { text, links } = findWikilinks(document);
     for (const { target, start, end } of links) {
       const targetUrl = registry.get(target)?.url;
       if (!targetUrl || targetUrl === url) continue; // broken link, or to itself
@@ -237,7 +234,7 @@ export function indexBacklinks(
       }
       // One entry per source page, however often it links.
       if (sources.some(existing => existing.url === url)) continue;
-      sources.push({ slug, title, type, url, context: extractWikilinkContext(source, start, end) });
+      sources.push({ slug, title, type, url, context: extractWikilinkContext(text, start, end) });
     }
   }
   return index;
