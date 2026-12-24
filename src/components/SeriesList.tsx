@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { resolveActiveCollection } from '@/lib/collections';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { CollectionContext, PostNavItem } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
 import { getPostUrl, getPostUrlInCollection, localizeUrl } from '@/lib/urls';
@@ -119,7 +120,7 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
                     </span>
                   </div>
                 ) : (
-                  <Link
+                  <IntentLink
                     href={postHref(post)}
                     className="group flex items-center gap-3 py-1.5 px-2 -mx-2 rounded-lg hover:bg-surface-soft no-underline transition-colors"
                   >
@@ -137,7 +138,7 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
                     }`}>
                       {post.title}
                     </span>
-                  </Link>
+                  </IntentLink>
                 )}
               </li>
             );

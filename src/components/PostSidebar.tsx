@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { resolveActiveCollection } from '@/lib/collections';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { Heading, CollectionContext, PostNavItem } from '@/lib/content/types';
 import { getPostUrl, getPostUrlInCollection, localizeUrl } from '@/lib/urls';
 import { useLanguage } from './LanguageProvider';
@@ -134,7 +135,7 @@ export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionCont
 
                     return (
                       <li key={getPostUrl(post)} ref={isCurrent ? currentItemRef : undefined} className="relative">
-                        <Link
+                        <IntentLink
                           href={postHref(post)}
                           className={`group flex items-start gap-3 py-2 px-2 -mx-2 rounded-lg no-underline transition-all duration-200 ${
                             isCurrent ? 'bg-accent/5' : 'hover:bg-surface-soft'
@@ -161,7 +162,7 @@ export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionCont
                               {post.title}
                             </span>
                           </div>
-                        </Link>
+                        </IntentLink>
                       </li>
                     );
                   })}

@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { resolveActiveCollection } from '@/lib/collections';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { CollectionContext, Heading, PostNavItem } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
 import { useImmersiveReading } from './ImmersiveReadingProvider';
@@ -104,7 +105,7 @@ export default function ImmersiveSeriesSidebar({
             const isPast = index < currentIndex;
             return (
               <li key={getPostUrl(post)} ref={isCurrent ? currentItemRef : undefined}>
-                <Link
+                <IntentLink
                   href={postHref(post)}
                   className={`block py-2 px-3 rounded-lg text-sm no-underline transition-all duration-200 ${
                     isCurrent
@@ -116,7 +117,7 @@ export default function ImmersiveSeriesSidebar({
                   aria-current={isCurrent ? 'page' : undefined}
                 >
                   {post.title}
-                </Link>
+                </IntentLink>
                 {isCurrent && <InlineBookToc headings={headings} />}
               </li>
             );

@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { BookTocItem, BookTocSection, BookChapterRef, BookChapterEntry } from '@/lib/content/books';
 import type { Heading } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
@@ -179,7 +180,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
 
     return (
       <li key={key ?? ch.id} ref={isCurrent ? currentItemRef : undefined}>
-        <Link
+        <IntentLink
           href={localizeUrl(getBookChapterUrl(bookSlug, ch.id), language)}
           className={`block py-2 px-3 rounded-lg text-sm no-underline transition-all duration-200 ${
             isCurrent
@@ -191,7 +192,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
           aria-current={isCurrent ? 'page' : undefined}
         >
           {ch.title}
-        </Link>
+        </IntentLink>
         {isCurrent && <InlineBookToc headings={headings} />}
       </li>
     );
