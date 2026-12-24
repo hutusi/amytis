@@ -25,7 +25,7 @@ import Breadcrumbs from '@/components/Breadcrumbs';
 import type { BreadcrumbItem } from '@/lib/breadcrumbs';
 import { siteConfig } from '../../site.config';
 import { categoryLabel, getTranslator } from '@/lib/i18n';
-import { absoluteUrl, getAuthorUrl, getPostUrl, getStaticPageUrl } from '@/lib/urls';
+import { absoluteUrl, getAuthorUrl, getPostUrl, getStaticPageUrl, localizeUrl } from '@/lib/urls';
 
 interface PostLayoutProps {
   post: PostData;
@@ -52,7 +52,7 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
   const isStaticPage = commentCategory === 'staticPages';
   // Comment threads are keyed on this URL's exact form: no trailing slash, and
   // never a doubled one.
-  const postUrl = absoluteUrl(isStaticPage ? getStaticPageUrl(post.slug) : getPostUrl(post));
+  const postUrl = absoluteUrl(isStaticPage ? localizeUrl(getStaticPageUrl(post.slug), locale) : getPostUrl(post));
   const commentSlug = isStaticPage ? `pages/${post.slug}` : post.slug;
   const bodyRenderer = post.sourceFormat === 'rst'
     ? <RstRenderer content={post.content} html={post.renderedHtml} latex={post.latex} slug={post.imageBaseSlug} slugRegistry={slugRegistry} locale={locale} />

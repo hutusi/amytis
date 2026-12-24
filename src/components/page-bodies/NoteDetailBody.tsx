@@ -1,9 +1,8 @@
 import { buildSlugRegistry, getBacklinks } from '@/lib/content/discovery';
 import { getNoteBySlug, getAdjacentNotes } from '@/lib/content/notes';
 import { notFound } from 'next/navigation';
-import { siteConfig } from '../../../site.config';
 import { getTranslator } from '@/lib/i18n';
-import { getNoteUrl, getNotesListUrl, localizeUrl } from '@/lib/urls';
+import { absoluteUrl, getNoteUrl, getNotesListUrl, localizeUrl } from '@/lib/urls';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import NoteSidebar from '@/components/NoteSidebar';
 import Tag from '@/components/Tag';
@@ -30,13 +29,14 @@ export default function NoteDetailBody({ locale, noteSlug }: NoteDetailBodyProps
   if (!note) notFound();
 
   const slugRegistry = buildSlugRegistry(locale);
-  const backlinks = getBacklinks(localizeUrl(getNoteUrl(note.slug), locale), locale);
+  const notePath = localizeUrl(getNoteUrl(note.slug), locale);
+  const backlinks = getBacklinks(notePath, locale);
   const { prev, next } = getAdjacentNotes(note.slug, locale);
 
   const showToc = note.toc !== false && note.headings.length > 0;
   const visibleBacklinks = note.backlinks !== false ? backlinks : [];
   const showSidebar = showToc || visibleBacklinks.length > 0;
-  const noteUrl = `${siteConfig.baseUrl}${localizeUrl(getNoteUrl(note.slug), locale)}`;
+  const noteUrl = absoluteUrl(notePath);
 
   const trail = [{ label: t('notes'), href: localizeUrl(getNotesListUrl(), locale) }, { label: note.title }];
   const breadcrumb = <Breadcrumbs items={trail} locale={locale} />;

@@ -43,7 +43,7 @@ export default function RenderPostPage({ post, locale }: { post: PostData; local
   const slugRegistry = buildSlugRegistry(post.locale);
 
   if (layout === 'simple') {
-    return <>{jsonLdScript}<SimpleLayout post={post} slugRegistry={slugRegistry} /></>;
+    return <>{jsonLdScript}<SimpleLayout post={post} slugRegistry={slugRegistry} pagePath={getPostUrl(post)} /></>;
   }
 
   const relatedPosts = getRelatedPosts(post);
