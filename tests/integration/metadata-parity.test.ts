@@ -13,6 +13,7 @@ import { generateMetadata as seriesIndex } from '../../src/app/series/page';
 import { generateMetadata as bookDetail } from '../../src/app/books/[slug]/page';
 import { generateMetadata as chapterDetail } from '../../src/app/books/[slug]/[...chapter]/page';
 import { generateMetadata as booksIndex } from '../../src/app/books/page';
+import { resolveLocaleValue } from '../../src/lib/i18n';
 import { notesListingMetadata } from '../../src/lib/page-metadata';
 import { siteConfig } from '../../site.config';
 
@@ -124,10 +125,11 @@ describe('later pages of a listing', () => {
   // Without a description of its own the page inherits the root layout's,
   // which is in the default language.
   test('describe the site in their own language', async () => {
-    const { description } = siteConfig;
-    expect((await postsPage(p({ page: '2' }))).description).toBe(description.en);
-    expect((await zh('posts', 'page', '2')).description).toBe(description.zh);
-    expect(notesListingMetadata('zh', 2).description).toBe(description.zh);
+    const description = (locale: string) => resolveLocaleValue(siteConfig.description, locale);
+    expect(description('zh')).not.toBe(description('en'));
+    expect((await postsPage(p({ page: '2' }))).description).toBe(description('en'));
+    expect((await zh('posts', 'page', '2')).description).toBe(description('zh'));
+    expect(notesListingMetadata('zh', 2).description).toBe(description('zh'));
   });
 
   test('a series page 2 is its own canonical page', async () => {
