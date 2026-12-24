@@ -49,7 +49,8 @@ export default function ImmersiveReader({
   sidebar,
   children,
 }: ImmersiveReaderProps) {
-  const { fontSize, readingTheme, columnWidth, sidebarOpen } = useImmersiveReading();
+  const { fontSize, readingTheme, columnWidth, sidebarOpen, registerReader } = useImmersiveReading();
+  useEffect(() => registerReader(), [registerReader]);
 
   const mainRef = useRef<HTMLElement>(null);
   const [progress, setProgress] = useState(0);

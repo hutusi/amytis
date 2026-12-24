@@ -25,6 +25,8 @@ interface ImmersiveReadingContextValue {
   togglePrefsPanel: () => void;
   closePrefsPanel: () => void;
   resetPrefs: () => void;
+  /** For ImmersiveReader: say it is on screen, and get the function that says it left. */
+  registerReader: () => () => void;
 }
 
 const ImmersiveReadingContext = createContext<ImmersiveReadingContextValue | undefined>(undefined);
@@ -38,6 +40,27 @@ export function ImmersiveReadingProvider({ children }: { children: ReactNode }) 
   const [columnWidth, setColumnWidth] = useState<ReadingColumnWidth>(DEFAULT_PREFS.columnWidth);
   const [sidebarOpen, setSidebarOpen] = useState(DEFAULT_PREFS.sidebarOpen);
   const [prefsPanelOpen, setPrefsPanelOpen] = useState(false);
+
+  // The provider outlives the page in it, and not every page under these
+  // layouts has a reader. The menu is hidden and scrolling locked only while
+  // one is on screen, and leaving for a page without one ends the mode.
+  // Between two posts or chapters one reader leaves and the next arrives in
+  // the same update, so the count doesn't reach 0 and the mode stays on.
+  const [readers, setReaders] = useState(0);
+  const onScreen = readers > 0;
+  const [wasOnScreen, setWasOnScreen] = useState(false);
+  if (onScreen !== wasOnScreen) {
+    setWasOnScreen(onScreen);
+    if (!onScreen) {
+      setEnabled(false);
+      setPrefsPanelOpen(false);
+    }
+  }
+  const registerReader = useCallback(() => {
+    setReaders(count => count + 1);
+    return () => setReaders(count => count - 1);
+  }, []);
+  const hidesChrome = enabled && onScreen;
 
   const enter = useCallback(() => setEnabled(true), []);
   const exit = useCallback(() => {
@@ -88,7 +111,7 @@ export function ImmersiveReadingProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    if (enabled) {
+    if (hidesChrome) {
       root.dataset.immersive = 'true';
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -98,7 +121,7 @@ export function ImmersiveReadingProvider({ children }: { children: ReactNode }) 
       };
     }
     delete root.dataset.immersive;
-  }, [enabled]);
+  }, [hidesChrome]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -152,6 +175,7 @@ export function ImmersiveReadingProvider({ children }: { children: ReactNode }) 
         togglePrefsPanel,
         closePrefsPanel,
         resetPrefs,
+        registerReader,
       }}
     >
       {children}

@@ -1,4 +1,5 @@
 import { describe, test, expect, spyOn } from 'bun:test';
+import { useEffect } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import {
   ImmersiveReadingProvider,
@@ -15,10 +16,18 @@ import { DEFAULT_PREFS, STORAGE_KEY, type StoredPrefs } from '@/lib/immersive-re
 // deep link) is NOT tested here - it depends on next/navigation's
 // useSearchParams/useRouter and belongs to a separate component anyway.
 
+// Stands in for ImmersiveReader, which pages render while the mode is on.
+function Reader() {
+  const { registerReader } = useImmersiveReading();
+  useEffect(() => registerReader(), [registerReader]);
+  return null;
+}
+
 function Probe() {
   const ctx = useImmersiveReading();
   return (
     <div>
+      {ctx.enabled && <Reader />}
       <span data-testid="enabled">{String(ctx.enabled)}</span>
       <span data-testid="fontSize">{ctx.fontSize}</span>
       <span data-testid="readingTheme">{ctx.readingTheme}</span>
