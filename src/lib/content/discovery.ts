@@ -214,16 +214,17 @@ type BacklinkDocument = WikilinkDocument & Omit<BacklinkSource, 'context'>;
  * Who links to each page, by the page's URL. The registry decides which page
  * a link opens, as it does for the rendered link: aliases reach their note,
  * and of posts that share a slug only the one [[slug]] opens gets the
- * backlink. Pure; exported for tests.
+ * backlink. It also gives the title a quoted link reads as. Pure; exported
+ * for tests.
  */
 export function indexBacklinks(
   documents: BacklinkDocument[],
-  registry: ReadonlyMap<string, Pick<SlugRegistryEntry, 'url'>>,
+  registry: ReadonlyMap<string, Pick<SlugRegistryEntry, 'url' | 'title'>>,
 ): Map<string, BacklinkSource[]> {
   const index = new Map<string, BacklinkSource[]>();
   for (const document of documents) {
     const { slug, title, type, url } = document;
-    const { text, links } = findWikilinks(document);
+    const { text, links } = findWikilinks(document, registry);
     for (const { target, start, end } of links) {
       const targetUrl = registry.get(target)?.url;
       if (!targetUrl || targetUrl === url) continue; // broken link, or to itself

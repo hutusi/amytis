@@ -8,18 +8,23 @@ import { findWikilinks, type WikilinkDocument } from './wikilinks';
 const targets = (document: WikilinkDocument) => findWikilinks(document).links.map(link => link.target);
 
 const registry = new Map<string, SlugRegistryEntry>(
-  ['one', 'two', '__bold__'].map(slug => [slug, { url: `/notes/${slug}`, type: 'note', title: slug }]),
+  ['one', 'two', '__bold__'].map(slug => [slug, { url: `/notes/${slug}`, type: 'note', title: `The "${slug}" & co.` }]),
 );
 
-/** The targets the page really links to: resolved ones by URL, broken ones by their title. */
-async function renderedTargets({ content, latex, sourceFormat, renderedHtml }: WikilinkDocument): Promise<string[]> {
+/**
+ * The links the page really has, each with its label as HTML. The target of a
+ * resolved one is read from its URL, of a broken one from its title.
+ */
+async function renderedLinks({ content, latex, sourceFormat, renderedHtml }: WikilinkDocument) {
   const html = await renderAsync(
     sourceFormat === 'rst'
       ? <RstRenderer content={content} html={renderedHtml} latex={latex} slugRegistry={registry} />
       : <MarkdownRenderer content={content} latex={latex} slugRegistry={registry} />,
   );
-  return [...html.matchAll(/<(?:a|span)\b[^>]*\bwikilink--[^>]*>/g)]
-    .map(([tag]) => (/href="\/notes\/([^"/]+)/.exec(tag) ?? /title="\[\[(.+?)\]\]/.exec(tag))![1]);
+  return [...html.matchAll(/(<(a|span)\b[^>]*\bwikilink--[^>]*>)(.*?)<\/\2>/g)].map(([, tag, , label]) => ({
+    target: (/href="\/notes\/([^"/]+)/.exec(tag) ?? /title="\[\[(.+?)\]\]/.exec(tag))![1],
+    label,
+  }));
 }
 
 describe('findWikilinks agrees with the rendered page', () => {
@@ -63,8 +68,10 @@ describe('findWikilinks agrees with the rendered page', () => {
 
   test.each(cases)('%s', async (_name, expected, input) => {
     const document = typeof input === 'string' ? { content: input } : input;
-    expect(await renderedTargets(document)).toEqual(expected);
-    expect(targets(document)).toEqual(expected);
+    const rendered = await renderedLinks(document);
+    expect(rendered.map(link => link.target)).toEqual(expected);
+    const { text, links } = findWikilinks(document, registry);
+    expect(links.map(({ target, start, end }) => ({ target, label: Bun.escapeHTML(text.slice(start, end)) }))).toEqual(rendered);
   });
 });
 
@@ -88,6 +95,6 @@ test('the text to quote reads like the page, with each link in its place', () =>
 
 test('content a plugin rejects has no links, instead of failing the pages that ask', async () => {
   const content = ':::slides\nNot an image: [[one]]\n:::';
-  await expect(renderedTargets({ content })).rejects.toThrow(/only images can go inside a deck/);
+  await expect(renderedLinks({ content })).rejects.toThrow(/only images can go inside a deck/);
   expect(targets({ content })).toEqual([]);
 });

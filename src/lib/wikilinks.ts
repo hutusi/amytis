@@ -17,6 +17,11 @@ export function wikilinkPattern(): RegExp {
   return /\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g;
 }
 
+/** What a wikilink reads as, on the page and in a quote: its display text, else the title of the page it opens, else its target. */
+export function wikilinkLabel(target: string, display: string | undefined, title: string | undefined): string {
+  return display?.trim() || title || target;
+}
+
 /** The fields of a post, note or flow that decide how its body is rendered. */
 export interface WikilinkDocument {
   content: string;
@@ -70,12 +75,16 @@ const TEXT_BLOCKS = new Set<Nodes['type']>(['paragraph', 'heading', 'tableCell',
  * HTML, a comment or a container's title is no link, and so no backlink and no
  * graph edge either. wikilinks.test.tsx holds this against the rendered page.
  *
- * `text` is what the parsed page says, without Markdown marks, and each link in
- * it reads as its label or else its target. Don't quote from the source
- * instead: finding a parsed link there again means undoing every way Markdown
- * can write it.
+ * `text` is what the parsed page says, without Markdown marks. Don't quote from
+ * the source instead: finding a parsed link there again means undoing every way
+ * Markdown can write it. To quote `text`, pass the slug registry the page is
+ * rendered with: a link without display text reads as its page's title. The
+ * targets are the same without it.
  */
-export function findWikilinks(document: WikilinkDocument): { text: string; links: Wikilink[] } {
+export function findWikilinks(
+  document: WikilinkDocument,
+  registry?: ReadonlyMap<string, { title: string }>,
+): { text: string; links: Wikilink[] } {
   const source = renderedMarkdown(document);
   // Most documents have none: skip the parse.
   if (!MAY_HOLD_WIKILINK.test(source)) return { text: '', links: [] };
@@ -95,7 +104,7 @@ export function findWikilinks(document: WikilinkDocument): { text: string; links
         const target = match[1].trim();
         text += node.value.slice(read, match.index);
         const start = text.length;
-        text += match[2]?.trim() || target;
+        text += wikilinkLabel(target, match[2], registry?.get(target)?.title);
         links.push({ target, start, end: text.length });
         read = match.index + match[0].length;
       }

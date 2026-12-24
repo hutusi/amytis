@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Wikilinks Work in Simple-Layout Posts**: a post with `layout: simple` showed `[[target]]` with its brackets, as plain text, although the target listed it as a backlink. It now links, as in other posts.
+- **Backlink Quotes Show Titles**: for a link without display text, such as `[[tailwind-v4]]`, the text quoted beside a backlink showed the slug where the page shows the title. It now shows the title too.
 
 ## [2.4.0] - 2026-12-24
 

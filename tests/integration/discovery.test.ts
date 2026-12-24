@@ -197,9 +197,9 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       // them, here alpha's.
       const post = (series: string, content: string) => ({ slug: 'intro', title: series, type: 'post' as const, url: `/${series}/intro`, content });
       const registry = new Map([
-        ['intro', { url: '/alpha/intro' }],
-        ['target', { url: '/notes/target' }],
-        ['alias', { url: '/notes/target' }],
+        ['intro', { url: '/alpha/intro', title: 'Intro' }],
+        ['target', { url: '/notes/target', title: 'Target' }],
+        ['alias', { url: '/notes/target', title: 'Target' }],
       ]);
       const sources = (index: ReturnType<typeof indexBacklinks>, url: string) => (index.get(url) ?? []).map(b => b.url);
 
@@ -215,11 +215,11 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       });
     });
 
-    test('the quoted context surrounds the link and reads like the page, without Markdown marks', () => {
+    test('the quoted context surrounds the link and reads like the page: its title, no Markdown marks', () => {
       const content = `Unrelated opening.\n\n${'Filler words. '.repeat(20)}\n\n## Close by\n\n**The link** is [[q&amp;a]] in \`code\`.`;
-      const index = indexBacklinks([{ slug: 's', title: 's', type: 'note', url: '/notes/s', content }], new Map([['q&a', { url: '/notes/qa' }]]));
+      const index = indexBacklinks([{ slug: 's', title: 's', type: 'note', url: '/notes/s', content }], new Map([['q&a', { url: '/notes/qa', title: 'Questions & Answers' }]]));
       const [{ context }] = index.get('/notes/qa')!;
-      expect(context).toEndWith('Close by\nThe link is q&a in code.');
+      expect(context).toEndWith('Close by\nThe link is Questions & Answers in code.');
       expect(context).not.toContain('Unrelated');
     });
 

@@ -1,7 +1,7 @@
 import { visit } from 'unist-util-visit';
 import type { Root, Text, Parent } from 'mdast';
 import type { SlugRegistryEntry } from './content/discovery';
-import { wikilinkPattern } from './wikilinks';
+import { wikilinkLabel, wikilinkPattern } from './wikilinks';
 
 interface WikilinksOptions {
   slugRegistry: Map<string, SlugRegistryEntry>;
@@ -39,7 +39,7 @@ export default function remarkWikilinks({ slugRegistry }: WikilinksOptions) {
 
         const slug = match[1].trim();
         const entry = slugRegistry.get(slug);
-        const display = match[2]?.trim() || entry?.title || slug;
+        const display = wikilinkLabel(slug, match[2], entry?.title);
 
         if (entry) {
           newNodes.push({
