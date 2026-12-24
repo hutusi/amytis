@@ -62,6 +62,7 @@ describe('links of the immersive series reader', () => {
     const picks = { slug: 'picks', title: 'Picks', posts: postsIn('zh').reverse() };
     const hrefs = renderReader('zh', { query: 'collection=picks', collections: [picks] });
     expect(hrefs).toContain('/zh/series/picks');
+    expect(hrefs).not.toContain('/zh/series/demo');
     expect(hrefs).toContain('/zh/demo/part-3?collection=picks&immersive=1');
     const sidebar = screen.getAllByRole('complementary').at(-1)!; // inside the reader's own frame
     expect(within(sidebar).getByText('Picks')).toBeTruthy();

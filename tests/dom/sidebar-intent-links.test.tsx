@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
+import { resolveSeriesScope } from '@/lib/collections';
 import type { PostNavItem } from '@/lib/content/types';
 
 // Next only prefetches in production builds, so what is checked here is what
@@ -100,9 +101,7 @@ describe('sidebar and series list links prefetch on intent only', () => {
       <LanguageProvider>
         <ImmersiveReadingProvider>
           <ImmersiveSeriesSidebar
-            seriesSlug="demo"
-            seriesTitle="Demo Series"
-            posts={posts}
+            scope={resolveSeriesScope({ seriesSlug: 'demo', seriesTitle: 'Demo Series', posts, collectionParam: null, currentUrl: '/demo/part-2/', locale: 'en' })!}
             currentUrl="/demo/part-2/"
           />
         </ImmersiveReadingProvider>

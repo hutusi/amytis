@@ -104,6 +104,18 @@ describe('the reader follows one list', () => {
     });
   });
 
+  for (const standalone of [false, true]) {
+    test(`the collection it was opened from, for a post ${standalone ? 'without a series' : 'of a series'}`, () => {
+      expect(openReader({ page: 'part-1', collection: 'best', standalone })).toEqual({
+        label: 'Best', series: new Set(['/series/best']), navigation: ['/demo/part-2?collection=best&immersive=1'],
+      });
+    });
+  }
+
+  test('none: a post without a series, opened from no collection, has no reader', () => {
+    expect(openReader({ page: 'part-1', standalone: true })).toBeNull();
+  });
+
   test('previous and next on the normal page don\'t open the reader', () => {
     render(<Site page="part-1" />);
     expect(screen.getByRole('navigation', { name: /post navigation/i }).querySelector('a')!.getAttribute('href')).toBe('/demo/part-2');

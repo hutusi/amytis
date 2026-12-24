@@ -1,11 +1,10 @@
 'use client';
 
 import { useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { resolveSeriesScope } from '@/lib/collections';
+import type { SeriesScope } from '@/lib/collections';
 import Link from 'next/link';
 import IntentLink from './IntentLink';
-import type { CollectionContext, Heading, PostNavItem } from '@/lib/content/types';
+import type { Heading } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
 import { useSidebarAutoScroll } from '@/hooks/useSidebarAutoScroll';
 import InlineBookToc from './InlineBookToc';
@@ -20,13 +19,8 @@ import { ChevronIcon } from '@/components/ui/icons';
 // SeriesList card — see PR #95 review feedback.
 
 interface ImmersiveSeriesSidebarProps {
-  seriesSlug: string;
-  seriesTitle: string;
-  posts: PostNavItem[];
-  /** When the post is in a collection, the sidebar can render in that
-   *  collection's scope by appending `?collection=<slug>` to the URL. Same
-   *  resolution logic as SeriesList. */
-  collectionContexts?: CollectionContext[];
+  /** The series or collection being read. */
+  scope: SeriesScope;
   /** getPostUrl of the open post. Not its slug: a collection may hold two posts with the same one. */
   currentUrl: string;
   /** h2/h3 headings for the current post — rendered as an inline TOC under
@@ -35,22 +29,15 @@ interface ImmersiveSeriesSidebarProps {
 }
 
 export default function ImmersiveSeriesSidebar({
-  seriesSlug,
-  seriesTitle,
-  posts,
-  collectionContexts,
+  scope,
   currentUrl,
   headings = [],
 }: ImmersiveSeriesSidebarProps) {
   const { t, language } = useLanguage();
-  const collectionParam = useSearchParams().get('collection');
-  const scope = resolveSeriesScope({ seriesSlug, seriesTitle, posts, collectionContexts, collectionParam, currentUrl, locale: language });
 
   const currentItemRef = useRef<HTMLLIElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   useSidebarAutoScroll(sidebarRef, currentItemRef, currentUrl);
-
-  if (!scope) return null;
 
   return (
     <aside

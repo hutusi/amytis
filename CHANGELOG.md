@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Immersive Reader Stays in the Post's Language**: on a translated post, the reader's links to the series and to all series opened the default-language pages, or a 404 when the series exists only in the translation.
 - **Leaving the Immersive Reader Brings the Menu Back**: following a link from the reader to a page without one, such as from a chapter to its book, left that page with no menu and no scrolling.
 - **Previous and Next Keep the Immersive Reader Open**: in a collection, they closed it when the next post belonged to another series.
+- **The Immersive Reader Keeps to the Collection It Was Opened From**: its top bar led to the post's own series instead.
 - **Immersive Reading Opens Collections**: on a collection whose first post belongs to no series, the "Immersive reading" button opened that post without the reader, and with no menu and no scrolling.
 
 ### Changed

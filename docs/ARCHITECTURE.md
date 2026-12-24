@@ -496,7 +496,9 @@ both take `rootHref` / `rootTitle` / `currentTitle` props plus a pre-rendered
   which chapters are past comes from `indexBookToc` in `src/lib/book-toc.ts`,
   shared with `BookMobileNav`.
 - `src/components/PostReadingShell.tsx` for series posts — passes
-  `ImmersiveSeriesSidebar`. A post without a series can still be opened in the
+  `ImmersiveSeriesSidebar`. The top bar, the sidebar and previous/next all
+  follow the same `resolveSeriesScope()`: the collection in `?collection=`,
+  else the post's series. A post without a series can still be opened in the
   reader from a collection it is in. The toggle is gated on `post.series`;
   non-series posts don't see a useless button.
 
