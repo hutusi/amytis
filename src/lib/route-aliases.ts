@@ -271,28 +271,28 @@ export function prefixedPageParams(): { slug: string; page: string }[] {
 /** `[slug]/[postSlug]`: posts under custom basePath / series paths + 2-segment redirectFrom. */
 export function prefixedPostParams(): { slug: string; postSlug: string }[] {
   const params: { slug: string; postSlug: string }[] = [];
-
-  // Custom posts basePath — all posts served at /[basePath]/[slug]
   const basePath = getPostsBasePath();
-  if (basePath !== 'posts') {
-    getAllPosts().forEach(post => { params.push({ slug: basePath, postSlug: post.slug }); });
+  const allSeries = getAllSeries();
+
+  // Throws if a series slug collides with a reserved route, static page, or customPaths prefix.
+  validateSeriesAutoPaths(Object.keys(allSeries), [
+    ...getAllPagesIncludingUnpublished().map(p => p.slug),
+    ...Object.values(getSeriesCustomPaths()),
+  ]);
+
+  // Every published post at its own URL. Read from the post, not from the
+  // series lists: those leave out a draft series, whose posts are still listed.
+  for (const post of getAllPosts()) {
+    const [prefix, postSlug] = getPostUrl(post).split('/').filter(Boolean);
+    if (prefix !== 'posts') params.push({ slug: prefix, postSlug }); // /posts/<slug> has its own route
+    // Under a custom basePath, a series post redirects from there to its series URL.
+    if (basePath !== 'posts' && prefix !== basePath) params.push({ slug: basePath, postSlug: post.slug });
   }
 
-  // Series custom paths — only posts belonging to that series
-  const customPaths = getSeriesCustomPaths();
-  for (const [seriesSlug, customPath] of Object.entries(customPaths)) {
-    getSeriesPosts(seriesSlug).forEach(post => { params.push({ slug: customPath, postSlug: post.slug }); });
-  }
-
-  // Series auto-paths — use series slug as URL prefix for posts in that series
-  if (getSeriesAutoPaths()) {
-    const allSeriesMap = getAllSeries();
-    const allSeriesSlugs = Object.keys(allSeriesMap);
-    const pageSlugSet = getAllPagesIncludingUnpublished().map(p => p.slug);
-    validateSeriesAutoPaths(allSeriesSlugs, [...pageSlugSet, ...Object.values(customPaths)]); // Throws if any slug collides with a reserved route, static page, or customPaths prefix
-    for (const seriesSlug of allSeriesSlugs) {
-      if (Object.hasOwn(customPaths, seriesSlug)) continue; // Already handled by customPaths above
-      allSeriesMap[seriesSlug].forEach(post => { params.push({ slug: seriesSlug, postSlug: post.slug }); });
+  // Posts a series or collection lists from elsewhere: redirects to their own URL.
+  for (const { prefix, seriesSlug } of seriesListingPrefixes(DEFAULT_LOCALE)) {
+    for (const post of allSeries[seriesSlug]) {
+      if (post.series !== seriesSlug) params.push({ slug: prefix, postSlug: post.slug });
     }
   }
 

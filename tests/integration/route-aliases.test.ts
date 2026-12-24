@@ -60,6 +60,22 @@ describe('Integration: route aliases', () => {
       expect(keys.has('markdown-showcase/中文测试文章')).toBe(true);
     });
 
+    test('published posts of a draft series keep their pages', () => {
+      // A production build leaves draft series out of getAllSeries, while
+      // their posts stay in every listing, feed and sitemap.
+      const allSeries = getAllSeries();
+      const posts = allSeries['digital-garden'];
+      expect(posts.length).toBeGreaterThan(0);
+      delete allSeries['digital-garden'];
+      try {
+        expect(topLevelSlugParams().map(p => p.slug)).not.toContain('digital-garden');
+        const params = prefixedPostParams();
+        for (const { slug } of posts) expect(params).toContainEqual({ slug: 'digital-garden', postSlug: slug });
+      } finally {
+        allSeries['digital-garden'] = posts;
+      }
+    });
+
     test('prefixedPostParams adds encoded variants outside production only', () => {
       const keys = new Set(prefixedPostParams().map(p => `${p.slug}/${p.postSlug}`));
       // NODE_ENV is 'test' here → dev-encoding variants are present
