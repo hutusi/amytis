@@ -16,6 +16,7 @@ import {
 import { seriesListingPrefixes } from '@/lib/route-aliases';
 import { siteConfig } from '../../site.config';
 import {
+  absoluteUrl,
   getAuthorUrl,
   getBookChapterUrl,
   getBookUrl,
@@ -83,9 +84,63 @@ function encodeSitemapUrl(url: string): string {
   return new URL(withTrailingSlash(url)).href;
 }
 
+/**
+ * Every content page of one language tree: static pages, posts, series (at
+ * /series and at their own prefix), books with their chapters, notes. The
+ * same for each tree, so a kind added here is advertised in all of them.
+ * Disabled features are left out, since their routes call notFound(). A page
+ * and its translation carry the same `alternates.languages` block; a page
+ * without one carries none.
+ */
+function treeEntries(locale: string): MetadataRoute.Sitemap {
+  const entry = (
+    path: string,
+    lastModified: string | undefined,
+    changeFrequency: 'weekly' | 'monthly' | 'yearly',
+    priority: number,
+    contentLocales: string[] = [locale],
+  ) => ({
+    url: absoluteUrl(path),
+    lastModified,
+    changeFrequency,
+    priority,
+    ...languagesFor(path, contentLocales),
+  });
+  const inTree = (path: string) => localizeUrl(path, locale);
+  const allSeries = isFeatureEnabled('series') ? getAllSeries(locale) : {};
+  const books = isFeatureEnabled('books') ? getAllBooks(locale) : [];
+  const notes = isFeatureEnabled('flow') ? getAllNotes(locale) : []; // notes share the flow feature
+
+  return [
+    // An undated page has the file's mtime for a date.
+    ...getAllPages(locale).map((page) =>
+      entry(inTree(getStaticPageUrl(page.slug)), page.date, 'yearly', 0.8, getPageContentLocales(page))),
+    // getPostUrl reads the locale from the post.
+    ...getAllPosts(locale).map((post) =>
+      entry(getPostUrl(post), post.date, 'monthly', 0.7, getPostContentLocales(post))),
+    // A series folder can be empty: then its own date, or none.
+    ...Object.entries(allSeries).map(([slug, posts]) =>
+      entry(
+        inTree(getSeriesUrl(slug)),
+        newestDate(posts.map((post) => post.date)) ?? (getSeriesData(slug, locale)?.date || undefined),
+        'monthly', 0.7, seriesContentLocales(slug),
+      )),
+    ...seriesListingPrefixes(locale)
+      .filter(({ seriesSlug }) => Object.hasOwn(allSeries, seriesSlug))
+      .map(({ prefix, seriesSlug }) =>
+        entry(inTree(`/${prefix}`), newestDate(allSeries[seriesSlug].map((post) => post.date)), 'weekly', 0.7)),
+    ...books.flatMap((book) => [
+      entry(inTree(getBookUrl(book.slug)), book.date, 'monthly', 0.8, bookContentLocales(book.slug)),
+      ...book.chapters
+        .filter((ch) => getBookChapter(book.slug, ch.id, locale) !== null) // listed, but not written yet
+        .map((ch) => entry(inTree(getBookChapterUrl(book.slug, ch.id)), book.date, 'monthly', 0.7, chapterContentLocales(book.slug, ch.id))),
+    ]),
+    ...notes.map((note) => entry(inTree(getNoteUrl(note.slug)), note.date, 'monthly', 0.5, getNoteContentLocales(note))),
+  ];
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllPosts();
-  const pages = getAllPages();
   const baseUrl = getSiteUrl();
   const latestPost = newestDate(posts.map((post) => post.date));
 
@@ -95,69 +150,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const booksEnabled = isFeatureEnabled('books');
   const flowEnabled = isFeatureEnabled('flow'); // gates both flows and notes
 
-  const postUrls = posts.map((post) => ({
-    url: `${baseUrl}${getPostUrl(post)}`,
-    lastModified: post.date,
-    changeFrequency: 'monthly' as const,
-    priority: 0.7,
-    ...languagesFor(getPostUrl(post), getPostContentLocales(post)),
-  }));
-
-  const pageUrls = pages.map((page) => ({
-    url: `${baseUrl}${getStaticPageUrl(page.slug)}`,
-    lastModified: page.date, // parse falls back to the file mtime when undated
-    changeFrequency: 'yearly' as const,
-    priority: 0.8,
-    ...languagesFor(getStaticPageUrl(page.slug), getPageContentLocales(page)),
-  }));
-
-  // Series — list page + each series detail
   const seriesEntry = getAllSeries();
-  const seriesUrls = seriesEnabled
-    ? Object.entries(seriesEntry).map(([slug, seriesPosts]) => ({
-        url: `${baseUrl}${getSeriesUrl(slug)}`,
-        // getAllSeries can include empty series dirs; reduce would then yield ''
-        // (an invalid date). Fall back to the series index date, else omit.
-        lastModified:
-          seriesPosts.reduce((latest, p) => (p.date > latest ? p.date : latest), '') ||
-          getSeriesData(slug)?.date ||
-          undefined,
-        changeFrequency: 'monthly' as const,
-        priority: 0.7,
-        ...languagesFor(getSeriesUrl(slug), seriesContentLocales(slug)),
-      }))
-    : [];
-
-  // Books — list page + each book and its chapters
-  const bookUrls = booksEnabled
-    ? getAllBooks().flatMap((book) => [
-        {
-          url: `${baseUrl}${getBookUrl(book.slug)}`,
-          lastModified: book.date,
-          changeFrequency: 'monthly' as const,
-          priority: 0.8,
-          ...languagesFor(getBookUrl(book.slug), bookContentLocales(book.slug)),
-        },
-        ...book.chapters.map((ch) => ({
-          url: `${baseUrl}${getBookChapterUrl(book.slug, ch.id)}`,
-          lastModified: book.date,
-          changeFrequency: 'monthly' as const,
-          priority: 0.7,
-          ...languagesFor(getBookChapterUrl(book.slug, ch.id), chapterContentLocales(book.slug, ch.id)),
-        })),
-      ])
-    : [];
-
-  // Notes — gated with flows under the flow feature
-  const noteUrls = flowEnabled
-    ? getAllNotes().map((note) => ({
-        url: `${baseUrl}${getNoteUrl(note.slug)}`,
-        lastModified: note.date,
-        changeFrequency: 'monthly' as const,
-        priority: 0.5,
-        ...languagesFor(getNoteUrl(note.slug), getNoteContentLocales(note)),
-      }))
-    : [];
 
   // Flows — detail entries plus year/month listing pages
   const flows = flowEnabled ? getAllFlows() : [];
@@ -199,11 +192,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   }));
 
-  // Locale-tree mirror: the /<locale>/… surface, advertised alongside the
-  // default tree. Gates match the locale route providers exactly (sparse
-  // trees advertise only what they hold). Twin entries carry the same
-  // alternates.languages block as their unprefixed counterpart (both sides
-  // point hreflang at each other); locale-original entries stay plain.
+  // The other language trees. Their listings follow the gates of the locale
+  // route providers: a sparse tree advertises only what it holds.
   const localeUrls: MetadataRoute.Sitemap = getNonDefaultLocales().flatMap((locale) => {
     const entries: MetadataRoute.Sitemap = [];
     const localePosts = getAllPosts(locale);
@@ -254,88 +244,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       });
     }
 
-    // Static pages of the locale tree.
-    for (const page of getAllPages(locale)) {
-      entries.push({
-        url: `${baseUrl}${localizeUrl(getStaticPageUrl(page.slug), locale)}`,
-        lastModified: page.date,
-        changeFrequency: 'yearly',
-        priority: 0.8,
-        ...languagesFor(getStaticPageUrl(page.slug), getPageContentLocales(page)),
-      });
-    }
-
-    // Posts — getPostUrl is entity-carried, so the URL is already prefixed.
-    for (const post of localePosts) {
-      entries.push({
-        url: `${baseUrl}${getPostUrl(post)}`,
-        lastModified: post.date,
-        changeFrequency: 'monthly',
-        priority: 0.7,
-        ...languagesFor(getPostUrl(post), getPostContentLocales(post)),
-      });
-    }
-
-    // Series landings + prefix listings of the locale tree.
-    if (seriesEnabled) {
-      for (const [slug, seriesPosts] of Object.entries(localeSeries)) {
-        entries.push({
-          url: `${baseUrl}${localizeUrl(getSeriesUrl(slug), locale)}`,
-          lastModified:
-            seriesPosts.reduce((latest, p) => (p.date > latest ? p.date : latest), '') ||
-            getSeriesData(slug, locale)?.date ||
-            undefined,
-          changeFrequency: 'monthly',
-          priority: 0.7,
-          ...languagesFor(getSeriesUrl(slug), seriesContentLocales(slug)),
-        });
-      }
-      for (const { prefix, seriesSlug } of seriesListingPrefixes(locale)) {
-        entries.push({
-          url: `${baseUrl}${localizeUrl(`/${prefix}`, locale)}`,
-          lastModified: newestDate((localeSeries[seriesSlug] ?? []).map((post) => post.date)),
-          changeFrequency: 'weekly',
-          priority: 0.7,
-        });
-      }
-    }
-
-    // Books and chapters of the locale tree.
-    if (booksEnabled) {
-      for (const book of localeBooks) {
-        entries.push({
-          url: `${baseUrl}${localizeUrl(getBookUrl(book.slug), locale)}`,
-          lastModified: book.date,
-          changeFrequency: 'monthly',
-          priority: 0.8,
-          ...languagesFor(getBookUrl(book.slug), bookContentLocales(book.slug)),
-        });
-        for (const ch of book.chapters) {
-          if (getBookChapter(book.slug, ch.id, locale) === null) continue;
-          entries.push({
-            url: `${baseUrl}${localizeUrl(getBookChapterUrl(book.slug, ch.id), locale)}`,
-            lastModified: book.date,
-            changeFrequency: 'monthly',
-            priority: 0.7,
-            ...languagesFor(getBookChapterUrl(book.slug, ch.id), chapterContentLocales(book.slug, ch.id)),
-          });
-        }
-      }
-    }
-
-    // Notes of the locale tree.
-    if (flowEnabled) {
-      for (const note of localeNotes) {
-        entries.push({
-          url: `${baseUrl}${localizeUrl(getNoteUrl(note.slug), locale)}`,
-          lastModified: note.date,
-          changeFrequency: 'monthly',
-          priority: 0.5,
-          ...languagesFor(getNoteUrl(note.slug), getNoteContentLocales(note)),
-        });
-      }
-    }
-
+    entries.push(...treeEntries(locale));
     return entries;
   });
 
@@ -365,17 +274,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const notes = flowEnabled ? getAllNotes() : [];
   const latestFlow = newestDate(flows.map((flow) => flow.date));
   const latestNote = newestDate(notes.map((note) => note.date));
-
-  // Series prefix listings of the default tree (/<customPath>/ or
-  // /<series>/ under autoPaths); the locale mirror lists its own above.
-  const seriesPrefixUrls = seriesEnabled
-    ? seriesListingPrefixes(DEFAULT_LOCALE).map(({ prefix, seriesSlug }) => ({
-        url: `${baseUrl}/${prefix}`,
-        lastModified: newestDate((seriesEntry[seriesSlug] ?? []).map((post) => post.date)),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-      }))
-    : [];
 
   const entries: MetadataRoute.Sitemap = [
     {
@@ -434,12 +332,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
           },
         ]
       : []),
-    ...pageUrls,
-    ...postUrls,
-    ...seriesUrls,
-    ...seriesPrefixUrls,
-    ...bookUrls,
-    ...noteUrls,
+    ...treeEntries(DEFAULT_LOCALE),
     ...authorUrls,
     ...tagUrls,
     ...flowYearUrls,
