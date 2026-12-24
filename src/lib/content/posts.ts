@@ -10,11 +10,13 @@ import {
   assertKnownLocale,
   assertNotLegacyLocaleSibling,
   parseSlugAndDate,
+  findMarkdownFile,
 } from './io';
 import { createKeyedMemo } from './cache';
 import { isDraftVisible } from './schema';
 import { resolveSeriesIndexInfo, getSeriesContentEntries } from './series-metadata';
 import { parseMarkdownFile, parseRstPostEntries, type RstPostEntry } from './parse';
+import { hasTag } from './tags';
 
 /**
  * Post and page discovery. Each locale tree is a parallel content set: posts
@@ -90,11 +92,9 @@ export function getAllPostsIncludingUnpublished(locale: string = DEFAULT_LOCALE)
           fullPath = path.join(dir, item.name);
           allPostsData.push(parseMarkdownFile(fullPath, slug, dateFromFileName, undefined, locale));
         } else if (item.isDirectory()) {
-          const indexPathMdx = path.join(dir, item.name, 'index.mdx');
-          const indexPathMd = path.join(dir, item.name, 'index.md');
-          if (fs.existsSync(indexPathMdx)) fullPath = indexPathMdx;
-          else if (fs.existsSync(indexPathMd)) fullPath = indexPathMd;
-          else return;
+          const indexFile = findMarkdownFile(path.join(dir, item.name, 'index'));
+          if (!indexFile) return;
+          fullPath = indexFile;
 
           allPostsData.push(parseMarkdownFile(fullPath, slug, dateFromFileName, undefined, locale));
         }
@@ -153,9 +153,7 @@ export function getPostBySlug(slug: string, locale: string = DEFAULT_LOCALE): Po
 
 export function getPostsByTag(tag: string, locale: string = DEFAULT_LOCALE): PostData[] {
   const allPosts = getAllPosts(locale);
-  return allPosts.filter((post) =>
-    post.tags.map(t => t.toLowerCase()).includes(tag.toLowerCase())
-  );
+  return allPosts.filter(post => hasTag(post, tag));
 }
 
 const featuredPostsMemo = createKeyedMemo<string, PostData[]>();
@@ -197,9 +195,7 @@ export function getPostsWithLocaleOriginals(): PostData[] {
 
 /** Tag lookup over the aggregated (default ∪ originals) domain — for the global /tags pages. */
 export function getAggregatedPostsByTag(tag: string): PostData[] {
-  return getPostsWithLocaleOriginals().filter(post =>
-    post.tags.map(t => t.toLowerCase()).includes(tag.toLowerCase())
-  );
+  return getPostsWithLocaleOriginals().filter(post => hasTag(post, tag));
 }
 
 // ─── twin lookups across locale trees ────────────────────────────────────────
@@ -240,11 +236,8 @@ export function getTwinPage(page: Pick<PostData, 'treePath'>, locale: string): P
 export function getPageBySlug(slug: string, locale: string = DEFAULT_LOCALE): PostData | null {
   assertKnownLocale(locale);
   const treeRoot = contentRoot(locale);
-  let fullPath = path.join(/* turbopackIgnore: true */ treeRoot, `${slug}.mdx`);
-  if (!fs.existsSync(/* turbopackIgnore: true */ fullPath)) {
-    fullPath = path.join(/* turbopackIgnore: true */ treeRoot, `${slug}.md`);
-  }
-  if (!fs.existsSync(/* turbopackIgnore: true */ fullPath)) return null;
+  const fullPath = findMarkdownFile(path.join(/* turbopackIgnore: true */ treeRoot, slug));
+  if (!fullPath) return null;
   const page = parseMarkdownFile(fullPath, slug, undefined, undefined, locale);
   return isDraftVisible(page) ? page : null;
 }

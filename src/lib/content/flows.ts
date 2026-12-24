@@ -6,9 +6,10 @@ import { siteConfig } from '../../../site.config';
 import { byDateDesc } from '../sort';
 import { extractContentMetrics } from '../text-metrics';
 import type { Heading } from './types';
-import { flowsDirectory, readUtf8File } from './io';
+import { flowsDirectory, readUtf8File, findMarkdownFile } from './io';
 import { createProdMemo } from './cache';
-import { dateField, draftField, tagsField, invalidFrontmatterError } from './schema';
+import { dateField, draftField, tagsField, invalidFrontmatterError, isDraftVisible } from './schema';
+import { hasTag } from './tags';
 
 /**
  * Flows: daily notes stored as content/flows/YYYY/MM/DD.{md,mdx}
@@ -39,7 +40,7 @@ export interface FlowData {
  *  production and future-dated entries while showFuturePosts is off — direct
  *  slug access must not bypass what listings hide. */
 function isFlowVisible(flow: FlowData): boolean {
-  if (process.env.NODE_ENV === 'production' && flow.draft) return false;
+  if (!isDraftVisible(flow)) return false;
   if (!siteConfig.posts?.showFuturePosts) {
     if (new Date(flow.date) > new Date()) return false;
   }
@@ -110,11 +111,9 @@ function computeAllFlows(): FlowData[] {
         if (dayItem.isFile() && (dayItem.name.endsWith('.md') || dayItem.name.endsWith('.mdx'))) {
           fullPath = path.join(monthPath, dayItem.name);
         } else if (dayItem.isDirectory()) {
-          const indexMdx = path.join(monthPath, dayItem.name, 'index.mdx');
-          const indexMd = path.join(monthPath, dayItem.name, 'index.md');
-          if (fs.existsSync(indexMdx)) fullPath = indexMdx;
-          else if (fs.existsSync(indexMd)) fullPath = indexMd;
-          else continue;
+          const indexFile = findMarkdownFile(path.join(monthPath, dayItem.name, 'index'));
+          if (!indexFile) continue;
+          fullPath = indexFile;
         } else {
           continue;
         }
@@ -142,19 +141,9 @@ export function getFlowBySlug(slug: string): FlowData | null {
   const basePath = path.join(flowsDirectory, year, month);
   if (!fs.existsSync(basePath)) return null;
 
-  // Try flat file
-  const mdxPath = path.join(basePath, `${day}.mdx`);
-  const mdPath = path.join(basePath, `${day}.md`);
-  if (fs.existsSync(mdxPath)) return visibleOrNull(parseFlowFile(mdxPath, slug));
-  if (fs.existsSync(mdPath)) return visibleOrNull(parseFlowFile(mdPath, slug));
-
-  // Try folder
-  const indexMdx = path.join(basePath, day, 'index.mdx');
-  const indexMd = path.join(basePath, day, 'index.md');
-  if (fs.existsSync(indexMdx)) return visibleOrNull(parseFlowFile(indexMdx, slug));
-  if (fs.existsSync(indexMd)) return visibleOrNull(parseFlowFile(indexMd, slug));
-
-  return null;
+  // A flat file, else a folder
+  const fullPath = findMarkdownFile(path.join(basePath, day)) ?? findMarkdownFile(path.join(basePath, day, 'index'));
+  return fullPath ? visibleOrNull(parseFlowFile(fullPath, slug)) : null;
 }
 
 export function getFlowsByYear(year: string): FlowData[] {
@@ -166,9 +155,7 @@ export function getFlowsByMonth(year: string, month: string): FlowData[] {
 }
 
 export function getFlowsByTag(tag: string): FlowData[] {
-  return getAllFlows().filter(f =>
-    f.tags.map(t => t.toLowerCase()).includes(tag.toLowerCase())
-  );
+  return getAllFlows().filter(f => hasTag(f, tag));
 }
 
 export function getAdjacentFlows(slug: string): { prev: FlowData | null; next: FlowData | null } {

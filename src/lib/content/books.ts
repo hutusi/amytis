@@ -6,10 +6,10 @@ import { siteConfig } from '../../../site.config';
 import { byDateDesc } from '../sort';
 import { extractContentMetrics } from '../text-metrics';
 import type { Heading } from './types';
-import { domainDir, assertKnownLocale, readUtf8File } from './io';
-import { createProdKeyedMemo } from './cache';
+import { domainDir, assertKnownLocale, readUtf8File, findMarkdownFile } from './io';
+import { createProdKeyedMemo, localeKey } from './cache';
 import { normalizeCoverImage } from './cover-image';
-import { dateField, draftField, invalidFrontmatterError } from './schema';
+import { dateField, draftField, invalidFrontmatterError, isDraftVisible } from './schema';
 
 /**
  * Books: long-form content with an explicit TOC in the book index's
@@ -74,11 +74,6 @@ export interface BookData {
 }
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
-
-/** Composite memo key: locale trees are parallel content sets, so every per-slug memo is per-locale too. */
-function localeKey(locale: string, slug: string): string {
-  return `${locale} ${slug}`;
-}
 
 export interface BookChapterData {
   title: string;
@@ -197,18 +192,10 @@ function resolveChapterFilePath(
   ) {
     return null;
   }
-  const chMdx = `${candidate}.mdx`;
-  const chMd = `${candidate}.md`;
-  const chFolderMdx = path.join(candidate, 'index.mdx');
-  const chFolderMd = path.join(candidate, 'index.md');
-  const chFolderReadmeMdx = path.join(candidate, 'README.mdx');
-  const chFolderReadmeMd = path.join(candidate, 'README.md');
-  if (fs.existsSync(chMdx)) return { path: chMdx, isFolder: false };
-  if (fs.existsSync(chMd)) return { path: chMd, isFolder: false };
-  if (fs.existsSync(chFolderMdx)) return { path: chFolderMdx, isFolder: true };
-  if (fs.existsSync(chFolderMd)) return { path: chFolderMd, isFolder: true };
-  if (fs.existsSync(chFolderReadmeMdx)) return { path: chFolderReadmeMdx, isFolder: true };
-  if (fs.existsSync(chFolderReadmeMd)) return { path: chFolderReadmeMd, isFolder: true };
+  const file = findMarkdownFile(candidate);
+  if (file) return { path: file, isFolder: false };
+  const folderFile = findMarkdownFile(path.join(candidate, 'index')) ?? findMarkdownFile(path.join(candidate, 'README'));
+  if (folderFile) return { path: folderFile, isFolder: true };
   return null;
 }
 
@@ -216,10 +203,10 @@ const bookDataMemo = createProdKeyedMemo<string, BookData | null>();
 
 /**
  * Book data by slug, memoized in production. Static generation asks for the
- * same book once per chapter (params, metadata, page body) and again from the
- * search-index route; without the memo each call re-read and re-parsed the
- * index plus every chapter's frontmatter (isChapterDraft), an O(N^2) reparse
- * per book. Dev recomputes so HMR sees edited content.
+ * same book once per chapter (params, metadata, page body); without the memo
+ * each call re-read and re-parsed the index plus every chapter's frontmatter
+ * (isChapterDraft), an O(N^2) reparse per book. Dev recomputes so HMR sees
+ * edited content.
  */
 export function getBookData(slug: string, locale: string = DEFAULT_LOCALE): BookData | null {
   return bookDataMemo.get(localeKey(locale, slug), () => computeBookData(slug, locale));
@@ -232,12 +219,8 @@ function computeBookData(slug: string, locale: string): BookData | null {
   const bookDir = path.join(localeBooksDir, slug);
   if (!fs.existsSync(bookDir)) return null;
 
-  const indexPathMdx = path.join(bookDir, 'index.mdx');
-  const indexPathMd = path.join(bookDir, 'index.md');
-  let fullPath = '';
-  if (fs.existsSync(indexPathMdx)) fullPath = indexPathMdx;
-  else if (fs.existsSync(indexPathMd)) fullPath = indexPathMd;
-  else return null;
+  const fullPath = findMarkdownFile(path.join(bookDir, 'index'));
+  if (!fullPath) return null;
 
   const fileContents = readUtf8File(fullPath);
   const { data: rawData, content } = matter(fileContents);
@@ -381,9 +364,7 @@ function computeBookChapter(bookSlug: string, chapterSlug: string, locale: strin
   }
   const data = parsed.data;
 
-  if (process.env.NODE_ENV === 'production' && data.draft) {
-    return null;
-  }
+  if (!isDraftVisible(data)) return null;
 
   const { contentWithoutH1, excerpt: derivedExcerpt, headings, readingMinutes, wordCount } =
     extractContentMetrics(content);
@@ -446,7 +427,7 @@ export function getAllBooks(locale: string = DEFAULT_LOCALE): BookData[] {
       if (!entry.isDirectory()) continue;
       const book = getBookData(entry.name, locale);
       if (!book) continue;
-      if (process.env.NODE_ENV === 'production' && book.draft) continue;
+      if (!isDraftVisible(book)) continue;
       books.push(book);
     }
 

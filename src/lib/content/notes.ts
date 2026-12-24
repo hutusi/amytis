@@ -6,9 +6,10 @@ import { siteConfig } from '../../../site.config';
 import { byDateDesc } from '../sort';
 import { extractContentMetrics } from '../text-metrics';
 import type { Heading, NoteListItem } from './types';
-import { domainDir, treePathFor, getActiveContentLocales, assertKnownLocale, assertNotLegacyLocaleSibling, readUtf8File } from './io';
+import { domainDir, treePathFor, getActiveContentLocales, assertKnownLocale, assertNotLegacyLocaleSibling, readUtf8File, findMarkdownFile } from './io';
 import { createProdKeyedMemo } from './cache';
-import { dateField, draftField, tagsField, invalidFrontmatterError } from './schema';
+import { dateField, draftField, tagsField, invalidFrontmatterError, isDraftVisible } from './schema';
+import { hasTag } from './tags';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -106,7 +107,7 @@ export function getAllNotes(locale: string = DEFAULT_LOCALE): NoteData[] {
     }
 
     return notes
-      .filter(note => process.env.NODE_ENV !== 'production' || !note.draft)
+      .filter(note => isDraftVisible(note))
       .sort(byDateDesc);
   });
 }
@@ -121,19 +122,13 @@ export function getNoteBySlug(slug: string, locale: string = DEFAULT_LOCALE): No
   const localeNotesDir = domainDir('notes', locale);
   if (!fs.existsSync(localeNotesDir)) return null;
 
-  const mdxPath = path.join(localeNotesDir, `${slug}.mdx`);
-  const mdPath = path.join(localeNotesDir, `${slug}.md`);
-
-  let fullPath = '';
-  if (fs.existsSync(mdxPath)) fullPath = mdxPath;
-  else if (fs.existsSync(mdPath)) fullPath = mdPath;
-  else return null;
+  const fullPath = findMarkdownFile(path.join(localeNotesDir, slug));
+  if (!fullPath) return null;
 
   // null only when the note doesn't exist; a malformed note throws (strict-build,
   // matches getFlowBySlug).
   const note = parseNoteFile(fullPath, slug, locale);
-  if (process.env.NODE_ENV === 'production' && note.draft) return null;
-  return note;
+  return isDraftVisible(note) ? note : null;
 }
 
 export function getAdjacentNotes(slug: string, locale: string = DEFAULT_LOCALE): { prev: NoteData | null; next: NoteData | null } {
@@ -162,9 +157,7 @@ export function getNoteTags(locale: string = DEFAULT_LOCALE): Record<string, num
 }
 
 export function getNotesByTag(tag: string, locale: string = DEFAULT_LOCALE): NoteData[] {
-  return getAllNotes(locale).filter(n =>
-    n.tags.map(t => t.toLowerCase()).includes(tag.toLowerCase())
-  );
+  return getAllNotes(locale).filter(n => hasTag(n, tag));
 }
 
 // ─── cross-tree aggregation ──────────────────────────────────────────────────
@@ -197,9 +190,7 @@ export function getNotesWithLocaleOriginals(): NoteData[] {
 
 /** Tag lookup over the aggregated (default ∪ originals) note domain — for the global /tags pages. */
 export function getAggregatedNotesByTag(tag: string): NoteData[] {
-  return getNotesWithLocaleOriginals().filter(note =>
-    note.tags.map(t => t.toLowerCase()).includes(tag.toLowerCase())
-  );
+  return getNotesWithLocaleOriginals().filter(note => hasTag(note, tag));
 }
 
 // ─── twin lookups across locale trees ────────────────────────────────────────
