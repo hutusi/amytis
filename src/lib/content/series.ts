@@ -116,6 +116,14 @@ export function getAllSeries(locale: string = DEFAULT_LOCALE): Record<string, Po
   });
 }
 
+/**
+ * Whether a series has pages of its own. A draft series has none in production,
+ * though its published posts do: ask before linking from a post to its series.
+ */
+export function isSeriesListed(slug: string, locale: string = DEFAULT_LOCALE): boolean {
+  return Object.hasOwn(getAllSeries(locale), slug);
+}
+
 const featuredSeriesMemo = createKeyedMemo<string, Record<string, PostData[]>>();
 
 export function getFeaturedSeries(locale: string = DEFAULT_LOCALE): Record<string, PostData[]> {

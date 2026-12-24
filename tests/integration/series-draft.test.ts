@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { getSeriesData, getAllSeries } from '../../src/lib/content/series';
+import { Children, isValidElement, type ReactElement } from 'react';
+import AuthorPage from '../../src/app/authors/[author]/page';
+import RenderPostPage from '../../src/components/RenderPostPage';
+import PostLayout from '../../src/layouts/PostLayout';
+import { getAuthorSlug } from '../../src/lib/content/authors';
+import { buildSlugRegistry } from '../../src/lib/content/discovery';
+import { getSeriesData, getAllSeries, getSeriesPosts } from '../../src/lib/content/series';
+import { renderAsync } from '../../src/test-utils/render';
+import { withDraftSeries } from '../helpers/content';
 import { setEnvVar, restoreEnvVar } from "../helpers/env";
 
 describe("Integration: Series Draft Support", () => {
@@ -49,5 +57,48 @@ describe("Integration: Series Draft Support", () => {
       restoreEnvVar("NODE_ENV", originalEnv);
       restoreEnvVar("AMYTIS_ENABLE_PYTHON_RST", originalPythonRst);
     }
+  });
+});
+
+// `draft: true` on a series index alone hides the series, not its posts, so
+// whatever leads from them to the series would be a dead link.
+describe("Integration: published posts of a draft series", () => {
+  const cases = [['digital-garden', 'en'], ['zh-demo-series', 'zh']] as const;
+
+  /** What the post page hands its layout, and its JSON-LD. */
+  function postPage(series: string, locale: string) {
+    const tree = RenderPostPage({ post: getSeriesPosts(series, locale)[0], locale });
+    const children = Children.toArray(tree.props.children) as ReactElement<Record<string, unknown>>[];
+    const layout = children.find((child) => isValidElement(child) && child.type === PostLayout)!;
+    const script = children.find((child) => child.type === 'script')!;
+    const { breadcrumbs, seriesPosts, seriesTitle } = layout.props;
+    return { breadcrumbs, seriesPosts, seriesTitle, jsonLd: (script.props.dangerouslySetInnerHTML as { __html: string }).__html };
+  }
+
+  test("the post page doesn't lead to the series", () => {
+    for (const [slug, locale] of cases) {
+      const listed = postPage(slug, locale);
+      expect(JSON.stringify(listed.breadcrumbs)).toContain(`/series/${slug}`);
+      expect(listed.jsonLd).toContain(`/series/${slug}`);
+      expect(listed.seriesPosts).not.toEqual([]);
+
+      const page = withDraftSeries(slug, locale, () => postPage(slug, locale));
+      const postsList = locale === 'en' ? '/posts' : `/${locale}/posts`;
+      expect(page.breadcrumbs).toMatchObject([{ href: postsList }, { label: getSeriesPosts(slug, locale)[0].title }]);
+      expect(page.jsonLd).not.toContain('/series');
+      expect(page).toMatchObject({ seriesPosts: [], seriesTitle: undefined });
+    }
+  });
+
+  test("neither the author's page nor a wikilink leads to it", async () => {
+    const author = getSeriesPosts('digital-garden')[0].authors[0];
+    const authorPage = () => renderAsync(AuthorPage({ params: Promise.resolve({ author: getAuthorSlug(author) }) }));
+    expect(await authorPage()).toContain('href="/series/digital-garden');
+    expect(buildSlugRegistry().has('digital-garden')).toBe(true);
+
+    await withDraftSeries('digital-garden', 'en', async () => {
+      expect(await authorPage()).not.toContain('href="/series/digital-garden');
+      expect(buildSlugRegistry().has('digital-garden')).toBe(false);
+    });
   });
 });

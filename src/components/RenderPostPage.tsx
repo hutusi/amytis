@@ -1,6 +1,6 @@
 import { buildSlugRegistry, getBacklinks } from '@/lib/content/discovery';
 import { getRelatedPosts, getAdjacentPosts } from '@/lib/content/related';
-import { getSeriesPosts, getSeriesData, getCollectionsForPost, toPostNavItems } from '@/lib/content/series';
+import { getSeriesPosts, getSeriesData, getCollectionsForPost, isSeriesListed, toPostNavItems } from '@/lib/content/series';
 import type { PostData, PostNavItem } from '@/lib/content/types';
 import PostLayout from '@/layouts/PostLayout';
 import SimpleLayout from '@/layouts/SimpleLayout';
@@ -20,10 +20,12 @@ import { getShareImage } from '@/lib/og-images';
  */
 export default function RenderPostPage({ post, locale }: { post: PostData; locale: string }) {
   const layout = post.layout || 'post';
-  const seriesTitle = post.series ? getSeriesData(post.series, post.locale)?.title : undefined;
+  // A post of a draft series reads as a standalone one until the series is out.
+  const series = post.series && isSeriesListed(post.series, post.locale) ? post.series : undefined;
+  const seriesTitle = series ? getSeriesData(series, post.locale)?.title : undefined;
   // One trail for the page and its JSON-LD. Simple-layout posts read like
   // static pages and get none.
-  const breadcrumbs = layout === 'post' ? getPostBreadcrumbs(post, seriesTitle, locale) : [];
+  const breadcrumbs = layout === 'post' ? getPostBreadcrumbs({ title: post.title, series }, seriesTitle, locale) : [];
 
   const jsonLd = buildPostJsonLd({
     post,
@@ -51,7 +53,7 @@ export default function RenderPostPage({ post, locale }: { post: PostData; local
   const backlinks = getBacklinks(getPostUrl(post), post.locale);
   const collectionContexts = getCollectionsForPost(post);
   // Project to nav items so sibling article bodies stay out of the client payload.
-  const seriesPosts: PostNavItem[] = post.series ? toPostNavItems(getSeriesPosts(post.series, post.locale)) : [];
+  const seriesPosts: PostNavItem[] = series ? toPostNavItems(getSeriesPosts(series, post.locale)) : [];
 
   return (
     <>

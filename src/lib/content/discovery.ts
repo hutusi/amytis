@@ -8,7 +8,7 @@ import { createMemo, createProdKeyedMemo } from './cache';
 import { getAllPosts, getPostsWithLocaleOriginals } from './posts';
 import { getAllFlows } from './flows';
 import { getAllNotes, getNotesWithLocaleOriginals } from './notes';
-import { getSeriesData } from './series';
+import { getSeriesData, isSeriesListed } from './series';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -173,6 +173,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
             `Slugs must be unique across posts, flows, notes, and series so wikilinks resolve unambiguously.`
           );
         }
+        if (!isSeriesListed(slug, locale)) return; // a draft claims its slug, but has no page to link to
         const seriesData = getSeriesData(slug, locale);
         map.set(slug, {
           url: localizeUrl(getSeriesUrl(slug), locale),
