@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import type { BookTocItem, BookTocSection, BookChapterRef, BookChapterEntry } from '@/lib/content/books';
 import { indexBookToc, tocItemKey } from '@/lib/book-toc';
 import { useLanguage } from './LanguageProvider';
@@ -36,7 +37,7 @@ export default function BookMobileNav({ bookSlug, bookTitle, toc, chapters, curr
         <span className="text-sm font-semibold text-accent truncate">{ch.title}</span>
       </div>
     ) : (
-      <Link
+      <IntentLink
         key={key}
         href={localizeUrl(getBookChapterUrl(bookSlug, ch.id), language)}
         className={`block py-1.5 px-2 rounded-lg text-sm no-underline hover:bg-surface-soft transition-colors ${
@@ -44,7 +45,7 @@ export default function BookMobileNav({ bookSlug, bookTitle, toc, chapters, curr
         }`}
       >
         {ch.title}
-      </Link>
+      </IntentLink>
     );
   };
 

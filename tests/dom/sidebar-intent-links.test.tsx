@@ -15,6 +15,7 @@ const realNavigation = { ...(await import('next/navigation')) };
 
 let LanguageProvider: typeof import('@/components/LanguageProvider').LanguageProvider;
 let BookSidebar: typeof import('@/components/BookSidebar').default;
+let BookMobileNav: typeof import('@/components/BookMobileNav').default;
 let PostSidebarView: typeof import('@/components/PostSidebar').PostSidebarView;
 let ImmersiveSeriesSidebar: typeof import('@/components/ImmersiveSeriesSidebar').default;
 let ImmersiveReadingProvider: typeof import('@/components/ImmersiveReadingProvider').ImmersiveReadingProvider;
@@ -29,6 +30,7 @@ beforeAll(async () => {
   }));
   LanguageProvider = (await import('@/components/LanguageProvider')).LanguageProvider;
   BookSidebar = (await import('@/components/BookSidebar')).default;
+  BookMobileNav = (await import('@/components/BookMobileNav')).default;
   PostSidebarView = (await import('@/components/PostSidebar')).PostSidebarView;
   ImmersiveSeriesSidebar = (await import('@/components/ImmersiveSeriesSidebar')).default;
   ImmersiveReadingProvider = (await import('@/components/ImmersiveReadingProvider')).ImmersiveReadingProvider;
@@ -78,6 +80,22 @@ describe('sidebar and series list links prefetch on intent only', () => {
       </LanguageProvider>,
     );
     expectIntentPrefetch(screen.getByRole('link', { name: 'Chapter Two' }));
+  });
+
+  test('BookMobileNav rows wait for hover or touch once expanded; previous and next do not', () => {
+    const chapters = [1, 2, 3, 4].map((n) => ({ title: `Chapter ${n}`, id: `ch-${n}` }));
+    render(
+      <LanguageProvider>
+        <BookMobileNav bookSlug="demo" bookTitle="Demo Book" toc={chapters} chapters={chapters} currentChapter="ch-2" />
+      </LanguageProvider>,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    expectIntentPrefetch(screen.getByRole('link', { name: 'Chapter 4' }));
+    const row = screen.getAllByRole('link', { name: /Chapter 3/ }).at(-1)!;
+    expect(row.getAttribute('data-prefetch')).toBe('false');
+    fireEvent.touchStart(row);
+    expect(row.getAttribute('data-prefetch')).toBe('null');
+    expect(screen.getAllByRole('link', { name: /Chapter 3/ })[0].getAttribute('data-prefetch')).toBe('undefined');
   });
 
   test('PostSidebarView series links wait for hover', () => {

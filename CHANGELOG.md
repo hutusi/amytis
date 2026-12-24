@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Repeated Titles and Chapters in a Book**: two sections of the same title next to each other opened and closed together, and with a chapter listed twice, the sidebar scrolled to its last place while the number at the top was for the first.
 
 ### Changed
-- **Sidebars Load Fewer Pages Ahead**: the chapter list of a book and the post lists of a series, also in the immersive reader, now fetch a page when you hover, focus or touch its link, as cards and tags do since 2.4.0. A long book or series used to fetch every page whose link was in view.
+- **Sidebars Load Fewer Pages Ahead**: the chapter list of a book, also on a phone, and the post lists of a series, also in the immersive reader, now fetch a page when you hover, focus or touch its link, as cards and tags do since 2.4.0. A long book or series used to fetch every page whose link was in view.
 - **Page Numbers Read the Same Everywhere**: page 2 and up of a series at its own prefix now say "Page 2 of 3" under the title, as other listings do, instead of "2 / 3".
 
 ### Removed
