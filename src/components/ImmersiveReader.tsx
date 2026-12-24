@@ -37,7 +37,7 @@ interface ImmersiveReaderProps {
   /** Right side of the breadcrumb (chapter or post title). */
   currentTitle: string;
   /** Pre-rendered sidebar element. Caller passes `<BookSidebar mode="fill" ...>`
-   *  or `<SeriesList mode="fill" ...>` so the overlay stays content-type-agnostic. */
+   *  or `<ImmersiveSeriesSidebar ...>` so the overlay stays content-type-agnostic. */
   sidebar: ReactNode;
   children: ReactNode;
 }

@@ -177,7 +177,7 @@ and keeps its unprefixed URLs.
 
 Layout & navigation:
 
-- `Navbar` with `NavDropdown` / `NavAccordion` — the desktop dropdowns and mobile accordions follow the WAI-ARIA disclosure pattern (click-to-toggle with `aria-expanded`/`aria-controls`, Escape restores focus; hover stays as a mouse convenience)
+- `Navbar` with `NavDropdown` / `NavAccordion` — the desktop dropdowns and mobile accordions follow the WAI-ARIA disclosure pattern (click-to-toggle with `aria-expanded`/`aria-controls`, Escape restores focus; hover stays as a mouse convenience). `Navbar` builds one list of entries that both draw; `src/hooks/useModalPanel.ts` makes the open mobile menu modal (scroll lock, inert page, Tab cycle, Escape)
 - `Footer`, `Hero` (configurable homepage hero) — server components; their language-reactive strings render through the `T` / `TLocale` / `TLabel` client leaves in `src/components/T.tsx`. Use those leaves instead of adding `'use client'` to a presentational component just for translations.
 - `LanguageSwitch` (i18n language selector), `ThemeToggle` (light/dark mode)
 
@@ -191,8 +191,15 @@ Content renderers:
 - `SlideDeck` (server) — a `:::slides` deck (`src/lib/remark-slide-deck.ts`): a focusable horizontal scroll-snap track of slide wrappers (`div#slides-<n>`, the deep-link targets) and a caption with the title and talk links. Slides render through the `img` override lazily and without the blur placeholder. It works as a plain scroller without JavaScript. Its controls (buttons, counter, keys, `#slides-<n>` hash sync, neighbour preloading and the fullscreen presenter `<dialog>`) are `SlideDeckRuntime`, a `React.lazy` chunk that the small `SlideDeckControls` gate imports after hydration: client components imported by `MarkdownRenderer` share one chunk per route, so a static import would cost every article page (guarded by `tests/tooling/client-bundle-guard.test.ts`). See `docs/SLIDES.md`.
 - `EmbedControls` / `EmbedRuntime` (client) — embedded pages (`docs/EMBEDS.md`). `src/lib/rehype-embeds.ts`, right after `rehype-media-paths`, sorts each iframe into a sizing class (`data-embed-sizing`: a ratio from numeric width + height, a fixed height, 16:9, or `authored` for an inline style, rendered as written) that the `iframe` override applies. An iframe whose `src` is on this site is the author's demo: it becomes a `figure[data-embed]` (the author's figure, or a new one around a bare iframe) with a bordered frame, a print-only note with its absolute URL, and a caption row ending in an "Open in new tab" link (both `data-pagefind-ignore`). A `sandbox`ed iframe gets neither, and stays an iframe in feeds: opened on its own, its page would run at the site's origin without the sandbox. The `figure` override mounts the `EmbedControls` gate in that figure; after hydration it `React.lazy`-loads `EmbedRuntime`, which sends the site theme to every iframe in the figure (`data-theme` on the iframe and on a same-origin demo's `<html>`, plus an `amytis:theme` `postMessage`) and fits `data-autoheight` frames to a same-origin demo's content with a `ResizeObserver` from the demo's own window. Same chunking reason and bundle guard as the slide-deck runtime.
 
+Shared pieces:
+
+- `ui/icons.tsx` — icons drawn in more than one place (chevrons, shuffle, fullscreen). An icon used once stays inline.
+- `AuthorLinks` — the "Written by …" line under a series or book title.
+
 Post & series surfaces:
 
+- `resolveSeriesScope()` in `src/lib/collections.ts` — which series or collection the reader is in (`?collection=<slug>` can switch it), with its posts, the position in it, the previous and next post, and links in the page's language. `PostSidebar`, `SeriesList`, `ImmersiveSeriesSidebar` and `PostNavigation` all take these from it.
+- `page-bodies/SeriesListing` — one page of a series or collection. `SeriesLandingBody` (`/series/<slug>`) and `SeriesPrefixListingBody` (`/<prefix>`) render it and state only what each adds: the landing page's first page has the start-reading buttons and is the one in the search index.
 - `RenderPostPage` — shared body for the two canonical-post routes (`/posts/[slug]` and prefixed `[slug]/[postSlug]`): owns the JSON-LD script, the simple-layout branch, and the related/adjacent/backlinks assembly. Its metadata is `postMetadata` in `src/lib/page-metadata.ts`, built on the generic `buildArticleMetadata` in `src/lib/metadata.ts`.
 - `IntentLink` (client) — `next/link` that prefetches on hover, focus or touch instead of on scroll. For cards, list rows and tag chips; navigation keeps `Link`.
 - `Breadcrumbs` (server) — the trail above a post or book chapter, built by `src/lib/breadcrumbs.ts`: Series › series › post for a series post (when the `series` feature is on), else Posts › post; Books › book › part or each enclosing section (plain text, no pages) › chapter. Localized hrefs and labels; the current page is last, `aria-current` and truncated. The same items feed a `BreadcrumbList` node in the page's JSON-LD `@graph` (`buildPostJsonLd` / `buildBookChapterJsonLd`), minus the steps without a page, which Google requires to have a URL. Rendered outside the indexed header and the immersive overlay; `layout: simple` posts and static pages get none. Notes and flow days use the same component: where their trail sits in a `hidden lg:block` sidebar (`NoteSidebar`, `FlowCalendarSidebar`), an `lg:hidden` copy above the article covers phones.
@@ -200,7 +207,7 @@ Post & series surfaces:
 - `PostList` — card-based post listing with thumbnails, metadata, excerpts, tags
 - `PostCard`, `PostSidebar`, `RelatedPosts`, `ShareBar`
 - `SeriesCatalog` — timeline-style listing with numbered entries and progress indicator
-- `SeriesSidebar` — series navigation sidebar with progress bar and color-coded states
+- `ImmersiveSeriesSidebar` — the series' posts in the immersive reader's sidebar
 - `SeriesList` — mobile-optimized series navigation matching sidebar design
 - `TocPanel` (sticky desktop TOC with active-heading tracking, inside `PostSidebar`) and `MobileToc` (server-rendered `<details>` below `lg`)
 - `BackToTop` — floating button on every page, mounted in the root layout: appears past two screens of scrolling, scrolls up (instant under reduced motion) and moves focus to `#main-content`; hidden in the immersive reader and in print
@@ -485,9 +492,11 @@ both take `rootHref` / `rootTitle` / `currentTitle` props plus a pre-rendered
 `sidebar` ReactNode. Two shells consume the reader:
 
 - `src/components/BookReadingShell.tsx` for chapters — passes
-  `<BookSidebar mode="fill" ...>` as the sidebar.
+  `<BookSidebar mode="fill" ...>` as the sidebar. Which groups are open and
+  which chapters are past comes from `indexBookToc` in `src/lib/book-toc.ts`,
+  shared with `BookMobileNav`.
 - `src/components/PostReadingShell.tsx` for series posts — passes
-  `<SeriesList mode="fill" ...>`. The toggle is gated on `post.series`;
+  `ImmersiveSeriesSidebar`. The toggle is gated on `post.series`;
   non-series posts don't see a useless button.
 
 **Layout boundaries.** The provider needs to survive client-side navigation
@@ -535,8 +544,8 @@ static prerender.
   Wide / Full as stacked line-icons), and a "Reset to defaults" link at the
   bottom (one-click, no confirmation). Dismisses on outside `pointerdown` or
   ESC; ESC with the popover closed exits the reader.
-- Sidebar in `mode="fill"` — either `BookSidebar` or `SeriesList`, without
-  their page-mode positioning classes. Auto-collapsed below `lg`
+- Sidebar — `BookSidebar` in `mode="fill"`, without its page-mode
+  positioning classes, or `ImmersiveSeriesSidebar`. Auto-collapsed below `lg`
   (one-directional: never auto-opens on resize to wide).
 - Main scroll area — article centred at the column width the user picked
   (`max-w-2xl` to `max-w-none`).
