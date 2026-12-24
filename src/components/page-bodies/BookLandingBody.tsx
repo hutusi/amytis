@@ -1,13 +1,13 @@
-import { getAuthorSlug } from '@/lib/content/authors';
 import { getBookData, type BookTocSection, type BookChapterRef } from '@/lib/content/books';
 import { notFound } from 'next/navigation';
+import AuthorLinks from '@/components/AuthorLinks';
 import CoverImage from '@/components/CoverImage';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import Link from 'next/link';
 import IntentLink from '@/components/IntentLink';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { buildBookJsonLd, serializeJsonLd } from '@/lib/json-ld';
-import { absolutePageUrl, getAuthorUrl, getBookChapterUrl, getBookUrl, getSiteUrl, localizeUrl } from '@/lib/urls';
+import { absolutePageUrl, getBookChapterUrl, getBookUrl, getSiteUrl, localizeUrl } from '@/lib/urls';
 import { siteConfig } from '../../../site.config';
 import { ChevronIcon, FullscreenIcon } from '@/components/ui/icons';
 
@@ -110,22 +110,7 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
               {book.excerpt}
             </p>
           )}
-          {book.authors.length > 0 && (
-            <p className="mt-4 text-sm text-muted">
-              <span className="mr-1">{t('written_by')}</span>
-              {book.authors.map((author, index) => (
-                <span key={author}>
-                  <Link
-                    href={getAuthorUrl(getAuthorSlug(author))}
-                    className="text-foreground hover:text-accent no-underline transition-colors duration-200"
-                  >
-                    {author}
-                  </Link>
-                  {index < book.authors.length - 1 && <span className="mr-1">,</span>}
-                </span>
-              ))}
-            </p>
-          )}
+          <AuthorLinks authors={book.authors} locale={locale} />
 
           {/* Start Reading CTAs */}
           {firstChapter && (

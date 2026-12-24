@@ -15,7 +15,7 @@ const SURFACE_TYPES: Record<string, ResultType> = {
   'src/app/flows/[year]/[month]/[day]/page.tsx': 'Flow',
   'src/components/BookReadingShell.tsx': 'Book',
   'src/components/page-bodies/BookLandingBody.tsx': 'Book',
-  'src/components/page-bodies/SeriesLandingBody.tsx': 'Post',
+  'src/components/page-bodies/SeriesListing.tsx': 'Post',
 };
 const SEARCHABLE_SURFACES = Object.keys(SURFACE_TYPES);
 
