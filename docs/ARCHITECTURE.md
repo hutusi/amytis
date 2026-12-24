@@ -68,7 +68,6 @@ src/app/
   posts/feed.atom/route.ts          # Posts-only Atom feed
   flows/feed.xml/route.ts           # Flows-only RSS feed
   flows/feed.atom/route.ts          # Flows-only Atom feed
-  search.json/route.ts
   og/[...path]/route.tsx            # Generated share cards: /og/<page path>.png
   sitemap.ts
   robots.ts                         # robots.txt — allow all + Sitemap: line
