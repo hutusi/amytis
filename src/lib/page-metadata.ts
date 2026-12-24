@@ -32,9 +32,11 @@ import {
  * src/components/page-bodies/. Generic builders, with no knowledge of content,
  * live in metadata.ts.
  *
- * Every page is self-canonical, translations and later pages of a listing
- * included (see contentSeoUrls). Entities carry the locale of the tree they
- * come from, so only the listings take one.
+ * Posts, notes, static pages, books, chapters and series are self-canonical,
+ * translations and later pages of a series included (see contentSeoUrls). The
+ * section listings (/posts, /notes, /series, /books) set no canonical link.
+ * Entities carry the locale of the tree they come from, so only the listings
+ * take one.
  */
 
 const localeOf = (entity: { locale?: string }) => entity.locale ?? getDefaultLocale();

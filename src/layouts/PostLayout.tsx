@@ -50,8 +50,8 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
   const hasCollections = !!(collectionContexts && collectionContexts.length > 0);
   const showSidebar = showToc || hasSeries || hasCollections;
   const isStaticPage = commentCategory === 'staticPages';
-  // Comment threads are keyed on this URL's exact form: no trailing slash, and
-  // never a doubled one.
+  // Also the URL Disqus stores with a thread: keep the form it has always had,
+  // without a trailing slash.
   const postUrl = absoluteUrl(isStaticPage ? localizeUrl(getStaticPageUrl(post.slug), locale) : getPostUrl(post));
   const commentSlug = isStaticPage ? `pages/${post.slug}` : post.slug;
   const bodyRenderer = post.sourceFormat === 'rst'

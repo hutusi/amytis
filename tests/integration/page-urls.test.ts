@@ -44,7 +44,9 @@ describe('share and comment URLs name the page they are on', () => {
     });
   }
 
-  test('the comment thread of a static page stays shared by its translations', () => {
+  // The identifier is what Disqus goes by. Giscus uses the browser's path
+  // (mapping="pathname"), so its threads are per language, whatever we pass.
+  test('the Disqus identifier of a static page is the same in every language', () => {
     const slugs = (['en', 'zh'] as const).map((locale) => {
       const tree = JSON.stringify(SimpleLayout({ post: commentable(getPageBySlug('about', locale)) }));
       return tree.match(/"slug":"(pages\/[^"]*)"/)?.[1];

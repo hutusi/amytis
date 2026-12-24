@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Series Pages at Their Own Prefix Have a Share Image**: with `series.autoPaths` or `series.customPaths`, a page such as `/weeklies` had no canonical link and no share image, though `/zh/weeklies` had both. Later pages of a series in the default language lacked them too, and now say "Page 2 of 3" in the title.
 - **Later Pages of Translated Listings Have Their Own Title**: `/zh/posts/page/2` and `/zh/notes/page/2` had the title of page 1. `/zh/posts` now describes itself with its number of articles, as the other listings do. The later pages use the site description in their own language.
 - **Book Chapters Share Their Canonical URL**: chapters in the default language had no `og:locale`, and their `og:url` lacked the trailing slash of the canonical link.
-- **Share Buttons and Comments Name the Right Page**: translated static pages such as `/zh/about` passed on the URL of the default-language page, and a post with `layout: simple` passed `/<slug>` instead of its own URL. Existing comment threads stay: they are found by an identifier, which is the same as before.
+- **Share Buttons and Comments Name the Right Page**: translated static pages such as `/zh/about` passed on the URL of the default-language page, and a post with `layout: simple` passed `/<slug>` instead of its own URL. Existing comment threads stay: Disqus finds them by an identifier and Giscus by the page's path, and neither changed.
 - **No Double Slash in Note and Flow URLs**: with a trailing slash in `baseUrl`, their share buttons and comments got `https://example.com//notes/…`.
 
 ## [2.4.0] - 2026-12-24

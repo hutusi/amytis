@@ -44,7 +44,9 @@ export default function SimpleLayout({ post, titleKey, subtitleKey, slugRegistry
   const showComments = resolveCommentable(post.commentable, 'staticPages');
   const currentPath = pagePath ?? localizeUrl(getStaticPageUrl(post.slug), post.locale);
   const pageUrl = absoluteUrl(currentPath);
-  // No locale in the identifier: a page and its translations share one thread.
+  // Disqus finds the thread by this. With no locale in it, a page shares its
+  // thread with its translations. Giscus goes by the browser's path instead,
+  // so there each language has its own.
   const commentSlug = `pages/${post.slug}`;
 
   return (
