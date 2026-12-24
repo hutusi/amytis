@@ -10,6 +10,7 @@ import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import FlowIndexClient from '@/components/FlowIndexClient';
 import FlowStream from '@/components/FlowStream';
 import PageHeader from '@/components/PageHeader';
+import { getFlowsListUrl } from '@/lib/urls';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 const { t } = getTranslator(DEFAULT_LOCALE);
@@ -43,7 +44,7 @@ export default function FlowsPage() {
           <FlowStream
             flows={flows}
             slugRegistry={slugRegistry}
-            pagination={totalPages > 1 ? { currentPage: 1, totalPages, basePath: '/flows' } : undefined}
+            pagination={totalPages > 1 ? { currentPage: 1, totalPages, basePath: getFlowsListUrl() } : undefined}
           />
         }
       />

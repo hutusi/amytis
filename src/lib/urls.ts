@@ -27,6 +27,34 @@ export function getSeriesAutoPaths(): boolean {
   return siteConfig.series?.autoPaths ?? true;
 }
 
+// ─── absolute URLs ───────────────────────────────────────────────────────────
+
+/** `siteConfig.baseUrl` without a trailing slash, so site paths append cleanly. */
+export function getSiteUrl(): string {
+  return siteConfig.baseUrl.replace(/\/+$/, '');
+}
+
+/** Absolute form of a site path, as given: share links, and files such as /feed.xml. */
+export function absoluteUrl(path: string): string {
+  return `${getSiteUrl()}${path}`;
+}
+
+/**
+ * Canonical form of a page URL under `trailingSlash: true`: the static export
+ * serves `/path/index.html`, so `/path/` is the page and `/path` is a
+ * redirecting variant. Use for URLs advertised to crawlers and feed readers
+ * (sitemap entries, feed item links/ids, canonical/alternates, JSON-LD).
+ * Only for page URLs — never for real files like /feed.xml.
+ */
+export function withTrailingSlash(url: string): string {
+  return url.endsWith('/') ? url : `${url}/`;
+}
+
+/** Absolute canonical URL of the page at a site path (see withTrailingSlash). */
+export function absolutePageUrl(path: string): string {
+  return withTrailingSlash(absoluteUrl(path));
+}
+
 // ─── locale-aware URL prefixes ───────────────────────────────────────────────
 
 export function getDefaultLocale(): string {
@@ -82,7 +110,7 @@ export function getReservedRouteSegments(): Set<string> {
  *
  * `extraReserved` accepts additional slugs to check (e.g. static page slugs from
  * getAllPages()) — passed by the caller to avoid a circular dependency between
- * urls.ts and markdown.ts.
+ * urls.ts and the content layer.
  */
 export function validateSeriesAutoPaths(seriesSlugs: string[], extraReserved: string[] = []): void {
   if (!getSeriesAutoPaths()) return;
@@ -105,17 +133,6 @@ export function validateSeriesAutoPaths(seriesSlugs: string[], extraReserved: st
 }
 
 /** Returns the canonical URL path for a post, respecting series auto-paths, custom paths, and posts basePath. */
-/**
- * Canonical form of a page URL under `trailingSlash: true`: the static export
- * serves `/path/index.html`, so `/path/` is the page and `/path` is a
- * redirecting variant. Use for URLs advertised to crawlers and feed readers
- * (sitemap entries, feed item links/ids, canonical/alternates, JSON-LD).
- * Only for page URLs — never for real files like /feed.xml.
- */
-export function withTrailingSlash(url: string): string {
-  return url.endsWith('/') ? url : `${url}/`;
-}
-
 export function getPostUrl(post: { slug: string; series?: string; locale?: string }): string {
   let url: string;
   if (post.series && getSeriesCustomPaths()[post.series]) {
@@ -151,6 +168,16 @@ export function getBooksListUrl(): string {
   return '/books';
 }
 
+/** Returns the notes listing URL. */
+export function getNotesListUrl(): string {
+  return '/notes';
+}
+
+/** Returns the flows listing URL. */
+export function getFlowsListUrl(): string {
+  return '/flows';
+}
+
 /** Returns the canonical URL path for a series landing page. */
 export function getSeriesUrl(slug: string): string {
   return `/series/${slug}`;
@@ -166,7 +193,7 @@ export function getBookChapterUrl(bookSlug: string, chapterSlug: string): string
   return `/books/${bookSlug}/${chapterSlug}`;
 }
 
-/** Returns the canonical URL path for a flow note. */
+/** Returns the canonical URL path for a flow note, or for a year (`2026`) or month (`2026/02`) of them. */
 export function getFlowUrl(slug: string): string {
   return `/flows/${slug}`;
 }
@@ -174,6 +201,16 @@ export function getFlowUrl(slug: string): string {
 /** Returns the canonical URL path for a knowledge-base note. */
 export function getNoteUrl(slug: string): string {
   return `/notes/${slug}`;
+}
+
+/** Returns the canonical URL path for an author page. Takes the slug from getAuthorSlug(), not the name. */
+export function getAuthorUrl(authorSlug: string): string {
+  return `/authors/${authorSlug}`;
+}
+
+/** Returns the canonical URL path for a tag page. Tag URLs are lowercase, whatever case the author wrote. */
+export function getTagUrl(tag: string): string {
+  return `/tags/${encodeURIComponent(tag.toLowerCase())}`;
 }
 
 /** Returns the canonical URL path for a static page (e.g. /about, /subscribe). */

@@ -14,6 +14,7 @@ import { getAllBooks, getBookChapter, getBookData, type BookChapterData, type Bo
 import { getAllNotes, getNoteBySlug, getTwinNote, type NoteData } from './content/notes';
 import { createKeyedMemo } from './content/cache';
 import {
+  absolutePageUrl,
   getBookChapterUrl,
   getBookUrl,
   getBooksListUrl,
@@ -462,15 +463,14 @@ export function contentSeoUrls(entityUrl: string, locales: string[]): {
   canonicalUrl: string;
   languageAlternates?: Record<string, string>;
 } {
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   const { path: unprefixed } = splitLocaleFromPath(entityUrl);
-  const canonicalUrl = withTrailingSlash(`${siteUrl}${entityUrl}`);
+  const canonicalUrl = absolutePageUrl(entityUrl);
   if (locales.length < 2) return { canonicalUrl };
   const languageAlternates: Record<string, string> = {};
   for (const locale of locales) {
-    languageAlternates[locale] = withTrailingSlash(`${siteUrl}${localizeUrl(unprefixed, locale)}`);
+    languageAlternates[locale] = absolutePageUrl(localizeUrl(unprefixed, locale));
   }
-  languageAlternates['x-default'] = withTrailingSlash(`${siteUrl}${unprefixed}`);
+  languageAlternates['x-default'] = absolutePageUrl(unprefixed);
   return { canonicalUrl, languageAlternates };
 }
 

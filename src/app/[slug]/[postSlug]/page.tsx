@@ -1,11 +1,8 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
-import { getPostUrl, getPostsBasePath, getStaticPageUrl, isNonDefaultLocale, localizeUrl, withTrailingSlash } from '@/lib/urls';
-import { buildRedirectMetadata, buildArticleMetadata, createListingMetadata, siteOpenGraph, withSiteAlternates } from '@/lib/metadata';
-import { getCoverShareImage, getShareImage } from '@/lib/og-images';
-import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
-import { getPageContentLocales, getPostContentLocales } from '@/lib/content/posts';
+import { getPostsBasePath, isNonDefaultLocale, localizeUrl } from '@/lib/urls';
+import { buildRedirectMetadata } from '@/lib/metadata';
 import RedirectPage from '@/components/RedirectPage';
 import RenderPostPage from '@/components/RenderPostPage';
 import PostLayout from '@/layouts/PostLayout';
@@ -16,11 +13,17 @@ import SeriesIndexBody from '@/components/page-bodies/SeriesIndexBody';
 import BooksIndexBody from '@/components/page-bodies/BooksIndexBody';
 import NotesIndexBody from '@/components/page-bodies/NotesIndexBody';
 import { prefixedPostParams, resolvePrefixedPost } from '@/lib/route-aliases';
-import { contentSeoUrls, localeSecondLevelParams, resolveLocalizedPath, type LocalizedResolution } from '@/lib/locale-routes';
+import { localeSecondLevelParams, resolveLocalizedPath, type LocalizedResolution } from '@/lib/locale-routes';
 import { safeDecodeParam } from '@/lib/route-params';
-import { getAllSeries, getSeriesData } from '@/lib/content/series';
-import { getAllBooks } from '@/lib/content/books';
-import { getAllNotes } from '@/lib/content/notes';
+import {
+  booksIndexMetadata,
+  notesListingMetadata,
+  postMetadata,
+  postsListingMetadata,
+  seriesIndexMetadata,
+  seriesMetadata,
+  staticPageMetadata,
+} from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -30,64 +33,21 @@ export async function generateStaticParams() {
 
 export const dynamicParams = false;
 
-/** Metadata for the /<locale>/<x> surface — mirrors each unprefixed page kind. */
+/** Metadata for the /<locale>/<x> surface — the same builders as the unprefixed routes. */
 function localizedMetadata(locale: string, resolution: LocalizedResolution): Metadata {
-  const { t } = getTranslator(locale);
   switch (resolution?.kind) {
-    case 'page': {
-      // Twin pages canonicalize to the unprefixed URL; zh-only pages self-canonicalize.
-      const seo = contentSeoUrls(
-        localizeUrl(getStaticPageUrl(resolution.page.slug), resolution.page.locale),
-        getPageContentLocales(resolution.page)
-      );
-      return {
-        title: `${resolution.page.title} | ${resolveLocaleValue(siteConfig.title, locale)}`,
-        description: resolution.page.excerpt,
-        openGraph: siteOpenGraph(locale),
-        alternates: withSiteAlternates({ canonical: seo.canonicalUrl, languages: seo.languageAlternates }),
-      };
-    }
+    case 'page':
+      return staticPageMetadata(resolution.page);
     case 'postsListing':
-      return {
-        title: `${t('posts')} | ${resolveLocaleValue(siteConfig.title, locale)}`,
-        description: t('posts_description'),
-        openGraph: siteOpenGraph(locale),
-      };
+      return postsListingMetadata(locale, resolution.page);
     case 'seriesIndexListing':
-      return createListingMetadata({
-        locale, titleKey: 'series', descriptionKey: 'series_subtitle',
-        count: Object.keys(getAllSeries(locale)).length,
-      });
+      return seriesIndexMetadata(locale);
     case 'booksListing':
-      return createListingMetadata({
-        locale, titleKey: 'books', descriptionKey: 'books_subtitle',
-        descriptionOneKey: 'books_subtitle_one', count: getAllBooks(locale).length,
-      });
+      return booksIndexMetadata(locale);
     case 'notesListing':
-      return createListingMetadata({
-        locale, titleKey: 'notes', descriptionKey: 'notes_subtitle',
-        descriptionOneKey: 'notes_subtitle_one', count: getAllNotes(locale).length,
-      });
-    case 'seriesPrefixListing': {
-      const seriesData = getSeriesData(resolution.seriesSlug, locale);
-      if (!seriesData) return { title: 'Page Not Found' };
-      // Entity OG like the /zh/series/<slug> landing — same series, same
-      // treatment, just the prefix URL form.
-      const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-      const share = getCoverShareImage(seriesData.coverImage);
-      const landingUrl = withTrailingSlash(`${siteUrl}${localizeUrl(`/${resolution.prefix}`, locale)}`);
-      return buildArticleMetadata({
-        locale,
-        title: seriesData.title,
-        titleSuffix: ` - ${t('series')}`,
-        description: seriesData.excerpt,
-        type: 'website',
-        url: landingUrl,
-        canonicalUrl: landingUrl,
-        ogImage: share,
-        twitterCard: share.source === 'cover' ? 'summary_large_image' : 'summary',
-      });
-    }
+      return notesListingMetadata(locale, resolution.page);
+    case 'seriesPrefixListing':
+      return seriesMetadata({ slug: resolution.seriesSlug, locale, prefix: resolution.prefix, page: resolution.page });
     default:
       return { title: 'Page Not Found' };
   }
@@ -156,20 +116,7 @@ export async function generateMetadata({
     return buildRedirectMetadata({ title: post.title, to: resolution.to });
   }
 
-  // Twins canonicalize to the unprefixed URL with reciprocal hreflang;
-  // single-locale posts keep their plain self-canonical (byte-identical).
-  const seo = contentSeoUrls(getPostUrl(post), getPostContentLocales(post));
-  return buildArticleMetadata({
-    locale: DEFAULT_LOCALE,
-    title: post.title,
-    description: post.excerpt,
-    publishedTime: post.date,
-    authors: post.authors,
-    canonicalUrl: seo.canonicalUrl,
-    languageAlternates: seo.languageAlternates,
-    ogImage: getShareImage({ kind: 'post', pagePath: getPostUrl(post), coverImage: post.coverImage }),
-    twitterCard: 'summary_large_image',
-  });
+  return postMetadata(post);
 }
 
 export default async function PrefixPostPage({

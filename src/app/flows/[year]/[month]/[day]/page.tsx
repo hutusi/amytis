@@ -13,7 +13,7 @@ import ShareBar from '@/components/ShareBar';
 import Comments from '@/components/Comments';
 import { resolveCommentable } from '@/lib/comments';
 import { buildArticleMetadata } from '@/lib/metadata';
-import { getFlowUrl, withTrailingSlash } from '@/lib/urls';
+import { absolutePageUrl, absoluteUrl, getFlowUrl, getFlowsListUrl } from '@/lib/urls';
 import Link from 'next/link';
 import Breadcrumbs from '@/components/Breadcrumbs';
 
@@ -36,8 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ year: str
   const { year, month, day } = await params;
   const flow = getFlowBySlug(`${year}/${month}/${day}`);
   if (!flow) return { title: 'Not Found' };
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-  const canonicalUrl = withTrailingSlash(`${siteUrl}/flows/${year}/${month}/${day}`);
+  const canonicalUrl = absolutePageUrl(getFlowUrl(flow.slug));
   return buildArticleMetadata({
     locale: DEFAULT_LOCALE,
     title: flow.title,
@@ -61,12 +60,12 @@ export default async function FlowPage({ params }: { params: Promise<{ year: str
   const { prev, next } = getAdjacentFlows(flow.slug);
   const slugRegistry = buildSlugRegistry();
   const backlinks = getBacklinks(getFlowUrl(flow.slug));
-  const flowUrl = `${siteConfig.baseUrl}/flows/${year}/${month}/${day}`;
+  const flowUrl = absoluteUrl(getFlowUrl(flow.slug));
 
   const trail = [
-    { label: t('all_flows'), href: '/flows' },
-    { label: year, href: `/flows/${year}` },
-    { label: month, href: `/flows/${year}/${month}` },
+    { label: t('all_flows'), href: getFlowsListUrl() },
+    { label: year, href: getFlowUrl(year) },
+    { label: month, href: getFlowUrl(`${year}/${month}`) },
     { label: day },
   ];
 
@@ -114,7 +113,7 @@ export default async function FlowPage({ params }: { params: Promise<{ year: str
           <nav aria-label={t('post_navigation')} className="mt-12 pt-12 border-t border-line grid grid-cols-2 gap-4 print:hidden">
             {prev ? (
               <Link
-                href={`/flows/${prev.slug}`}
+                href={getFlowUrl(prev.slug)}
                 className="group text-left no-underline"
               >
                 <span className="text-xs text-muted">{t('older')}</span>
@@ -130,7 +129,7 @@ export default async function FlowPage({ params }: { params: Promise<{ year: str
             ) : <div />}
             {next ? (
               <Link
-                href={`/flows/${next.slug}`}
+                href={getFlowUrl(next.slug)}
                 className="group text-right no-underline"
               >
                 <span className="text-xs text-muted">{t('newer')}</span>

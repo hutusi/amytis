@@ -6,7 +6,7 @@ import type { BookTocItem, BookTocSection, BookChapterRef, BookChapterEntry } fr
 import { useLanguage } from './LanguageProvider';
 import PrevNextNav from './PrevNextNav';
 import MetaLabel from './ui/MetaLabel';
-import { getBookChapterUrl, localizeUrl } from '@/lib/urls';
+import { getBookChapterUrl, getBookUrl, localizeUrl } from '@/lib/urls';
 
 interface BookMobileNavProps {
   bookSlug: string;
@@ -65,7 +65,7 @@ export default function BookMobileNav({ bookSlug, bookTitle, toc, chapters, curr
     <div className="ink-card lg:hidden p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <Link href={localizeUrl(`/books/${bookSlug}`, language)} className="group flex items-center gap-2 no-underline">
+        <Link href={localizeUrl(getBookUrl(bookSlug), language)} className="group flex items-center gap-2 no-underline">
           <MetaLabel tone="accent">
             {t('book')}
           </MetaLabel>

@@ -5,6 +5,7 @@ import { getAuthorSlug } from '@/lib/content/authors';
 import { siteConfig } from '../../site.config';
 import { getTranslator } from '@/lib/i18n';
 import { shouldBypassImageOptimization } from '@/lib/image-utils';
+import { getAuthorUrl } from '@/lib/urls';
 
 const isDev = process.env.NODE_ENV === 'development';
 const isExternal = (src: string) => src.startsWith('http') || src.startsWith('//');
@@ -51,7 +52,7 @@ export default function AuthorCard({ authors, locale }: { authors: string[]; loc
                   {t('written_by')}
                 </MetaLabel>
                 <Link
-                  href={`/authors/${slug}`}
+                  href={getAuthorUrl(slug)}
                   className="font-serif font-semibold text-lg text-heading hover:text-accent transition-colors no-underline"
                 >
                   {author}

@@ -1,14 +1,11 @@
 import { safeDecodeParam } from '@/lib/route-params';
-import { getNoteUrl, localizeUrl } from '@/lib/urls';
 import { isFeatureEnabled } from '@/lib/features';
-import { getAllNotes, getNoteBySlug, getNoteContentLocales } from '@/lib/content/notes';
-import { contentSeoUrls } from '@/lib/locale-routes';
+import { getAllNotes, getNoteBySlug } from '@/lib/content/notes';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
-import { buildArticleMetadata } from '@/lib/metadata';
-import { getShareImage } from '@/lib/og-images';
 import NoteDetailBody from '@/components/page-bodies/NoteDetailBody';
+import { noteMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -33,23 +30,7 @@ export const dynamicParams = false;
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug: rawSlug } = await params;
   const note = getNoteBySlug(safeDecodeParam(rawSlug)) ?? getNoteBySlug(rawSlug);
-  if (!note) return { title: 'Not Found' };
-  // Twin notes canonicalize to the unprefixed URL with reciprocal hreflang;
-  // single-locale notes keep their plain self-canonical (byte-identical).
-  const notePath = localizeUrl(getNoteUrl(note.slug), note.locale);
-  const seo = contentSeoUrls(notePath, getNoteContentLocales(note));
-  // Notes have no cover: a generated card, or no image at all.
-  const card = getShareImage({ kind: 'note', pagePath: notePath });
-  return buildArticleMetadata({
-    locale: DEFAULT_LOCALE,
-    title: note.title,
-    description: note.excerpt,
-    publishedTime: note.date,
-    canonicalUrl: seo.canonicalUrl,
-    languageAlternates: seo.languageAlternates,
-    ogImage: card.source === 'card' ? card : undefined,
-    twitterCard: card.source === 'card' ? 'summary_large_image' : 'none',
-  });
+  return note ? noteMetadata(note) : { title: 'Not Found' };
 }
 
 export default async function NotePage({ params }: { params: Promise<{ slug: string }> }) {

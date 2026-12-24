@@ -44,7 +44,7 @@ import { PluggableList } from 'unified';
 import type { SlugRegistryEntry } from '@/lib/content/discovery';
 import { shouldBypassImageOptimization } from '@/lib/image-utils';
 import { parseFenceMeta } from '@/lib/shiki';
-import { isExternalUrl } from '@/lib/urls';
+import { getSiteUrl, isExternalUrl } from '@/lib/urls';
 
 // Content images take the column width up to ~70vw; a slide spans the same
 // column, so deck slides share the candidate list.
@@ -143,7 +143,7 @@ export default function MarkdownRenderer({ content, latex = false, slug, slugReg
     // After rehypeMediaPaths, so a co-located ./demo.html is already
     // site-absolute: sizes every iframe and gives a local demo its figure.
     [rehypeEmbeds, {
-      siteUrl: siteConfig.baseUrl.replace(/\/+$/, ''),
+      siteUrl: getSiteUrl(),
       labels: {
         open: t('embed_open'),
         printNote: (url: string) => tWith('embed_print_note', { url }),

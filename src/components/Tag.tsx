@@ -1,5 +1,6 @@
 import IntentLink from './IntentLink';
 import { cn } from '@/lib/cn';
+import { getTagUrl } from '@/lib/urls';
 
 interface TagProps {
   tag: string;
@@ -41,7 +42,7 @@ export default function Tag({ tag, count, variant = 'default', showHash = true, 
 
   return (
     <IntentLink
-      href={`/tags/${encodeURIComponent(tag.toLowerCase())}`}
+      href={getTagUrl(tag)}
       className={cn(baseClasses, variantClasses[variant], className)}
     >
       {variant === 'large' ? (

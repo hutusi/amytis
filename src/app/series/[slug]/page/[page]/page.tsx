@@ -1,18 +1,14 @@
-import { getSeriesData, getSeriesPosts, getCollectionPosts } from '@/lib/content/series';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../../../site.config';
-import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { getSeriesListUrl, localizeUrl } from '@/lib/urls';
 import SeriesLandingBody from '@/components/page-bodies/SeriesLandingBody';
 import RedirectPage from '@/components/RedirectPage';
 import { seriesPageParams, resolveSeriesParam } from '@/lib/route-aliases';
 import { buildRedirectMetadata } from '@/lib/metadata';
+import { seriesMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
-const { tWith } = getTranslator(DEFAULT_LOCALE);
-
-const PAGE_SIZE = siteConfig.pagination.series;
 
 export async function generateStaticParams() {
   return seriesPageParams();
@@ -30,15 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       to: localizeUrl(`${getSeriesListUrl()}/${resolution.canonicalSlug}/page/${page}`, resolution.data.locale),
     });
   }
-  const slug = resolution.slug;
-
-  const seriesData = getSeriesData(slug);
-  const title = seriesData?.title || slug;
-  const allPosts = seriesData?.type === 'collection' ? getCollectionPosts(slug) : getSeriesPosts(slug);
-  const totalPages = Math.ceil(allPosts.length / PAGE_SIZE);
-  return {
-    title: `${title} - ${tWith('page_of_total', { page, total: totalPages })} | ${resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE)}`,
-  };
+  return seriesMetadata({ slug: resolution.slug, locale: DEFAULT_LOCALE, page: parseInt(page, 10) });
 }
 
 export default async function SeriesPage({ params }: { params: Promise<{ slug: string; page: string }> }) {

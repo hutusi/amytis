@@ -6,6 +6,7 @@ import { useLanguage } from './LanguageProvider';
 import { LuTag, LuX, LuSearch } from 'react-icons/lu';
 import { cn } from '@/lib/cn';
 import { metaLabel } from '@/lib/ui-classes';
+import { getTagUrl } from '@/lib/urls';
 
 const INITIAL_SHOW = 12;
 
@@ -96,7 +97,7 @@ export default function TagSidebar({ tags, activeTag }: TagSidebarProps) {
                 {showSeparator && <div className="my-1.5 h-px bg-surface-soft" />}
                 <Link
                   prefetch={false}
-                  href={`/tags/${encodeURIComponent(tag.toLowerCase())}`}
+                  href={getTagUrl(tag)}
                   className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm no-underline transition-colors ${
                     isActive
                       ? 'bg-accent/10 text-accent font-medium'

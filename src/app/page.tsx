@@ -4,6 +4,7 @@ import HomeBody from '@/components/page-bodies/HomeBody';
 import { resolveLocaleValue } from '@/lib/i18n';
 import { buildWebsiteJsonLd, serializeJsonLd } from '@/lib/json-ld';
 import { ogImageEntry, siteShareImage, siteTwitterHandles } from '@/lib/metadata';
+import { getSiteUrl } from '@/lib/urls';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     title: resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE),
     description: resolveLocaleValue(siteConfig.description, DEFAULT_LOCALE),
     siteName: resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE),
-    url: siteConfig.baseUrl,
+    url: getSiteUrl(),
     type: 'website',
     images: [ogImageEntry(siteShareImage())],
   },
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
 export default function Home() {
   const websiteJsonLd = buildWebsiteJsonLd({
     siteTitle: resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE),
-    siteUrl: siteConfig.baseUrl,
+    siteUrl: getSiteUrl(),
     description: resolveLocaleValue(siteConfig.description, DEFAULT_LOCALE),
     inLanguage: DEFAULT_LOCALE,
   });

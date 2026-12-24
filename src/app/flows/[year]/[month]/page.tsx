@@ -10,6 +10,7 @@ import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import PageHeader from '@/components/PageHeader';
 import FlowIndexClient from '@/components/FlowIndexClient';
 import FlowStream from '@/components/FlowStream';
+import { getFlowUrl, getFlowsListUrl } from '@/lib/urls';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 const { t, tWith } = getTranslator(DEFAULT_LOCALE);
@@ -56,11 +57,11 @@ export default async function FlowsMonthPage({ params }: { params: Promise<{ yea
 
   const breadcrumb = (
     <nav aria-label={t('breadcrumb')} className="flex items-center gap-1.5 text-sm text-muted">
-      <Link href="/flows" className="hover:text-accent no-underline">
+      <Link href={getFlowsListUrl()} className="hover:text-accent no-underline">
         {t('all_flows')}
       </Link>
       <span className="text-muted/40" aria-hidden="true">›</span>
-      <Link href={`/flows/${year}`} className="hover:text-accent no-underline">
+      <Link href={getFlowUrl(year)} className="hover:text-accent no-underline">
         {year}
       </Link>
       <span className="text-muted/40" aria-hidden="true">›</span>

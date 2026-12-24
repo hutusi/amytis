@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import type { TranslationKey } from '@/i18n/translations';
 import { siteConfig } from '../../site.config';
-import { withTrailingSlash } from '@/lib/urls';
+import { absolutePageUrl } from '@/lib/urls';
 import { measurePublicImage } from '@/lib/public-image-size';
 
 interface ListingMetadataOptions {
@@ -67,9 +67,10 @@ export function createListingMetadata({
   // Full OG set with the listing's locale — a partial override would drop
   // og:site_name/og:type/og:image (Next replaces, not merges, openGraph).
   const openGraph = siteOpenGraph(locale);
-  return resolvedDescription !== undefined
-    ? { title, description: resolvedDescription, openGraph }
-    : { title, openGraph };
+  // Stated even when it's only the site's own: an omitted description is
+  // inherited from the root layout, in the default language.
+  resolvedDescription ??= resolveLocaleValue(siteConfig.description, locale);
+  return { title, description: resolvedDescription, openGraph };
 }
 
 /**
@@ -121,11 +122,10 @@ export function siteTwitterHandles(): { site?: string; creator?: string } {
  * target path.
  */
 export function buildRedirectMetadata({ title, to }: { title: string; to: string }): Metadata {
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   return {
     title,
     robots: { index: false, follow: true },
-    alternates: { canonical: withTrailingSlash(`${siteUrl}${to}`) },
+    alternates: { canonical: absolutePageUrl(to) },
   };
 }
 
@@ -196,6 +196,8 @@ interface ArticleMetadataOptions {
   languageAlternates?: Record<string, string>;
   /** Absolute OG image and its size (from getShareImage / getCoverShareImage). Omit to emit no images. */
   ogImage?: ShareImage;
+  /** og:image:alt, when it should say something other than `title`. */
+  ogImageAlt?: string;
   /** 'none' omits the twitter block entirely (notes). */
   twitterCard?: 'summary' | 'summary_large_image' | 'none';
 }
@@ -218,6 +220,7 @@ export function buildArticleMetadata({
   canonicalUrl,
   languageAlternates,
   ogImage,
+  ogImageAlt = title,
   twitterCard = ogImage ? 'summary_large_image' : 'summary',
 }: ArticleMetadataOptions): Metadata {
   const siteTitle = resolveLocaleValue(siteConfig.title, locale);
@@ -235,7 +238,7 @@ export function buildArticleMetadata({
       ...(authors ? { authors } : {}),
       ...(url ? { url } : {}),
       ...(ogImage
-        ? { images: [ogImageEntry(ogImage, title)] }
+        ? { images: [ogImageEntry(ogImage, ogImageAlt)] }
         : {}),
       siteName: siteTitle,
     },

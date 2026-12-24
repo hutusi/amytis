@@ -4,12 +4,8 @@ import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../../site.config';
 import BookChapterBody from '@/components/page-bodies/BookChapterBody';
-import { resolveLocaleValue } from '@/lib/i18n';
-import { ogImageEntry, siteTwitterHandles, withSiteAlternates } from '@/lib/metadata';
-import { getShareImage } from '@/lib/og-images';
-import { getBookChapterUrl } from '@/lib/urls';
-import { chapterContentLocales, contentSeoUrls } from '@/lib/locale-routes';
 import { safeDecodeParam } from '@/lib/route-params';
+import { chapterMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -66,37 +62,7 @@ export async function generateMetadata({ params }: { params: ChapterPageParams }
   const book = getBookData(slug);
   const chapter = getBookChapter(slug, chapterSlug);
 
-  if (!book || !chapter) {
-    return { title: 'Chapter Not Found' };
-  }
-
-  // The book's cover, else the chapter's generated card, else the site image.
-  const share = getShareImage({ kind: 'chapter', pagePath: getBookChapterUrl(slug, chapterSlug), coverImage: book.coverImage });
-
-  // Twinned chapters advertise the reciprocal hreflang set; the canonical
-  // stays this unprefixed URL either way.
-  const seo = contentSeoUrls(getBookChapterUrl(slug, chapterSlug), chapterContentLocales(slug, chapterSlug));
-
-  return {
-    title: `${chapter.title} - ${book.title} | ${resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE)}`,
-    description: chapter.excerpt,
-    alternates: withSiteAlternates({ canonical: seo.canonicalUrl, languages: seo.languageAlternates }),
-    openGraph: {
-      title: `${chapter.title} - ${book.title}`,
-      description: chapter.excerpt,
-      type: 'article',
-      url: `${siteConfig.baseUrl}${getBookChapterUrl(slug, chapterSlug)}`,
-      siteName: resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE),
-      images: [ogImageEntry(share, chapter.title)],
-    },
-    twitter: {
-      card: share.source === 'site' ? 'summary' : 'summary_large_image',
-      title: `${chapter.title} - ${book.title}`,
-      description: chapter.excerpt,
-      images: [share.url],
-      ...siteTwitterHandles(),
-    },
-  };
+  return book && chapter ? chapterMetadata(book, chapter) : { title: 'Chapter Not Found' };
 }
 
 export default async function BookChapterPage({ params }: { params: ChapterPageParams }) {

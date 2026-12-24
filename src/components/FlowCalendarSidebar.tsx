@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLanguage } from '@/components/LanguageProvider';
 import { padNumber } from '@/lib/format-utils';
 import { flowStreamLocaleTag } from '@/lib/flow-stream';
+import { getFlowUrl } from '@/lib/urls';
 
 interface FlowCalendarSidebarProps {
   entryDates: string[];
@@ -166,7 +167,7 @@ export default function FlowCalendarSidebar({ entryDates, currentDate, initialMo
                 <Link
                   prefetch={false}
                   key={dateStr}
-                  href={`/flows/${viewYear}/${padNumber(viewMonth + 1)}/${padNumber(day)}`}
+                  href={getFlowUrl(`${viewYear}/${padNumber(viewMonth + 1)}/${padNumber(day)}`)}
                   className={`${baseClasses} bg-accent text-accent-contrast font-bold no-underline`}
                 >
                   {day}
@@ -179,7 +180,7 @@ export default function FlowCalendarSidebar({ entryDates, currentDate, initialMo
                 <Link
                   prefetch={false}
                   key={dateStr}
-                  href={`/flows/${viewYear}/${padNumber(viewMonth + 1)}/${padNumber(day)}`}
+                  href={getFlowUrl(`${viewYear}/${padNumber(viewMonth + 1)}/${padNumber(day)}`)}
                   className={`${baseClasses} text-foreground hover:bg-accent/10 font-medium no-underline ${isToday ? 'ring-1 ring-accent' : ''}`}
                 >
                   {day}
@@ -232,7 +233,7 @@ export default function FlowCalendarSidebar({ entryDates, currentDate, initialMo
                   <div key={year}>
                     <Link
                       prefetch={false}
-                      href={`/flows/${year}`}
+                      href={getFlowUrl(String(year))}
                       className={`flex items-center justify-between text-xs no-underline px-1 py-0.5 rounded hover:bg-accent/10 ${
                         isCurrentYear ? 'text-accent font-medium' : 'text-foreground'
                       }`}
@@ -250,7 +251,7 @@ export default function FlowCalendarSidebar({ entryDates, currentDate, initialMo
                             <Link
                               prefetch={false}
                               key={m}
-                              href={`/flows/${year}/${padNumber(m)}`}
+                              href={getFlowUrl(`${year}/${padNumber(m)}`)}
                               className={`flex items-center justify-between text-xs no-underline px-1 py-0.5 rounded hover:bg-accent/10 ${
                                 isCurrentMonth ? 'text-accent font-medium' : 'text-muted'
                               }`}

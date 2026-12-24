@@ -140,12 +140,19 @@ export function getFeaturedSeries(locale: string = DEFAULT_LOCALE): Record<strin
   });
 }
 
+/** The posts `/series/<slug>` lists, in order: a collection's items, or a series' own posts. */
+export function getSeriesLandingPosts(slug: string, locale: string = DEFAULT_LOCALE): PostData[] {
+  return getSeriesData(slug, locale)?.type === 'collection'
+    ? getCollectionPosts(slug, locale)
+    : getSeriesPosts(slug, locale);
+}
+
 const seriesLatestDateMemo = createKeyedMemo<string, string>();
 
 export function getSeriesLatestPostDate(slug: string, locale: string = DEFAULT_LOCALE): string {
   return seriesLatestDateMemo.get(localeKey(locale, slug), () => {
     const seriesData = getSeriesData(slug, locale);
-    const posts = seriesData?.type === 'collection' ? getCollectionPosts(slug, locale) : getSeriesPosts(slug, locale);
+    const posts = getSeriesLandingPosts(slug, locale);
     const latestPostDate = posts.reduce((latest, post) => (post.date > latest ? post.date : latest), '');
     return latestPostDate || seriesData?.date || '';
   });

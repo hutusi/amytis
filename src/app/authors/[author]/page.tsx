@@ -7,7 +7,7 @@ import PostList from '@/components/PostList';
 import Tag from '@/components/Tag';
 import ContentCard from '@/components/ContentCard';
 import RedirectPage from '@/components/RedirectPage';
-import { getBookUrl, getSeriesUrl, withTrailingSlash } from '@/lib/urls';
+import { absolutePageUrl, getAuthorUrl, getBookUrl, getSeriesUrl } from '@/lib/urls';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
@@ -42,12 +42,11 @@ export async function generateMetadata({ params }: { params: Promise<{ author: s
   // Legacy name-form URLs (/authors/Amytis%20Team) render a redirect stub.
   const canonicalSlug = getAuthorSlug(resolvedAuthor);
   if (safeDecodeParam(rawAuthor) !== canonicalSlug) {
-    return buildRedirectMetadata({ title: resolvedAuthor, to: `/authors/${canonicalSlug}` });
+    return buildRedirectMetadata({ title: resolvedAuthor, to: getAuthorUrl(canonicalSlug) });
   }
 
   const posts = getPostsByAuthor(resolvedAuthor);
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-  const canonicalUrl = withTrailingSlash(`${siteUrl}/authors/${canonicalSlug}`);
+  const canonicalUrl = absolutePageUrl(getAuthorUrl(canonicalSlug));
   return {
     title: `${resolvedAuthor} | ${resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE)}`,
     description: `${posts.length} ${t('posts').toLowerCase()} ${t('written_by').toLowerCase()} ${resolvedAuthor}.`,
@@ -72,7 +71,7 @@ export default async function AuthorPage({
   // serves the content (the other would be duplicate content).
   const canonicalSlug = getAuthorSlug(resolvedAuthor);
   if (safeDecodeParam(rawAuthor) !== canonicalSlug) {
-    return <RedirectPage to={`/authors/${canonicalSlug}`} />;
+    return <RedirectPage to={getAuthorUrl(canonicalSlug)} />;
   }
 
   const posts = getPostsByAuthor(resolvedAuthor);

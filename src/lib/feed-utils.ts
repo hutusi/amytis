@@ -2,7 +2,7 @@ import { getPostsWithLocaleOriginals } from './content/posts';
 import { getAllFlows } from './content/flows';
 import { buildSlugRegistry, type SlugRegistryEntry } from './content/discovery';
 import { siteConfig } from '../../site.config';
-import { getPostUrl, getFlowUrl, withTrailingSlash } from './urls';
+import { absolutePageUrl, absoluteUrl, getFlowUrl, getPostUrl, getSiteUrl } from './urls';
 import { resolveLocaleValue } from './i18n';
 import { unified } from 'unified';
 import rehypeParse from 'rehype-parse';
@@ -71,7 +71,7 @@ function itemContentHtml(
   pageUrl: string,
   slugRegistry: Map<string, SlugRegistryEntry>,
 ): string {
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
+  const siteUrl = getSiteUrl();
   if (post.sourceFormat === 'rst') {
     if (!post.renderedHtml) {
       // Plain-text fallback: nothing to absolutize.
@@ -130,7 +130,6 @@ export type FeedType = 'main' | 'posts' | 'flows' | 'all';
  */
 export function getFeedItems(feedType: FeedType = 'main', includeFullContent: boolean = false): FeedItem[] {
   const { maxItems, includeFlows } = siteConfig.feed;
-  const baseUrl = siteConfig.baseUrl.replace(/\/+$/, '');
 
   // Full-content HTML rendering is the expensive part, so sort and apply the
   // maxItems cut on lightweight entries first and only render the survivors.
@@ -145,7 +144,7 @@ export function getFeedItems(feedType: FeedType = 'main', includeFullContent: bo
   // trailing-slash form exactly; changing it re-shows every item in every
   // reader once.
   const getPostEntries = (): FeedEntry[] => getPostsWithLocaleOriginals().map((post) => {
-    const url = withTrailingSlash(`${baseUrl}${getPostUrl(post)}`);
+    const url = absolutePageUrl(getPostUrl(post));
     return {
       item: {
         title: post.title,
@@ -164,7 +163,7 @@ export function getFeedItems(feedType: FeedType = 'main', includeFullContent: bo
   const getFlowEntries = (): FeedEntry[] => getAllFlows().map((flow) => {
     // Permanent feed id too; see getPostEntries. Flows are date-keyed, so
     // they take no feedId override.
-    const url = withTrailingSlash(`${baseUrl}${getFlowUrl(flow.slug)}`);
+    const url = absolutePageUrl(getFlowUrl(flow.slug));
     return {
       item: {
         title: flow.title,
@@ -283,14 +282,14 @@ export function generateRssFeed(feedType: FeedType, selfUrlPath: string): Respon
     return new Response('Not Found', { status: 404 });
   }
 
-  const baseUrl = siteConfig.baseUrl.replace(/\/+$/, '');
+  const baseUrl = getSiteUrl();
   const useFullContent = contentMode === 'full';
   const items = getFeedItems(feedType, useFullContent);
   const contentNs = useFullContent ? ' xmlns:content="http://purl.org/rss/modules/content/"' : '';
   const siteTitle = resolveLocaleValue(siteConfig.title, siteConfig.i18n.defaultLocale);
   const lastBuildDate = items[0]?.date.toUTCString() ?? new Date().toUTCString();
 
-  const selfUrl = `${baseUrl}${selfUrlPath}`;
+  const selfUrl = absoluteUrl(selfUrlPath);
 
   const imageXml = siteConfig.ogImage
     ? `\n    <image>\n      <url>${escapeXml(resolveImageUrl(undefined, siteConfig.ogImage, baseUrl, siteConfig.images?.cdnBaseUrl ?? ''))}</url>\n      <title>${escapeXml(siteTitle)}</title>\n      <link>${escapeXml(baseUrl)}</link>\n    </image>`
@@ -325,12 +324,12 @@ export function generateAtomFeed(feedType: FeedType, selfUrlPath: string): Respo
     return new Response('Not Found', { status: 404 });
   }
 
-  const baseUrl = siteConfig.baseUrl.replace(/\/+$/, '');
+  const baseUrl = getSiteUrl();
   const useFullContent = contentMode === 'full';
   const items = getFeedItems(feedType, useFullContent);
   const feedUpdated = items[0]?.date.toISOString() ?? new Date().toISOString();
 
-  const selfUrl = `${baseUrl}${selfUrlPath}`;
+  const selfUrl = absoluteUrl(selfUrlPath);
 
   const hasAllAuthors = items.every(item => item.authors && item.authors.length > 0);
   const siteTitle = resolveLocaleValue(siteConfig.title, siteConfig.i18n.defaultLocale);

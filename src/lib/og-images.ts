@@ -9,7 +9,7 @@ import { hasOwnCover } from '@/lib/image-utils';
 import { resolveImageUrl } from '@/lib/json-ld';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, type ShareImage } from '@/lib/metadata';
 import { measurePublicImage } from '@/lib/public-image-size';
-import { getBookChapterUrl, getDefaultLocale, getNonDefaultLocales, getNoteUrl, getPostUrl, localizeUrl } from '@/lib/urls';
+import { absoluteUrl, getBookChapterUrl, getDefaultLocale, getNonDefaultLocales, getNoteUrl, getPostUrl, getSiteUrl, localizeUrl } from '@/lib/urls';
 import { siteConfig } from '../../site.config';
 
 export type OgCardKind = 'post' | 'note' | 'chapter';
@@ -157,11 +157,10 @@ export type ShareImageSource = 'cover' | 'card' | 'site';
 export function getCoverShareImage(
   coverImage: string | undefined,
 ): ShareImage & { source: Exclude<ShareImageSource, 'card'> } {
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   const ownCover = hasOwnCover(coverImage);
   const cdnBaseUrl = siteConfig.images?.cdnBaseUrl ?? '';
   return {
-    url: resolveImageUrl(coverImage, siteConfig.ogImage, siteUrl, cdnBaseUrl),
+    url: resolveImageUrl(coverImage, siteConfig.ogImage, getSiteUrl(), cdnBaseUrl),
     source: ownCover ? 'cover' : 'site',
     ...measurePublicImage(ownCover ? coverImage : siteConfig.ogImage, { ignoreQuery: !(ownCover && cdnBaseUrl) }),
   };
@@ -177,10 +176,9 @@ export function getShareImage({ kind, pagePath, coverImage }: {
   pagePath: string;
   coverImage?: string;
 }): ShareImage & { source: ShareImageSource } {
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   if (getsOgCard(kind, coverImage)) {
     return {
-      url: `${siteUrl}${encodeURI(ogImagePathFor(pagePath))}`,
+      url: absoluteUrl(encodeURI(ogImagePathFor(pagePath))),
       source: 'card',
       width: OG_IMAGE_WIDTH,
       height: OG_IMAGE_HEIGHT,

@@ -6,7 +6,7 @@ import PostLayout from '@/layouts/PostLayout';
 import SimpleLayout from '@/layouts/SimpleLayout';
 import { siteConfig } from '../../site.config';
 import { resolveLocaleValue } from '@/lib/i18n';
-import { getPostUrl, withTrailingSlash } from '@/lib/urls';
+import { absolutePageUrl, getPostUrl, getSiteUrl } from '@/lib/urls';
 import { buildPostJsonLd, serializeJsonLd } from '@/lib/json-ld';
 import { getPostBreadcrumbs } from '@/lib/breadcrumbs';
 import { getShareImage } from '@/lib/og-images';
@@ -25,12 +25,11 @@ export default function RenderPostPage({ post, locale }: { post: PostData; local
   // static pages and get none.
   const breadcrumbs = layout === 'post' ? getPostBreadcrumbs(post, seriesTitle, locale) : [];
 
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   const jsonLd = buildPostJsonLd({
     post,
-    postUrl: withTrailingSlash(`${siteUrl}${getPostUrl(post)}`),
+    postUrl: absolutePageUrl(getPostUrl(post)),
     siteTitle: resolveLocaleValue(siteConfig.title, locale),
-    siteUrl,
+    siteUrl: getSiteUrl(),
     // A cover still wins inside buildPostJsonLd; this is what the page's og:image falls back to.
     defaultOgImage: getShareImage({ kind: 'post', pagePath: getPostUrl(post), coverImage: post.coverImage }).url,
     cdnBaseUrl: siteConfig.images?.cdnBaseUrl ?? '',
@@ -44,7 +43,7 @@ export default function RenderPostPage({ post, locale }: { post: PostData; local
   const slugRegistry = buildSlugRegistry(post.locale);
 
   if (layout === 'simple') {
-    return <>{jsonLdScript}<SimpleLayout post={post} slugRegistry={slugRegistry} /></>;
+    return <>{jsonLdScript}<SimpleLayout post={post} slugRegistry={slugRegistry} pagePath={getPostUrl(post)} /></>;
   }
 
   const relatedPosts = getRelatedPosts(post);

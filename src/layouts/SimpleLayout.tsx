@@ -10,7 +10,7 @@ import Comments from '@/components/Comments';
 import { TranslationKey } from '@/i18n/translations';
 import { siteConfig } from '../../site.config';
 import { resolveCommentable } from '@/lib/comments';
-import { getStaticPageUrl } from '@/lib/urls';
+import { absoluteUrl, getStaticPageUrl, localizeUrl } from '@/lib/urls';
 
 interface SimpleLayoutProps {
   post: PostData;
@@ -18,9 +18,11 @@ interface SimpleLayoutProps {
   subtitleKey?: TranslationKey;
   /** What `[[wikilinks]]` open. Posts pass it; on static pages they stay text. */
   slugRegistry?: Map<string, SlugRegistryEntry>;
+  /** Path of the page, when it isn't a static page: posts can use this layout too. */
+  pagePath?: string;
 }
 
-export default function SimpleLayout({ post, titleKey, subtitleKey, slugRegistry }: SimpleLayoutProps) {
+export default function SimpleLayout({ post, titleKey, subtitleKey, slugRegistry, pagePath }: SimpleLayoutProps) {
   const showToc = siteConfig.posts?.toc !== false && post.toc !== false && post.headings?.length > 0;
 
   // The whole article (header + body) is the search-indexed region.
@@ -40,15 +42,19 @@ export default function SimpleLayout({ post, titleKey, subtitleKey, slugRegistry
   );
 
   const showComments = resolveCommentable(post.commentable, 'staticPages');
-  const pageUrl = `${siteConfig.baseUrl.replace(/\/+$/, '')}${getStaticPageUrl(post.slug)}`;
+  const currentPath = pagePath ?? localizeUrl(getStaticPageUrl(post.slug), post.locale);
+  const pageUrl = absoluteUrl(currentPath);
+  // Disqus finds the thread by this. With no locale in it, a page shares its
+  // thread with its translations. Giscus goes by the browser's path instead,
+  // so there each language has its own.
   const commentSlug = `pages/${post.slug}`;
 
   return (
     <div className="layout-main">
       {showToc ? (
         <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-8 items-start print:block">
-          <Suspense fallback={<PostSidebarView currentUrl={getStaticPageUrl(post.slug)} headings={post.headings} collectionParam={null} />}>
-            <PostSidebar currentUrl={getStaticPageUrl(post.slug)} headings={post.headings} />
+          <Suspense fallback={<PostSidebarView currentUrl={currentPath} headings={post.headings} collectionParam={null} />}>
+            <PostSidebar currentUrl={currentPath} headings={post.headings} />
           </Suspense>
           <article className="min-w-0 w-full max-w-3xl overflow-x-hidden">
             {articleContent}
