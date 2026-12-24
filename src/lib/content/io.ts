@@ -179,8 +179,10 @@ export function contentFingerprint(root: string = pagesDirectory): string {
     try {
       return fs.readdirSync(dir, { withFileTypes: true });
     } catch (error) {
-      // No such folder, or gone since its parent was listed.
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      // No such folder, or since its parent was listed it was removed, or
+      // replaced by a file.
+      const { code } = error as NodeJS.ErrnoException;
+      if (code === 'ENOENT' || code === 'ENOTDIR') return [];
       throw error;
     }
   };

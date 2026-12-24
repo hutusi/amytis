@@ -37,7 +37,7 @@ describe('content/io', () => {
     expect(isRstFilename('a.md')).toBe(false);
   });
 
-  test('contentFingerprint notices every change to content files, and nothing else', () => {
+  test('contentFingerprint notices content files added, removed, renamed or edited (by size or time), and nothing else', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'amytis-fingerprint-'));
     try {
       const post = path.join(root, 'posts', 'deep', 'index.mdx');
@@ -65,7 +65,10 @@ describe('content/io', () => {
     }
   });
 
-  test('contentFingerprint copes with a folder removed while it scans', () => {
+  test.each([
+    ['removed', () => {}],
+    ['replaced by a file', (folder: string) => fs.writeFileSync(folder, 'x')],
+  ])('contentFingerprint copes with a folder %s while it scans', (_name, replace) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'amytis-fingerprint-'));
     const doomed = path.join(root, 'doomed');
     fs.mkdirSync(doomed);
@@ -73,12 +76,15 @@ describe('content/io', () => {
     const readdirSync = fs.readdirSync;
     // Its parent has been listed by the time it is read itself.
     const spy = spyOn(fs, 'readdirSync').mockImplementation(((dir: string, options: never) => {
-      if (dir === doomed) fs.rmSync(doomed, { recursive: true });
+      if (dir === doomed) {
+        fs.rmSync(doomed, { recursive: true });
+        replace(doomed);
+      }
       return readdirSync(dir, options);
     }) as never);
     try {
       expect(contentFingerprint(root)).toContain('kept.md');
-      expect(fs.existsSync(doomed)).toBe(false);
+      expect(spy).toHaveBeenCalledWith(doomed, expect.anything());
     } finally {
       spy.mockRestore();
       fs.rmSync(root, { recursive: true, force: true });
