@@ -43,6 +43,18 @@ export function domainDir(domain: ContentDomain, locale: string): string {
 }
 
 /**
+ * The Markdown file at a path given without its extension, or null. `.mdx`
+ * wins over `.md` everywhere, so the two never get different answers.
+ */
+export function findMarkdownFile(basePath: string): string | null {
+  for (const extension of ['.mdx', '.md']) {
+    const fullPath = `${basePath}${extension}`;
+    if (fs.existsSync(/* turbopackIgnore: true */ fullPath)) return fullPath;
+  }
+  return null;
+}
+
+/**
  * Tree-relative, extension-stripped identity of a content file — the twin key
  * across locale trees (content/posts/foo.mdx ↔ content/zh/posts/foo.md both
  * yield "posts/foo"). `/index` and `/README` basenames collapse onto their

@@ -3,6 +3,7 @@ import path from 'path';
 import matter from 'gray-matter';
 import { z } from 'zod';
 import { siteConfig } from '../../../site.config';
+import { normalizeRoutePath } from '../route-params';
 import { extractContentMetrics } from '../text-metrics';
 import { parseRstDocument, RstParseError } from '../rst';
 import { renderRstFile, renderRstFilesBatch, type RenderedRstDocument } from '../rst-renderer';
@@ -18,6 +19,9 @@ import { dateField, draftField, tagsField, feedIdField, invalidFrontmatterError 
  * hooks below mutate it, so they must live in the same module that the
  * production paths read it from.
  */
+
+/** `redirectFrom` as the routes generate and look it up, so `/old/` and `old` both work as `/old`. */
+const normalizeRedirects = (paths: string[]) => [...new Set(paths.map(normalizeRoutePath))];
 
 const ExternalLinkSchema = z.object({
   name: z.string(),
@@ -59,7 +63,7 @@ export const PostSchema = z.object({
   toc: z.boolean().optional().default(true),
   commentable: z.boolean().optional(),
   externalLinks: z.array(ExternalLinkSchema).optional().default([]),
-  redirectFrom: z.array(z.string()).optional().default([]),
+  redirectFrom: z.array(z.string()).optional().default([]).transform(normalizeRedirects),
   feedId: feedIdField,
 }).superRefine((data, ctx) => {
   if (data.type === 'collection' && (!data.items || data.items.length === 0)) {
@@ -394,7 +398,7 @@ export function parseRstFile(
       latex: data.latex ?? false,
       toc: data.toc ?? true,
       commentable: data.commentable,
-      redirectFrom: data.redirectFrom ?? [],
+      redirectFrom: normalizeRedirects(data.redirectFrom ?? []),
       feedId: data.feedId,
       readingMinutes: parsedReadingMinutes,
       wordCount: parsedWordCount,

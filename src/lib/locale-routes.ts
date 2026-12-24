@@ -2,17 +2,17 @@ import { siteConfig } from '../../site.config';
 import type { PostData } from './content/types';
 import {
   getAllPages,
-  getAllPagesIncludingUnpublished,
   getAllPosts,
   getListingPosts,
   getPageBySlug,
   getTwinPage,
   getTwinPost,
 } from './content/posts';
-import { getAllSeries, getSeriesData } from './content/series';
+import { getAllSeries, isSeriesListed } from './content/series';
 import { getAllBooks, getBookChapter, getBookData, type BookChapterData, type BookData } from './content/books';
 import { getAllNotes, getNoteBySlug, getTwinNote, type NoteData } from './content/notes';
 import { createKeyedMemo } from './content/cache';
+import { isDraftVisible } from './content/schema';
 import {
   absolutePageUrl,
   getBookChapterUrl,
@@ -22,17 +22,15 @@ import {
   getNoteUrl,
   getPostUrl,
   getPostsBasePath,
-  getSeriesAutoPaths,
-  getSeriesCustomPaths,
   getSeriesListUrl,
   getSeriesUrl,
   getStaticPageUrl,
   localizeUrl,
   splitLocaleFromPath,
-  validateSeriesAutoPaths,
   withTrailingSlash,
 } from './urls';
-import { resolvePrefixedPost, resolveSeriesListingPrefix } from './route-aliases';
+import { pageCount, pageNumbers } from './pagination';
+import { resolvePrefixedPost, resolveSeriesListingPrefix, seriesListingPrefixes, validateSeriesPrefixes } from './route-aliases';
 import { resolveFromParam, safeDecodeParam, withDevEncodedVariants } from './route-params';
 import { isFeatureEnabled } from './features';
 
@@ -53,7 +51,7 @@ import { isFeatureEnabled } from './features';
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 const POST_PAGE_SIZE = siteConfig.pagination.posts;
 const SERIES_PAGE_SIZE = siteConfig.pagination.series;
-const NOTES_PAGE_SIZE = siteConfig.pagination.notes;
+const NOTES_PAGE_SIZE = siteConfig.pagination.notes ?? 20;
 
 export type LocaleContentKind = 'any' | 'posts' | 'pages' | 'series' | 'books' | 'notes';
 
@@ -82,6 +80,21 @@ export function hasLocaleContent(locale: string, kind: LocaleContentKind): boole
     case 'any':
       return (['posts', 'pages', 'series', 'books', 'notes'] as const).some(k => hasLocaleContent(locale, k));
   }
+}
+
+/**
+ * Whether a language has a posts list to link to. The default one always does,
+ * even an empty one; a locale tree builds it only for posts outside
+ * `posts.excludeFromListing`.
+ */
+export function hasPostsListing(locale: string): boolean {
+  return locale === DEFAULT_LOCALE || hasLocaleContent(locale, 'posts');
+}
+
+/** A book with pages in this language: not one missing there, nor a draft in production. */
+function getListedBook(slug: string, locale: string): BookData | null {
+  const book = getBookData(slug, locale);
+  return book && isDraftVisible(book) ? book : null;
 }
 
 // ─── request-time resolution ─────────────────────────────────────────────────
@@ -152,14 +165,12 @@ export function resolveLocalizedPath(locale: string, segments: string[]): Locali
 
   if (first === 'series') {
     if (!kindEnabled('series')) return null; // mirrors series/[slug]'s feature gate
-    if (n === 2) {
-      const data = resolveFromParam(segments[1], slug => getSeriesData(slug, locale));
-      return data ? { kind: 'seriesPage', locale, seriesSlug: data.slug, page: 1 } : null;
-    }
+    const seriesSlug = resolveFromParam(segments[1], slug => isSeriesListed(slug, locale) ? slug : null);
+    if (!seriesSlug) return null;
+    if (n === 2) return { kind: 'seriesPage', locale, seriesSlug, page: 1 };
     if (n === 4 && safeDecodeParam(segments[2]) === 'page') {
-      const data = resolveFromParam(segments[1], slug => getSeriesData(slug, locale));
       const page = parsePageNumber(segments[3]);
-      return data && page ? { kind: 'seriesPage', locale, seriesSlug: data.slug, page } : null;
+      return page ? { kind: 'seriesPage', locale, seriesSlug, page } : null;
     }
     return null;
   }
@@ -216,43 +227,11 @@ export function localeHomeParams(): { slug: string }[] {
     .map(locale => ({ slug: locale }));
 }
 
-/**
- * The URL prefix a series listing uses: its customPaths value, else (autoPaths)
- * the slug itself. Exported for the sitemap, which advertises the locale
- * mirror of each prefix listing.
- */
-export function seriesListingPrefixes(locale: string): Array<{ prefix: string; seriesSlug: string }> {
-  const customPaths = getSeriesCustomPaths();
-  const customValues = new Set(Object.values(customPaths));
-  const result: Array<{ prefix: string; seriesSlug: string }> = [];
-  for (const seriesSlug of Object.keys(getAllSeries(locale))) {
-    const customPath = customPaths[seriesSlug];
-    if (customPath) {
-      result.push({ prefix: customPath, seriesSlug });
-      continue;
-    }
-    if (!getSeriesAutoPaths()) continue;
-    if (customValues.has(seriesSlug)) continue; // collides with another series' custom path value
-    result.push({ prefix: seriesSlug, seriesSlug });
-  }
-  return result;
-}
-
-/** Per-tree collision validation, mirroring prefixedPostParams for the default tree. */
-function validateLocaleSeriesPaths(locale: string): void {
-  if (!getSeriesAutoPaths()) return;
-  const pageSlugSet = getAllPagesIncludingUnpublished(locale).map(p => p.slug);
-  validateSeriesAutoPaths(Object.keys(getAllSeries(locale)), [
-    ...pageSlugSet,
-    ...Object.values(getSeriesCustomPaths()),
-  ]);
-}
-
 /** `[slug]/[postSlug]` additions: /<locale>/<x> — pages, section roots, series prefixes. */
 export function localeSecondLevelParams(): { slug: string; postSlug: string }[] {
   const params: { slug: string; postSlug: string }[] = [];
   for (const locale of getNonDefaultLocales()) {
-    validateLocaleSeriesPaths(locale);
+    validateSeriesPrefixes(locale);
     for (const page of getAllPages(locale)) {
       params.push({ slug: locale, postSlug: page.slug });
     }
@@ -284,9 +263,8 @@ export function localeDeepParams(): { slug: string; postSlug: string; rest: stri
     }
 
     // Posts-listing pagination by the TREE's own count.
-    const postCount = getListingPosts(locale).length;
-    for (let i = 2; i <= Math.ceil(postCount / POST_PAGE_SIZE); i++) {
-      push(locale, `/${getPostsBasePath()}/page/${i}`);
+    for (const page of pageNumbers(getListingPosts(locale).length, POST_PAGE_SIZE)) {
+      push(locale, `/${getPostsBasePath()}/page/${page}`);
     }
 
     // Series landings (+ pagination) mirror series/[slug]'s feature gate;
@@ -295,16 +273,14 @@ export function localeDeepParams(): { slug: string; postSlug: string; rest: stri
     if (kindEnabled('series')) {
       for (const [seriesSlug, posts] of Object.entries(allSeries)) {
         push(locale, getSeriesUrl(seriesSlug));
-        const totalPages = Math.ceil(posts.length / SERIES_PAGE_SIZE);
-        for (let i = 2; i <= totalPages; i++) {
-          push(locale, `${getSeriesUrl(seriesSlug)}/page/${i}`);
+        for (const page of pageNumbers(posts.length, SERIES_PAGE_SIZE)) {
+          push(locale, `${getSeriesUrl(seriesSlug)}/page/${page}`);
         }
       }
     }
     for (const { prefix, seriesSlug } of seriesListingPrefixes(locale)) {
-      const totalPages = Math.ceil((allSeries[seriesSlug]?.length ?? 0) / SERIES_PAGE_SIZE);
-      for (let i = 2; i <= totalPages; i++) {
-        push(locale, `/${prefix}/page/${i}`);
+      for (const page of pageNumbers(allSeries[seriesSlug].length, SERIES_PAGE_SIZE)) {
+        push(locale, `/${prefix}/page/${page}`);
       }
     }
 
@@ -326,8 +302,8 @@ export function localeDeepParams(): { slug: string; postSlug: string; rest: stri
       for (const note of notes) {
         push(locale, getNoteUrl(note.slug));
       }
-      for (let i = 2; i <= Math.ceil(notes.length / NOTES_PAGE_SIZE); i++) {
-        push(locale, `/notes/page/${i}`);
+      for (const page of pageNumbers(notes.length, NOTES_PAGE_SIZE)) {
+        push(locale, `/notes/page/${page}`);
       }
     }
   }
@@ -343,88 +319,81 @@ interface LocalePathSets {
   twinnedWithDefault: string[];
 }
 
-const pathSetsMemo = createKeyedMemo<string, LocalePathSets>();
-
 /**
  * Path sets for one non-default locale. `all` powers switching INTO the
  * locale ("does the target have this page?") — including locale originals
  * and twins between two non-default trees; `twinnedWithDefault` powers
  * switching back to the default locale.
  */
-function localePathSets(locale: string): LocalePathSets {
-  return pathSetsMemo.get(locale, () => {
-    const all = new Set<string>();
-    const twinned = new Set<string>();
-    const add = (unprefixedUrl: string, existsInDefault: boolean) => {
-      const path = withTrailingSlash(unprefixedUrl);
-      all.add(path);
-      if (existsInDefault) twinned.add(path);
+export function computeLocalePathSets(locale: string): LocalePathSets {
+  const all = new Set<string>();
+  const twinned = new Set<string>();
+  const add = (unprefixedUrl: string, existsInDefault: boolean) => {
+    const path = withTrailingSlash(unprefixedUrl);
+    all.add(path);
+    if (existsInDefault) twinned.add(path);
+  };
+
+  // Chrome roots: this locale's side per its own gates; the DEFAULT side is
+  // route existence — /posts, /series etc. are static routes that exist
+  // (possibly empty) whenever their feature is enabled, even on a
+  // locale-only site with an empty default tree. Pagination stays
+  // content-driven on both sides.
+  if (hasLocaleContent(locale, 'any')) add('/', true);
+  if (hasLocaleContent(locale, 'posts')) {
+    add(`/${getPostsBasePath()}`, true);
+    const defaultPages = pageCount(getListingPosts().length, POST_PAGE_SIZE);
+    for (const page of pageNumbers(getListingPosts(locale).length, POST_PAGE_SIZE)) add(`/${getPostsBasePath()}/page/${page}`, page <= defaultPages);
+  }
+  if (hasLocaleContent(locale, 'series')) add(getSeriesListUrl(), kindEnabled('series'));
+  if (hasLocaleContent(locale, 'books')) add(getBooksListUrl(), kindEnabled('books'));
+  if (hasLocaleContent(locale, 'notes')) {
+    add('/notes', kindEnabled('notes'));
+    const defaultPages = pageCount(getAllNotes().length, NOTES_PAGE_SIZE);
+    for (const page of pageNumbers(getAllNotes(locale).length, NOTES_PAGE_SIZE)) add(`/notes/page/${page}`, page <= defaultPages);
+  }
+
+  for (const post of getAllPosts(locale)) {
+    const { path } = splitLocaleFromPath(getPostUrl(post));
+    add(path, getTwinPost(post, DEFAULT_LOCALE) !== null);
+  }
+  for (const page of getAllPages(locale)) {
+    add(getStaticPageUrl(page.slug), getTwinPage(page, DEFAULT_LOCALE) !== null);
+  }
+  if (kindEnabled('notes')) {
+    for (const note of getAllNotes(locale)) {
+      add(getNoteUrl(note.slug), getTwinNote(note, DEFAULT_LOCALE) !== null);
+    }
+  }
+  for (const [seriesSlug, localePosts] of Object.entries(getAllSeries(locale))) {
+    const hasDefault = isSeriesListed(seriesSlug, DEFAULT_LOCALE);
+    const defaultPages = pageCount(getAllSeries(DEFAULT_LOCALE)[seriesSlug]?.length ?? 0, SERIES_PAGE_SIZE);
+    const addWithPages = (path: string) => {
+      add(path, hasDefault);
+      for (const page of pageNumbers(localePosts.length, SERIES_PAGE_SIZE)) add(`${path}/page/${page}`, hasDefault && page <= defaultPages);
     };
+    if (kindEnabled('series')) addWithPages(getSeriesUrl(seriesSlug));
+    const prefix = seriesListingPrefixes(locale).find(p => p.seriesSlug === seriesSlug)?.prefix;
+    if (prefix) addWithPages(`/${prefix}`);
+  }
+  if (kindEnabled('books')) {
+    for (const book of getAllBooks(locale)) {
+      const twinBook = getListedBook(book.slug, DEFAULT_LOCALE);
+      add(getBookUrl(book.slug), twinBook !== null);
+      const twinChapterIds = new Set(twinBook?.chapters.map(ch => ch.id) ?? []);
+      for (const ch of book.chapters) {
+        add(getBookChapterUrl(book.slug, ch.id), twinChapterIds.has(ch.id));
+      }
+    }
+  }
 
-    // Chrome roots: this locale's side per its own gates; the DEFAULT side is
-    // route existence — /posts, /series etc. are static routes that exist
-    // (possibly empty) whenever their feature is enabled, even on a
-    // locale-only site with an empty default tree. Pagination stays
-    // content-driven on both sides.
-    if (hasLocaleContent(locale, 'any')) add('/', true);
-    if (hasLocaleContent(locale, 'posts')) {
-      add(`/${getPostsBasePath()}`, true);
-      const localePages = Math.ceil(getListingPosts(locale).length / POST_PAGE_SIZE);
-      const defaultPages = Math.ceil(getListingPosts().length / POST_PAGE_SIZE);
-      for (let i = 2; i <= localePages; i++) add(`/${getPostsBasePath()}/page/${i}`, i <= defaultPages);
-    }
-    if (hasLocaleContent(locale, 'series')) add(getSeriesListUrl(), kindEnabled('series'));
-    if (hasLocaleContent(locale, 'books')) add(getBooksListUrl(), kindEnabled('books'));
-    if (hasLocaleContent(locale, 'notes')) {
-      add('/notes', kindEnabled('notes'));
-      const localePages = Math.ceil(getAllNotes(locale).length / NOTES_PAGE_SIZE);
-      const defaultPages = Math.ceil(getAllNotes().length / NOTES_PAGE_SIZE);
-      for (let i = 2; i <= localePages; i++) add(`/notes/page/${i}`, i <= defaultPages);
-    }
+  return { all: [...all].sort(), twinnedWithDefault: [...twinned].sort() };
+}
 
-    for (const post of getAllPosts(locale)) {
-      const { path } = splitLocaleFromPath(getPostUrl(post));
-      add(path, getTwinPost(post, DEFAULT_LOCALE) !== null);
-    }
-    for (const page of getAllPages(locale)) {
-      add(getStaticPageUrl(page.slug), getTwinPage(page, DEFAULT_LOCALE) !== null);
-    }
-    if (kindEnabled('notes')) {
-      for (const note of getAllNotes(locale)) {
-        add(getNoteUrl(note.slug), getTwinNote(note, DEFAULT_LOCALE) !== null);
-      }
-    }
-    for (const [seriesSlug, localePosts] of Object.entries(getAllSeries(locale))) {
-      const hasDefault = getSeriesData(seriesSlug, DEFAULT_LOCALE) !== null;
-      const localePages = Math.ceil(localePosts.length / SERIES_PAGE_SIZE);
-      const defaultPages = Math.ceil((getAllSeries(DEFAULT_LOCALE)[seriesSlug]?.length ?? 0) / SERIES_PAGE_SIZE);
-      if (kindEnabled('series')) {
-        add(getSeriesUrl(seriesSlug), hasDefault);
-        for (let i = 2; i <= localePages; i++) {
-          add(`${getSeriesUrl(seriesSlug)}/page/${i}`, hasDefault && i <= defaultPages);
-        }
-      }
-      const prefix = seriesListingPrefixes(locale).find(p => p.seriesSlug === seriesSlug)?.prefix;
-      if (prefix) {
-        add(`/${prefix}`, hasDefault);
-        for (let i = 2; i <= localePages; i++) {
-          add(`/${prefix}/page/${i}`, hasDefault && i <= defaultPages);
-        }
-      }
-    }
-    if (kindEnabled('books')) {
-      for (const book of getAllBooks(locale)) {
-        const twinBook = getBookData(book.slug, DEFAULT_LOCALE);
-        add(getBookUrl(book.slug), twinBook !== null);
-        const twinChapterIds = new Set(twinBook?.chapters.map(ch => ch.id) ?? []);
-        for (const ch of book.chapters) {
-          add(getBookChapterUrl(book.slug, ch.id), twinChapterIds.has(ch.id));
-        }
-      }
-    }
+const pathSetsMemo = createKeyedMemo<string, LocalePathSets>();
 
-    return { all: [...all].sort(), twinnedWithDefault: [...twinned].sort() };
-  });
+function localePathSets(locale: string): LocalePathSets {
+  return pathSetsMemo.get(locale, () => computeLocalePathSets(locale));
 }
 
 /**
@@ -456,7 +425,8 @@ export function getTwinnedPathManifest(): Record<string, string[]> {
  * Every language version is SELF-canonical — Google treats rel=canonical as
  * "index that page instead", so a translation pointing at its counterpart
  * would be dropped from the index entirely. Twins are connected by
- * reciprocal alternates.languages with x-default = the unprefixed URL;
+ * reciprocal alternates.languages with x-default = the unprefixed URL, when
+ * the default language has a version to serve there;
  * single-locale entities carry no languages block.
  */
 export function contentSeoUrls(entityUrl: string, locales: string[]): {
@@ -470,14 +440,14 @@ export function contentSeoUrls(entityUrl: string, locales: string[]): {
   for (const locale of locales) {
     languageAlternates[locale] = absolutePageUrl(localizeUrl(unprefixed, locale));
   }
-  languageAlternates['x-default'] = absolutePageUrl(unprefixed);
+  if (locales.includes(DEFAULT_LOCALE)) languageAlternates['x-default'] = absolutePageUrl(unprefixed);
   return { canonicalUrl, languageAlternates };
 }
 
 /** Locales whose tree holds this book (default first) — hreflang input for book landings. */
 export function bookContentLocales(bookSlug: string): string[] {
   return [DEFAULT_LOCALE, ...getNonDefaultLocales()].filter(
-    locale => getBookData(bookSlug, locale) !== null
+    locale => getListedBook(bookSlug, locale) !== null
   );
 }
 

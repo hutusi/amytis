@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 2.4.0
+- **Only if something outside your site reads `/search.json`:** the file is gone. `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows.
+- **Two mistakes now stop the build, with an error that names them.** One is a `redirectFrom` that claims the address of another series: remove that line. The other is a draft series with published posts, named like a reserved path such as `zh` or `books`: rename the series.
+
 ### Fixed
 - **Wikilinks Work in Simple-Layout Posts**: a post with `layout: simple` showed `[[target]]` with its brackets, as plain text, although the target listed it as a backlink. It now links, as in other posts.
 - **Backlink Quotes Show Titles**: for a link without display text, such as `[[tailwind-v4]]`, the text quoted beside a backlink showed the slug where the page shows the title. It now shows the title too.
@@ -16,6 +20,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Book Chapters Share Their Canonical URL**: chapters in the default language had no `og:locale`, and their `og:url` lacked the trailing slash of the canonical link.
 - **Share Buttons and Comments Name the Right Page**: translated static pages such as `/zh/about` passed on the URL of the default-language page, and a post with `layout: simple` passed `/<slug>` instead of its own URL. Existing comment threads stay: Disqus finds them by an identifier and Giscus by the page's path, and neither changed.
 - **No Double Slash in Note and Flow URLs**: with a trailing slash in `baseUrl`, their share buttons and comments got `https://example.com//notes/…`.
+- **Collections List Their Posts at Their Own Prefix**: `/series/<collection>` listed every post, but with `series.autoPaths` or `series.customPaths` the page at the collection's own prefix said "0 Parts", and a long collection had a page 2 there that was a 404.
+- **Later Pages of a Non-ASCII Prefix Open**: with a series listed at a prefix such as `/周刊`, page 1 opened but `/周刊/page/2` was a 404.
+- **No Series Pages With Series Turned Off**: with the `series` feature off, page 2 and up of long series were still built.
+- **Posts of a Draft Series Keep Their Pages**: with `draft: true` on a series index but not on its posts, a production build still listed the posts, and every link to them was a 404 under `series.autoPaths`. Until the series is published, its posts, the author pages and wikilinks no longer link to it either. A draft series named like a reserved path, such as `zh` or `books`, now fails the production build if it has published posts.
+- **Posts That Share a Slug Open the Right Page**: slugs may repeat between series, but some addresses went to the newest post of that slug. This affected a collection's own prefix (`/<collection>/<slug>`), a post its series leaves out of a manual `posts:` order, a `redirectFrom` address, and `/posts/<slug>` when a series has a post of the same slug.
+- **Old Addresses Redirect However They Are Written**: a `redirectFrom` path with a trailing slash (`/old-name/`), without the leading one, or percent-encoded got a page, but usually a 404 instead of a redirect.
+- **No Way to an Unpublished Translation**: with a series or book still a draft in the default language, the language switcher on its translation led to a 404. For a draft book in any language, so did `hreflang`. A translation without a version in the default language no longer names one as `x-default`.
+- **A Series Always Opens at Its Own Address**: a series that listed its own address in `redirectFrom` redirected to itself without end, and one that listed another series' address took it over. The first is now ignored. The second fails the build, also when a translation still lists the address of a series that exists in the default language again.
+- **Leftover Series Folders Are Ignored**: a folder in `content/series/` with no index file and no posts was listed as a series, linking to a 404. If it had the name of a post, the build failed.
+- **Series Without an Index File Open Everywhere**: a series known only from the `series:` field of its posts was in the sitemap, but its page at its own prefix was a 404, and so were both its pages in a translation.
+
+### Changed
+- **Sidebars Load Fewer Pages Ahead**: the chapter list of a book and the post lists of a series, also in the immersive reader, now fetch a page when you hover, focus or touch its link, as cards and tags do since 2.4.0. A long book or series used to fetch every page whose link was in view.
+
+### Removed
+- **`/search.json`**: nothing has read it since search moved to Pagefind, and it was uploaded on every deploy. If something outside your site uses it: `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows, up to `feed.maxItems`, but no books or notes.
 
 ## [2.4.0] - 2026-12-24
 

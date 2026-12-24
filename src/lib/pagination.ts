@@ -25,11 +25,24 @@ function assertValidPageSize(pageSize: number): void {
   }
 }
 
+/** How many pages `count` items fill; 1 for none, since page 1 always exists. */
+export function pageCount(count: number, pageSize: number): number {
+  assertValidPageSize(pageSize);
+  return Math.max(1, Math.ceil(count / pageSize));
+}
+
+/**
+ * The pages after the first, 2..N: the ones served under `/page/<n>`. Pass the
+ * length of the list the page body slices, or the two disagree on the last page.
+ */
+export function pageNumbers(count: number, pageSize: number): number[] {
+  return Array.from({ length: pageCount(count, pageSize) - 1 }, (_, i) => i + 2);
+}
+
 /** Slice one page out of a full list. Returns null for invalid/out-of-range pages → notFound(). */
 export function paginate<T>(all: T[], page: number, pageSize: number): PageSlice<T> | null {
-  assertValidPageSize(pageSize);
+  const totalPages = pageCount(all.length, pageSize);
   if (!Number.isInteger(page) || page < 1) return null;
-  const totalPages = Math.max(1, Math.ceil(all.length / pageSize));
   if (page > totalPages) return null;
   const start = (page - 1) * pageSize;
   return { items: all.slice(start, start + pageSize), page, totalPages, start };
@@ -54,9 +67,8 @@ export function paginationStaticParams(
   pageSize: number,
   opts: { enabled?: boolean; disabledSentinel?: string } = {},
 ): { page: string }[] {
-  assertValidPageSize(pageSize);
+  const pages = pageNumbers(totalItems, pageSize);
   if (opts.enabled === false) return [{ page: opts.disabledSentinel ?? '2' }];
-  const totalPages = Math.ceil(totalItems / pageSize);
-  if (totalPages <= 1) return [{ page: '2' }];
-  return Array.from({ length: totalPages - 1 }, (_, i) => ({ page: (i + 2).toString() }));
+  if (pages.length === 0) return [{ page: '2' }];
+  return pages.map(page => ({ page: page.toString() }));
 }

@@ -1,4 +1,4 @@
-import { getSeriesData, getSeriesPosts } from '@/lib/content/series';
+import { getSeriesData, getSeriesPosts, isSeriesListed } from '@/lib/content/series';
 import { getAllAuthors, getAuthorRouteParams, getAuthorSlug, getPostsByAuthor, resolveAuthorParam } from '@/lib/content/authors';
 import { resolveFromParam, safeDecodeParam } from '@/lib/route-params';
 import { getBooksByAuthor } from '@/lib/content/books';
@@ -97,7 +97,7 @@ export default async function AuthorPage({
   // Collect series the author contributed to. Series and books are listed
   // only when their feature is on: otherwise their pages aren't built.
   const seriesSlugs = isFeatureEnabled('series') ? [...new Set(
-    posts.filter(p => p.series).map(p => p.series!)
+    posts.flatMap(p => p.series ?? []).filter(slug => isSeriesListed(slug))
   )] : [];
   const authorSeries = seriesSlugs
     .map(slug => {

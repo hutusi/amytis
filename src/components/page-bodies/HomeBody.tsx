@@ -12,7 +12,7 @@ import SelectedBooksSection, { BookItem } from '@/components/SelectedBooksSectio
 import LatestWritingSection from '@/components/LatestWritingSection';
 import RecentNotesSection, { RecentNoteItem } from '@/components/RecentNotesSection';
 import { categoryLabel, getTranslator } from '@/lib/i18n';
-import { hasLocaleContent } from '@/lib/locale-routes';
+import { hasPostsListing } from '@/lib/locale-routes';
 import { getPostUrl, getPostUrlInCollection, getPostsListUrl, getSeriesUrl, localizeUrl } from '@/lib/urls';
 
 type HomepageSection = {
@@ -53,12 +53,8 @@ export default function HomeBody({ locale }: { locale: string }) {
   const featuredPosts = has('featured-posts') && isFeatureEnabled('posts') ? getFeaturedPosts(locale) : [];
 
   const posts = allPosts.slice(0, latestPostsMax);
-  // The home lists every post, but a locale tree generates its posts listing
-  // only for posts outside posts.excludeFromListing, so it may have none.
-  // The default listing always exists.
-  const allPostsUrl = isDefaultLocale || hasLocaleContent(locale, 'posts')
-    ? localizeUrl(getPostsListUrl(), locale)
-    : null;
+  // The home lists every post, even in a language without a posts list.
+  const allPostsUrl = hasPostsListing(locale) ? localizeUrl(getPostsListUrl(), locale) : null;
 
   // Prepare serializable data for client components
   const seriesItems: SeriesItem[] = has('featured-series') && isFeatureEnabled('series')

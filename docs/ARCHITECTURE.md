@@ -68,7 +68,6 @@ src/app/
   posts/feed.atom/route.ts          # Posts-only Atom feed
   flows/feed.xml/route.ts           # Flows-only RSS feed
   flows/feed.atom/route.ts          # Flows-only Atom feed
-  search.json/route.ts
   og/[...path]/route.tsx            # Generated share cards: /og/<page path>.png
   sitemap.ts
   robots.ts                         # robots.txt — allow all + Sitemap: line
@@ -88,8 +87,11 @@ src/app/
   - Default: `/<posts.basePath>/<post.slug>` (basePath defaults to `posts`)
   - Series auto path: `/<series.slug>/<post.slug>` when `series.autoPaths` is enabled
   - Series override: `/<series.customPaths[seriesSlug]>/<post.slug>`
-- Legacy aliases declared in frontmatter `redirectFrom` are emitted as static redirect pages, so old URLs can continue resolving after a rename or path migration. Feed readers key items on their id, not on redirects: set `feedId` to the post's old `<guid>` too, or subscribers get the moved post again as a new item (see "Feeds").
-- Dynamic route handlers validate whether a request is canonical or legacy, then either render the content or return `RedirectPage`.
+- Legacy aliases declared in frontmatter `redirectFrom` are emitted as static redirect pages, so old URLs can continue resolving after a rename or path migration. Parsing brings each path into one form (`normalizeRoutePath`: decoded, leading slash, no trailing one), so compare them as they are. Feed readers key items on their id, not on redirects: set `feedId` to the post's old `<guid>` too, or subscribers get the moved post again as a new item (see "Feeds").
+- Which series are also listed at a prefix of their own comes from `seriesListingPrefixes(locale)` in `src/lib/route-aliases.ts`, for the route params and the sitemap of every language tree. Such a page lists the same posts as `/series/<slug>` (`getSeriesLandingPosts`), a collection's included.
+- `page/[page]` routes get their numbers from `pageNumbers(count, pageSize)` in `src/lib/pagination.ts`. Count the list the page body slices, or the last page is generated as a 404 (`tests/integration/listing-pages.test.ts` opens every one).
+- `/posts/<slug>`, `/<prefix>/<slug>` and their translations find their post with `resolvePrefixedPost` in `src/lib/route-aliases.ts`, then render it or return `RedirectPage`. Slugs may repeat between series, so the post whose own URL was asked for comes first; a lookup by slug alone is the last resort.
+- A draft series has no pages in production, but its published posts do. Ask `isSeriesListed(slug, locale)` before linking to a series from anything else, and `hasPostsListing(locale)` before linking to the posts list: having data doesn't mean having a page. `tests/integration/advertised-pages.test.ts` checks that every address in the sitemap, language switcher and breadcrumbs is one, also with draft series and series without an index file. `validateSeriesPrefixes(locale)` counts the series those posts name, so a draft one can't take a reserved path.
 - Dynamic route params should return raw segment values from `generateStaticParams()` (do not pre-encode values).
 - Links should always target concrete paths, not route placeholders such as `/posts/[slug]`.
 - When moving series posts off the default posts path, `scripts/add-series-redirects.ts` updates frontmatter `redirectFrom` entries so static redirect pages can be generated.
@@ -110,7 +112,8 @@ and keeps its unprefixed URLs.
   stripped, `/index`–`/README` collapsed) are translations of each other.
   Every language version is **self-canonical** (a cross-language canonical
   would tell Google to drop the translation from the index); twins are
-  connected by reciprocal `hreflang` with `x-default` = the unprefixed URL.
+  connected by reciprocal `hreflang` with `x-default` = the unprefixed URL,
+  when the default language has a version there.
   `contentSeoUrls()` in `src/lib/locale-routes.ts` is the single owner of
   those rules.
 - **Routing**: a sibling `[locale]` segment cannot coexist with `[slug]`
@@ -239,7 +242,7 @@ types → io/cache → series-metadata → parse → posts → series → {relat
 - `parse.ts` — `PostSchema` and the Markdown/rST file parsers, including the Python-renderer availability singleton and its test hooks (they must stay co-located).
 - `posts.ts` — `getAllPosts`, `getListingPosts`, `getPostBySlug`, pages (`getAllPages`, `getPageBySlug` with locale variants), `getFeaturedPosts`, `getPostsByTag`.
 - `authors.ts` — `getAuthorSlug`, `getAllAuthors`, `getPostsByAuthor`, `resolveAuthorParam`.
-- `series.ts` — `getSeriesData`, `getSeriesPosts`, `getAllSeries`, `getFeaturedSeries`, `getSeriesLatestPostDate`, `resolveSeriesAuthors`, and the collection queries (`getCollectionPosts`, `getCollectionsForPost`). Collections live here, not in their own module: a collection IS a series folder (`type: collection`), and splitting them would create an import cycle.
+- `series.ts` — `getSeriesData`, `getSeriesPosts`, `getAllSeries`, `getFeaturedSeries`, `getSeriesLatestPostDate`, `resolveSeriesAuthors`, and the collection queries (`getSeriesLandingPosts`, `getCollectionPosts`, `getCollectionsForPost`). Collections live here, not in their own module: a collection IS a series folder (`type: collection`), and splitting them would create an import cycle.
 - `books.ts` / `flows.ts` / `notes.ts` — self-contained leaf domains (schema + discovery + queries each).
 - `related.ts` — `getRelatedPosts`, `getAdjacentPosts` (series-aware adjacency).
 - `discovery.ts` — cross-content aggregates: `getAllTags`, `buildSlugRegistry` (wikilink targets), `getBacklinks`. Which `[[links]]` a document contains is decided by `findWikilinks` in `src/lib/wikilinks.ts`, shared with the knowledge graph. It runs `MarkdownRenderer`'s remark plugins, so add a new one to both; `wikilinks.test.tsx` compares it with the rendered page. Backlink quotes are cut from the text it returns, not from the Markdown source; given the slug registry, it labels each link as the page does (`wikilinkLabel`).

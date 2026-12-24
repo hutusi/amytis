@@ -1,5 +1,6 @@
 import { getTranslator } from '@/lib/i18n';
 import { isFeatureEnabled } from '@/lib/features';
+import { hasPostsListing } from '@/lib/locale-routes';
 import type { BookChapterEntry } from '@/lib/content/books';
 import {
   getBookUrl,
@@ -20,8 +21,8 @@ export interface BreadcrumbItem {
  * Trail above a post: Series › {series} › post when it belongs to a series
  * whose pages exist, else {Posts} › post. Series-first because that is the
  * URL hierarchy under autoPaths, and `excludeFromListing` can keep series
- * posts off the posts list entirely. No posts feature, no listing to lead
- * back to: an empty trail.
+ * posts off the posts list entirely. No posts feature, or no posts list in
+ * this language, means nothing to lead back to: an empty trail.
  */
 export function getPostBreadcrumbs(
   post: { title: string; series?: string },
@@ -36,7 +37,7 @@ export function getPostBreadcrumbs(
       { label: post.title },
     ];
   }
-  if (!isFeatureEnabled('posts')) return [];
+  if (!isFeatureEnabled('posts') || !hasPostsListing(locale)) return [];
   return [
     { label: t('posts'), href: localizeUrl(getPostsListUrl(), locale) },
     { label: post.title },

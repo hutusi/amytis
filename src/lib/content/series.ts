@@ -3,10 +3,11 @@ import { siteConfig } from '../../../site.config';
 import { byDateAsc, byDateDesc } from '../sort';
 import type { PostData, CollectionContext, PostNavItem } from './types';
 import { domainDir } from './io';
-import { createKeyedMemo } from './cache';
+import { createKeyedMemo, localeKey } from './cache';
 import { resolveSeriesIndexInfo, getSeriesAuthors } from './series-metadata';
 import { parseMarkdownFile, parseRstFile } from './parse';
 import { getAllPosts, getAllPostsIncludingUnpublished, getPostBySlug } from './posts';
+import { isDraftVisible } from './schema';
 
 /**
  * Series and collection queries. Collections live here, not in their own
@@ -17,11 +18,6 @@ import { getAllPosts, getAllPostsIncludingUnpublished, getPostBySlug } from './p
  */
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
-
-/** Composite memo key: locale trees are parallel content sets, so every per-slug memo is per-locale too. */
-function localeKey(locale: string, slug: string): string {
-  return `${locale} ${slug}`;
-}
 
 const seriesDataMemo = createKeyedMemo<string, PostData | null>();
 
@@ -110,16 +106,25 @@ export function getAllSeries(locale: string = DEFAULT_LOCALE): Record<string, Po
     // 3. Fetch posts for each series, filtering out draft series in production
     seriesSet.forEach(slug => {
       const seriesData = getSeriesData(slug, locale);
-      if (process.env.NODE_ENV === 'production' && seriesData?.draft) {
-        return; // Skip draft series in production
-      }
-      series[slug] = seriesData?.type === 'collection'
+      if (seriesData && !isDraftVisible(seriesData)) return;
+      const posts = seriesData?.type === 'collection'
         ? getCollectionPosts(slug, locale).slice().sort(byDateDesc)
         : getSeriesPosts(slug, locale);
+      // A folder left behind by a move, say: no index and no posts, so no page.
+      if (!seriesData && posts.length === 0) return;
+      series[slug] = posts;
     });
 
     return series;
   });
+}
+
+/**
+ * Whether a series has pages of its own. A draft series has none in production,
+ * though its published posts do: ask before linking from a post to its series.
+ */
+export function isSeriesListed(slug: string, locale: string = DEFAULT_LOCALE): boolean {
+  return Object.hasOwn(getAllSeries(locale), slug);
 }
 
 const featuredSeriesMemo = createKeyedMemo<string, Record<string, PostData[]>>();
@@ -256,7 +261,7 @@ export function getCollectionsForPost(post: Pick<PostData, 'slug' | 'series'> & 
       if (!folder.isDirectory()) continue;
       const data = getSeriesData(folder.name, locale);
       if (data?.type !== 'collection') continue;
-      if (process.env.NODE_ENV === 'production' && data.draft) continue;
+      if (!isDraftVisible(data)) continue;
       const posts = getCollectionPosts(folder.name, locale);
       if (posts.some(p => getCollectionKey(p) === postKey)) {
         results.push({ slug: folder.name, title: data.title, posts: toPostNavItems(posts) });

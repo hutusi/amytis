@@ -1,4 +1,8 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, test } from 'bun:test';
+import { buildSlugRegistry } from '../../src/lib/content/discovery';
+import { getAllSeries } from '../../src/lib/content/series';
 import {
   collectSingleSegmentAliases,
   findSeriesByRedirectFrom,
@@ -10,6 +14,7 @@ import {
   topLevelSlugParams,
 } from '../../src/lib/route-aliases';
 import { getReservedRouteSegments } from '../../src/lib/urls';
+import { restoreEnvVar, setEnvVar } from '../helpers/env';
 
 // Migration aliases: content that moved into a locale tree keeps its old
 // unprefixed URLs alive as redirect pages targeting the /zh/ URL. Fixtures:
@@ -42,6 +47,41 @@ describe('cross-tree migration aliases', () => {
     }
 
     expect(seriesSlugParams().map(p => p.slug)).toContain('zh-demo-series-old');
+  });
+
+  test('a folder left behind by the move is no series, and blocks nothing', () => {
+    /** Run with a series folder on disk. The content memos start over when read under another NODE_ENV. */
+    const withFolder = (slug: string, files: Record<string, string>, run: () => void) => {
+      const folder = path.join(process.cwd(), 'content', 'series', slug);
+      const env = { NODE_ENV: process.env.NODE_ENV, AMYTIS_ENABLE_PYTHON_RST: process.env.AMYTIS_ENABLE_PYTHON_RST };
+      fs.mkdirSync(folder); // throws rather than touch a folder that exists
+      try {
+        for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(folder, name), text);
+        setEnvVar('NODE_ENV', 'development');
+        setEnvVar('AMYTIS_ENABLE_PYTHON_RST', '0');
+        run();
+      } finally {
+        fs.rmSync(folder, { recursive: true, force: true });
+        restoreEnvVar('NODE_ENV', env.NODE_ENV);
+        restoreEnvVar('AMYTIS_ENABLE_PYTHON_RST', env.AMYTIS_ENABLE_PYTHON_RST);
+        getAllSeries(); // read once more, or they would keep this folder
+      }
+    };
+
+    withFolder('zh-demo-series-old', { 'cover.svg': '<svg/>' }, () => {
+      expect(getAllSeries()).not.toHaveProperty('zh-demo-series-old');
+      expect(seriesSlugParams()).toContainEqual({ slug: 'zh-demo-series-old' });
+      expect(resolveSeriesParam('zh-demo-series-old').kind).toBe('alias');
+    });
+    // Nor does it claim a slug for wikilinks.
+    withFolder('the-art-of-algorithms', {}, () => {
+      expect(buildSlugRegistry().get('the-art-of-algorithms')?.type).toBe('post');
+    });
+    // With an index file it is a series, posts or not.
+    withFolder('zh-demo-series-old', { 'index.mdx': '---\ntitle: Old\n---\n' }, () => {
+      expect(getAllSeries()['zh-demo-series-old']).toEqual([]);
+      expect(() => seriesSlugParams()).toThrow(/conflicts with an existing series/);
+    });
   });
 
   test('alias scan domain spans every tree', () => {

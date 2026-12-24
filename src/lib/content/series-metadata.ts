@@ -12,14 +12,9 @@ import {
   assertSafeSeriesSlug,
   assertNotLegacyLocaleSibling,
 } from './io';
-import { createKeyedMemo, createProdKeyedMemo } from './cache';
+import { createKeyedMemo, createProdKeyedMemo, localeKey } from './cache';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
-
-/** Composite memo key: locale trees are parallel content sets, so every per-slug memo is per-locale too. */
-function localeKey(locale: string, slug: string): string {
-  return `${locale} ${slug}`;
-}
 
 /**
  * Series index discovery and lightweight series metadata.

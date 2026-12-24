@@ -19,6 +19,11 @@ export function getCacheEnvKey(): string {
   return process.env.NODE_ENV === 'production' ? 'production' : 'development';
 }
 
+/** Memo key for a slug: locale trees are parallel content sets, so a slug alone is ambiguous. */
+export function localeKey(locale: string, slug: string): string {
+  return `${locale} ${slug}`;
+}
+
 const CHECK_INTERVAL_MS = 1000;
 
 /**

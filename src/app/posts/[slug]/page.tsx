@@ -1,20 +1,16 @@
-import { resolveFromParam, safeDecodeParam, withDevEncodedVariants } from '@/lib/route-params';
-import { getPostBySlug, getAllPosts } from '@/lib/content/posts';
+import { withDevEncodedVariants } from '@/lib/route-params';
+import { getAllPosts } from '@/lib/content/posts';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
 import { getPostsBasePath, getPostUrl } from '@/lib/urls';
 import { buildRedirectMetadata } from '@/lib/metadata';
 import RedirectPage from '@/components/RedirectPage';
-import { postsAcrossTrees } from '@/lib/route-aliases';
+import { postsAcrossTrees, resolvePrefixedPost } from '@/lib/route-aliases';
 import RenderPostPage from '@/components/RenderPostPage';
 import { postMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
-
-function resolvePostFromParam(rawSlug: string) {
-  return resolveFromParam(rawSlug, (candidate) => getPostBySlug(candidate));
-}
 
 /**
  * Generates the static paths for all blog posts at build time.
@@ -57,28 +53,15 @@ export async function generateStaticParams() {
 export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug: rawSlug } = await params;
-  const slug = safeDecodeParam(rawSlug);
-  const basePath = getPostsBasePath();
-  const currentPath = `/${basePath}/${slug}`;
-  const post =
-    resolvePostFromParam(rawSlug) ??
-    postsAcrossTrees().find(p => p.redirectFrom?.includes(currentPath));
-
-  if (!post) {
-    return {
-      title: 'Post Not Found',
-    };
-  }
-
-  const canonicalUrl = getPostUrl(post);
+  const { slug } = await params;
+  const resolution = resolvePrefixedPost(getPostsBasePath(), slug);
+  if (!resolution) return { title: 'Post Not Found' };
 
   // For redirect pages, return minimal metadata pointing to the canonical URL
-  if (canonicalUrl !== currentPath) {
-    return buildRedirectMetadata({ title: post.title, to: canonicalUrl });
+  if (resolution.kind === 'redirect') {
+    return buildRedirectMetadata({ title: resolution.post.title, to: resolution.to });
   }
-
-  return postMetadata(post);
+  return postMetadata(resolution.post);
 }
 
 export default async function PostPage({
@@ -86,24 +69,12 @@ export default async function PostPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug: rawSlug } = await params;
-  const slug = safeDecodeParam(rawSlug);
-  const basePath = getPostsBasePath();
-  const currentPath = `/${basePath}/${slug}`;
-  const post =
-    resolvePostFromParam(rawSlug) ??
-    postsAcrossTrees().find(p => p.redirectFrom?.includes(currentPath));
+  const { slug } = await params;
+  const resolution = resolvePrefixedPost(getPostsBasePath(), slug);
+  if (!resolution) notFound();
 
-  if (!post) {
-    notFound();
-  }
+  // Posts moved by autoPaths or customPaths, or renamed within the same prefix.
+  if (resolution.kind === 'redirect') return <RedirectPage to={resolution.to} />;
 
-  // If the canonical URL differs from the current path, render a redirect page.
-  // This handles posts moved by autoPaths or customPaths, or renamed within the same prefix.
-  const canonicalUrl = getPostUrl(post);
-  if (canonicalUrl !== currentPath) {
-    return <RedirectPage to={canonicalUrl} />;
-  }
-
-  return <RenderPostPage post={post} locale={DEFAULT_LOCALE} />;
+  return <RenderPostPage post={resolution.post} locale={DEFAULT_LOCALE} />;
 }
