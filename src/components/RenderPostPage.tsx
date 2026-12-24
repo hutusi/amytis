@@ -41,13 +41,14 @@ export default function RenderPostPage({ post, locale }: { post: PostData; local
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
   );
 
+  const slugRegistry = buildSlugRegistry(post.locale);
+
   if (layout === 'simple') {
-    return <>{jsonLdScript}<SimpleLayout post={post} /></>;
+    return <>{jsonLdScript}<SimpleLayout post={post} slugRegistry={slugRegistry} /></>;
   }
 
   const relatedPosts = getRelatedPosts(post);
   const { prev, next } = getAdjacentPosts(post);
-  const slugRegistry = buildSlugRegistry(post.locale);
   const backlinks = getBacklinks(getPostUrl(post), post.locale);
   const collectionContexts = getCollectionsForPost(post);
   // Project to nav items so sibling article bodies stay out of the client payload.

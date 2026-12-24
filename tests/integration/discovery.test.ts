@@ -7,6 +7,8 @@ import { getAggregatedNotesByTag, getAllNotes, getNotesByTag } from '../../src/l
 import { getAllFlows, getFlowsByTag } from '../../src/lib/content/flows';
 import { getFlowUrl, getNoteUrl, getPostUrl } from '../../src/lib/urls';
 import { buildKnowledgeGraph } from '../../scripts/generate-knowledge-graph';
+import RenderPostPage from '../../src/components/RenderPostPage';
+import { renderAsync } from '../../src/test-utils/render';
 
 describe('Integration: discovery (slug registry, backlinks, tags)', () => {
   describe('buildSlugRegistry', () => {
@@ -173,6 +175,21 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       } finally {
         files.forEach(file => fs.rmSync(file, { force: true }));
       }
+    });
+
+    test.each(['markdown', 'rst'] as const)('a simple-layout %s post links what it counts as a backlink', async sourceFormat => {
+      const note = getAllNotes()[0];
+      const post = {
+        ...getAllPosts()[0],
+        layout: 'simple',
+        headings: [],
+        sourceFormat,
+        renderedHtml: undefined,
+        content: `See [[${note.slug}]].`,
+      };
+      const html = await renderAsync(RenderPostPage({ post, locale: post.locale }));
+      expect(html).toMatch(new RegExp(`<a href="${getNoteUrl(note.slug)}/?" class="wikilink wikilink--resolved[^"]*">`));
+      expect(html).not.toContain('[[');
     });
 
     describe('posts that share a slug', () => {

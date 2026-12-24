@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Wikilinks Work in Simple-Layout Posts**: a post with `layout: simple` showed `[[target]]` with its brackets, as plain text, although the target listed it as a backlink. It now links, as in other posts.
+
 ## [2.4.0] - 2026-12-24
 
 ### Upgrading from 2.3.0

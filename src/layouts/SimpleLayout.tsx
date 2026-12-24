@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { PostData } from '@/lib/content/types';
+import type { SlugRegistryEntry } from '@/lib/content/discovery';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import RstRenderer from '@/components/RstRenderer';
 import SimpleLayoutHeader from '@/components/SimpleLayoutHeader';
@@ -15,9 +16,11 @@ interface SimpleLayoutProps {
   post: PostData;
   titleKey?: TranslationKey;
   subtitleKey?: TranslationKey;
+  /** What `[[wikilinks]]` open. Posts pass it; on static pages they stay text. */
+  slugRegistry?: Map<string, SlugRegistryEntry>;
 }
 
-export default function SimpleLayout({ post, titleKey, subtitleKey }: SimpleLayoutProps) {
+export default function SimpleLayout({ post, titleKey, subtitleKey, slugRegistry }: SimpleLayoutProps) {
   const showToc = siteConfig.posts?.toc !== false && post.toc !== false && post.headings?.length > 0;
 
   // The whole article (header + body) is the search-indexed region.
@@ -31,8 +34,8 @@ export default function SimpleLayout({ post, titleKey, subtitleKey }: SimpleLayo
       />
       {showToc && <MobileToc headings={post.headings} />}
       {post.sourceFormat === 'rst'
-        ? <RstRenderer content={post.content} html={post.renderedHtml} latex={post.latex} slug={post.imageBaseSlug} locale={post.locale} />
-        : <MarkdownRenderer content={post.content} latex={post.latex} slug={post.imageBaseSlug} locale={post.locale} />}
+        ? <RstRenderer content={post.content} html={post.renderedHtml} latex={post.latex} slug={post.imageBaseSlug} slugRegistry={slugRegistry} locale={post.locale} />
+        : <MarkdownRenderer content={post.content} latex={post.latex} slug={post.imageBaseSlug} slugRegistry={slugRegistry} locale={post.locale} />}
     </div>
   );
 
