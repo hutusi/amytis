@@ -6,6 +6,7 @@ import { useLanguage } from './LanguageProvider';
 import { useActiveHeading } from '@/hooks/useActiveHeading';
 import { scrollToHeading } from '@/lib/scroll-utils';
 import MetaLabel from './ui/MetaLabel';
+import { ChevronIcon } from '@/components/ui/icons';
 
 interface TocPanelProps {
   headings: Heading[];
@@ -34,12 +35,7 @@ export default function TocPanel({ headings, className = '' }: TocPanelProps) {
           aria-controls={listId}
           aria-label={collapsed ? t('toc_expand') : t('toc_collapse')}
         >
-          <svg
-            className={`w-3.5 h-3.5 transition-transform duration-200 ${collapsed ? '' : 'rotate-180'}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronIcon direction="down" className={`w-3.5 h-3.5 transition-transform duration-200 ${collapsed ? '' : 'rotate-180'}`} />
         </button>
       </div>
       {!collapsed && (

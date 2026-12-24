@@ -1,6 +1,7 @@
 import type { Heading } from '@/lib/content/types';
 import { T } from '@/components/T';
 import { metaLabel } from '@/lib/ui-classes';
+import { ChevronIcon } from '@/components/ui/icons';
 
 /**
  * "On this page" for viewports below `lg`, where the sidebar TOC is hidden.
@@ -17,16 +18,7 @@ export default function MobileToc({ headings }: { headings: Heading[] }) {
         <span id="mobile-toc-label" className={metaLabel()}>
           <T k="on_this_page" />
         </span>
-        <svg
-          className="h-3.5 w-3.5 text-muted transition-transform duration-200 group-open:rotate-180"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-          aria-hidden="true"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronIcon direction="down" className="h-3.5 w-3.5 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
       </summary>
       <nav aria-labelledby="mobile-toc-label" className="border-t border-line px-5 py-3">
         <ul className="space-y-0.5">

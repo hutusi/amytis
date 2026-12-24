@@ -11,6 +11,7 @@ import { getPostUrl } from '@/lib/urls';
 import PrevNextNav from './PrevNextNav';
 import MetaLabel from './ui/MetaLabel';
 import { padNumber } from '@/lib/format-utils';
+import { ChevronIcon } from '@/components/ui/icons';
 
 interface SeriesListProps {
   seriesSlug?: string;
@@ -80,12 +81,7 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
         <span className="divider-hairline" />
         <span className="flex items-center gap-1">
           {isExpanded ? t('hide') : t('all_posts')}
-          <svg
-            className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronIcon direction="down" className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
         </span>
         <span className="divider-hairline" />
       </button>
@@ -142,9 +138,7 @@ export function SeriesListView({ seriesSlug, seriesTitle, posts, collectionConte
           className="text-xs font-sans text-muted hover:text-accent transition-colors no-underline flex items-center gap-1"
         >
           {scope.isCollection ? t('view_full_collection') : t('view_full_series')}
-          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
+          <ChevronIcon direction="right" className="w-3 h-3" />
         </Link>
       </div>
     </div>

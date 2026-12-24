@@ -10,6 +10,7 @@ import { useSidebarAutoScroll } from '@/hooks/useSidebarAutoScroll';
 import InlineBookToc from './InlineBookToc';
 import MetaLabel from './ui/MetaLabel';
 import { getBookChapterUrl, getBookUrl, getBooksListUrl, localizeUrl } from '@/lib/urls';
+import { ChevronIcon } from '@/components/ui/icons';
 
 interface BookSidebarProps {
   bookSlug: string;
@@ -219,12 +220,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
           <span className={`font-sans font-bold uppercase tracking-wider text-muted group-hover:text-foreground transition-colors ${depth === 0 ? 'text-[11px]' : 'text-[10px]'}`}>
             {section.section}
           </span>
-          <svg
-            className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronIcon direction="down" className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`} />
         </button>
 
         {!isCollapsed && (
@@ -288,12 +284,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
                     <span className="text-[11px] font-sans font-bold uppercase tracking-wider text-muted group-hover:text-foreground transition-colors">
                       {item.part}
                     </span>
-                    <svg
-                      className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`}
-                      fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
+                    <ChevronIcon direction="down" className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`} />
                   </button>
 
                   {!isCollapsed && (
@@ -316,9 +307,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
           className="text-xs font-sans text-muted hover:text-accent transition-colors no-underline flex items-center gap-1"
         >
           {t('all_books')}
-          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
+          <ChevronIcon direction="right" className="w-3 h-3" />
         </Link>
       </div>
     </aside>

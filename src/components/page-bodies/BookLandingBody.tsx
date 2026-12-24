@@ -9,6 +9,7 @@ import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { buildBookJsonLd, serializeJsonLd } from '@/lib/json-ld';
 import { absolutePageUrl, getAuthorUrl, getBookChapterUrl, getBookUrl, getSiteUrl, localizeUrl } from '@/lib/urls';
 import { siteConfig } from '../../../site.config';
+import { ChevronIcon, FullscreenIcon } from '@/components/ui/icons';
 
 // Visual depth limit for nested-section headings. After the first two levels
 // we keep nesting structurally but stop bumping the heading style so deeply
@@ -22,9 +23,7 @@ function chapterRow(ref: BookChapterRef, slug: string, key: string, locale: stri
         href={localizeUrl(getBookChapterUrl(slug, ref.id), locale)}
         className="group flex items-center gap-3 py-2 text-foreground/80 hover:text-accent no-underline transition-colors"
       >
-        <svg className="w-4 h-4 text-muted group-hover:text-accent flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
+        <ChevronIcon direction="right" className="w-4 h-4 text-muted group-hover:text-accent flex-shrink-0 transition-colors" />
         <span className="text-base">{ref.title}</span>
       </IntentLink>
     </li>
@@ -136,9 +135,7 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
                 className="inline-flex items-center gap-2 px-6 py-3 bg-accent text-accent-contrast rounded-xl font-sans font-medium text-sm hover:bg-accent/90 no-underline transition-colors shadow-lg shadow-accent/20"
               >
                 {t('start_reading')}
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
+                <ChevronIcon direction="right" className="w-4 h-4" />
               </Link>
               {/* Secondary CTA — opens the first chapter in immersive mode.
                   The `?immersive=1` query param is read by ImmersiveReadingProvider
@@ -148,12 +145,7 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
                 href={`${localizeUrl(getBookChapterUrl(book.slug, firstChapter.id), locale)}?immersive=1`}
                 className="inline-flex items-center gap-2 px-5 py-3 border border-line-strong text-foreground/80 hover:text-accent hover:border-accent/50 rounded-xl font-sans font-medium text-sm no-underline transition-colors"
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-                  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-                  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                </svg>
+                <FullscreenIcon className="w-4 h-4" />
                 {t('immersive_reading')}
               </Link>
             </div>
@@ -187,9 +179,7 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
                 href={localizeUrl(getBookChapterUrl(book.slug, item.id), locale)}
                 className="group flex items-center gap-3 py-2 text-foreground/80 hover:text-accent no-underline transition-colors"
               >
-                <svg className="w-4 h-4 text-muted group-hover:text-accent flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
+                <ChevronIcon direction="right" className="w-4 h-4 text-muted group-hover:text-accent flex-shrink-0 transition-colors" />
                 <span className="text-base">{item.title}</span>
               </IntentLink>
             );

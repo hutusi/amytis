@@ -5,6 +5,7 @@ import type { Heading } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
 import { useActiveHeading } from '@/hooks/useActiveHeading';
 import { scrollToHeading } from '@/lib/scroll-utils';
+import { ChevronIcon } from '@/components/ui/icons';
 
 export default function InlineBookToc({ headings }: { headings: Heading[] }) {
   const { t } = useLanguage();
@@ -23,12 +24,7 @@ export default function InlineBookToc({ headings }: { headings: Heading[] }) {
         aria-controls={listId}
         className="flex items-center gap-1.5 text-[11px] font-sans font-medium uppercase tracking-wider text-muted hover:text-foreground transition-colors mb-1.5 pl-3"
       >
-        <svg
-          className={`w-3 h-3 flex-shrink-0 transition-transform duration-200 ${collapsed ? '' : 'rotate-180'}`}
-          fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronIcon direction="down" className={`w-3 h-3 flex-shrink-0 transition-transform duration-200 ${collapsed ? '' : 'rotate-180'}`} />
         {t('on_this_page')}
       </button>
       {!collapsed && (

@@ -12,6 +12,7 @@ import { useSidebarAutoScroll } from '@/hooks/useSidebarAutoScroll';
 import InlineBookToc from './InlineBookToc';
 import MetaLabel from './ui/MetaLabel';
 import { getPostUrl, getSeriesListUrl, localizeUrl } from '@/lib/urls';
+import { ChevronIcon } from '@/components/ui/icons';
 
 // Dedicated TOC sidebar for the immersive reader on a series post. Visually
 // mirrors BookSidebar's `mode="fill"` shape (clean numbered list, left-
@@ -122,9 +123,7 @@ export default function ImmersiveSeriesSidebar({
           className="text-xs font-sans text-muted hover:text-accent transition-colors no-underline flex items-center gap-1"
         >
           {t('all_series')}
-          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
+          <ChevronIcon direction="right" className="w-3 h-3" />
         </Link>
       </div>
     </aside>

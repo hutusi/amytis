@@ -9,6 +9,7 @@ import { getTranslator } from '@/lib/i18n';
 import { getAuthorUrl, getPostUrl, getPostUrlInCollection, getSeriesUrl, localizeUrl } from '@/lib/urls';
 import { firstPage, paginate } from '@/lib/pagination';
 import { siteConfig } from '../../../site.config';
+import { FullscreenIcon } from '@/components/ui/icons';
 
 const PAGE_SIZE = siteConfig.pagination.series;
 
@@ -111,12 +112,7 @@ export default function SeriesLandingBody({ locale, seriesSlug, page }: SeriesLa
                   href={immersiveHref}
                   className="inline-flex items-center gap-2 px-5 py-2.5 border border-line-strong text-foreground/80 hover:text-accent hover:border-accent/50 rounded-full text-sm font-medium no-underline transition-colors"
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-                    <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-                    <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                  </svg>
+                  <FullscreenIcon width="14" height="14" aria-hidden="true" />
                   {t('immersive_reading')}
                 </Link>
               </div>

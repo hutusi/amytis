@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useLanguage } from './LanguageProvider';
 import MetaLabel from './ui/MetaLabel';
+import { ChevronIcon } from '@/components/ui/icons';
 
 interface NavItem {
   href: string;
@@ -35,9 +36,7 @@ export default function PrevNextNav({ prev, next, size = 'sm' }: PrevNextNavProp
           href={prev.href}
           className={`flex-1 min-w-0 flex items-center ${gap} ${padding} ${rounding} bg-surface-faint hover:bg-surface-soft no-underline transition-colors group`}
         >
-          <svg className={`${iconSize} flex-shrink-0 text-muted group-hover:text-accent transition-colors`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
+          <ChevronIcon direction="left" className={`${iconSize} flex-shrink-0 text-muted group-hover:text-accent transition-colors`} />
           <div className="min-w-0">
             <MetaLabel className={`block ${labelMargin}`}>{t('prev')}</MetaLabel>
             <span className={`block ${titleClass}`}>{prev.title}</span>
@@ -55,9 +54,7 @@ export default function PrevNextNav({ prev, next, size = 'sm' }: PrevNextNavProp
             <MetaLabel className={`block ${labelMargin}`}>{t('next')}</MetaLabel>
             <span className={`block ${titleClass}`}>{next.title}</span>
           </div>
-          <svg className={`${iconSize} flex-shrink-0 text-muted group-hover:text-accent transition-colors`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
+          <ChevronIcon direction="right" className={`${iconSize} flex-shrink-0 text-muted group-hover:text-accent transition-colors`} />
         </Link>
       ) : (
         <div className="flex-1" />

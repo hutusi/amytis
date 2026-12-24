@@ -14,6 +14,7 @@ import TocPanel from './TocPanel';
 import ShareBar from './ShareBar';
 import MetaLabel from './ui/MetaLabel';
 import { siteConfig } from '../../site.config';
+import { ChevronIcon } from '@/components/ui/icons';
 
 interface PostSidebarProps {
   seriesSlug?: string;
@@ -90,12 +91,7 @@ export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionCont
                 aria-expanded={!seriesCollapsed}
                 aria-controls={seriesListId}
               >
-                <svg
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${seriesCollapsed ? '' : 'rotate-180'}`}
-                  fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
+                <ChevronIcon direction="down" className={`w-3.5 h-3.5 transition-transform duration-200 ${seriesCollapsed ? '' : 'rotate-180'}`} />
               </button>
             </div>
           </div>
@@ -158,9 +154,7 @@ export function PostSidebarView({ seriesSlug, seriesTitle, posts, collectionCont
                 className="text-xs font-sans text-muted hover:text-accent transition-colors no-underline flex items-center gap-1"
               >
                 {scope.isCollection ? t('view_full_collection') : t('view_full_series')}
-                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
+                <ChevronIcon direction="right" className="w-3 h-3" />
               </Link>
             </>
           )}

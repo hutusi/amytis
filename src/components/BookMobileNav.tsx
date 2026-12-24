@@ -7,6 +7,7 @@ import { useLanguage } from './LanguageProvider';
 import PrevNextNav from './PrevNextNav';
 import MetaLabel from './ui/MetaLabel';
 import { getBookChapterUrl, getBookUrl, localizeUrl } from '@/lib/urls';
+import { ChevronIcon } from '@/components/ui/icons';
 
 interface BookMobileNavProps {
   bookSlug: string;
@@ -106,12 +107,7 @@ export default function BookMobileNav({ bookSlug, bookTitle, toc, chapters, curr
         <span className="divider-hairline" />
         <span className="flex items-center gap-1">
           {isExpanded ? t('hide') : t('chapters_count')}
-          <svg
-            className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronIcon direction="down" className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
         </span>
         <span className="divider-hairline" />
       </button>
