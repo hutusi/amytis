@@ -120,6 +120,14 @@ and keeps its unprefixed URLs.
   dispatcher (`resolveLocalizedPath`) and the params providers, mirroring
   `route-aliases.ts`; generation is **sparse** — a locale page exists iff its
   tree holds the content (`hasLocaleContent` gates home and listings).
+- **One definition per page kind**: the unprefixed route and the locale
+  catch-all are different files serving the same page, so neither holds the
+  page itself. The body comes from `src/components/page-bodies/` and the
+  `<head>` from `src/lib/page-metadata.ts` (`postMetadata`, `seriesMetadata`,
+  `chapterMetadata`, …), each used by both.
+  `tests/integration/metadata-parity.test.ts` checks that the two trees set
+  the same fields for every kind, and `metadata-helpers-guard.test.ts` that
+  these routes don't build their own.
 - **Home**: `/` and `/zh/` both render `page-bodies/HomeBody` with their
   locale, so a locale home has the same `homepage.sections` filled from its
   own tree and linking into it. It drops `recent-flows` (locale trees hold no
@@ -182,7 +190,7 @@ Content renderers:
 
 Post & series surfaces:
 
-- `RenderPostPage` — shared body for the two canonical-post routes (`/posts/[slug]` and prefixed `[slug]/[postSlug]`): owns the JSON-LD script, the simple-layout branch, and the related/adjacent/backlinks assembly. Detail-route metadata goes through `buildArticleMetadata` in `src/lib/metadata.ts`.
+- `RenderPostPage` — shared body for the two canonical-post routes (`/posts/[slug]` and prefixed `[slug]/[postSlug]`): owns the JSON-LD script, the simple-layout branch, and the related/adjacent/backlinks assembly. Its metadata is `postMetadata` in `src/lib/page-metadata.ts`, built on the generic `buildArticleMetadata` in `src/lib/metadata.ts`.
 - `IntentLink` (client) — `next/link` that prefetches on hover, focus or touch instead of on scroll. For cards, list rows and tag chips; navigation keeps `Link`.
 - `Breadcrumbs` (server) — the trail above a post or book chapter, built by `src/lib/breadcrumbs.ts`: Series › series › post for a series post (when the `series` feature is on), else Posts › post; Books › book › part or each enclosing section (plain text, no pages) › chapter. Localized hrefs and labels; the current page is last, `aria-current` and truncated. The same items feed a `BreadcrumbList` node in the page's JSON-LD `@graph` (`buildPostJsonLd` / `buildBookChapterJsonLd`), minus the steps without a page, which Google requires to have a URL. Rendered outside the indexed header and the immersive overlay; `layout: simple` posts and static pages get none. Notes and flow days use the same component: where their trail sits in a `hidden lg:block` sidebar (`NoteSidebar`, `FlowCalendarSidebar`), an `lg:hidden` copy above the article covers phones.
 - `PostLayout` / `SimpleLayout` — post page layouts with TOC, series sidebar, external links, comments
