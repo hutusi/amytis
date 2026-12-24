@@ -1,12 +1,12 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { resolveActiveCollection } from '@/lib/collections';
+import { resolveSeriesScope } from '@/lib/collections';
 import Link from 'next/link';
 import type { CollectionContext, PostNavItem } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
 import MetaLabel from './ui/MetaLabel';
-import { getPostUrl, getPostUrlInCollection } from '@/lib/urls';
+import { getPostUrl } from '@/lib/urls';
 
 interface PostNavigationProps {
   prev: PostNavItem | null;
@@ -18,23 +18,14 @@ interface PostNavigationProps {
 
 /** Prev/next links for a post, in series or `collectionParam` collection order. */
 export function PostNavigationView({ prev, next, currentUrl, collectionContexts, collectionParam }: PostNavigationProps & { collectionParam: string | null }) {
-  const { t } = useLanguage();
-  const activeCollection = resolveActiveCollection(collectionContexts, collectionParam);
-
-  // PostData satisfies PostNavItem, so prev/next widen cleanly; collection
-  // entries are already PostNavItem.
-  let effectivePrev: PostNavItem | null = prev;
-  let effectiveNext: PostNavItem | null = next;
-
-  if (activeCollection && currentUrl) {
-    const posts = activeCollection.posts;
-    const idx = posts.findIndex(p => getPostUrl(p) === currentUrl);
-    effectivePrev = idx > 0 ? posts[idx - 1] : null;
-    effectiveNext = idx < posts.length - 1 ? posts[idx + 1] : null;
-  }
-
-  const postHref = (post: PostNavItem) =>
-    activeCollection ? getPostUrlInCollection(post, activeCollection.slug) : getPostUrl(post);
+  const { t, language } = useLanguage();
+  // The caller's prev/next already follow the series: only a collection changes them.
+  const collection = currentUrl
+    ? resolveSeriesScope({ collectionContexts, collectionParam, currentUrl, locale: language })
+    : null;
+  const effectivePrev = collection ? collection.prev : prev;
+  const effectiveNext = collection ? collection.next : next;
+  const postHref = collection?.postHref ?? getPostUrl;
 
   if (!effectivePrev && !effectiveNext) return null;
 
