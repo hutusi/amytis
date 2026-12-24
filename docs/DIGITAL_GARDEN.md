@@ -14,7 +14,7 @@ Notes are atomic units of knowledge. Unlike posts, which are often time-bound ar
   title: "Zettelkasten Method"
   tags: ["pkm", "productivity"]
   aliases: ["zettelkasten", "slip-box"] # Alternative names for wiki-linking
-  backlinks: true # Show backlinks at the bottom (default: true)
+  backlinks: true # Show backlinks (default: true)
   ---
   ```
 
@@ -29,7 +29,7 @@ You can link between any content (Posts, Notes, Flows) using double-bracket synt
   - If it matches a Flow date slug, it links to `/flows/YYYY/MM/DD`
 
 ### 3. Backlinks
-At the bottom of every Note, Amytis automatically generates a "Linked References" section. This lists every other page that links *to* the current note, along with a context snippet showing how it was referenced. A link written with one of the note's `aliases` counts; a `[[link]]` shown inside code does not.
+Every Note automatically generates a "Linked References" section, shown in the sidebar on desktop and below the article on small screens. This lists every other page that links *to* the current note, along with a context snippet showing how it was referenced. A link written with one of the note's `aliases` counts; a `[[link]]` shown inside code does not.
 
 ### 4. Knowledge Graph
 The `/graph` route visualizes your entire digital garden as an interactive network graph.
