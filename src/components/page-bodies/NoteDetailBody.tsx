@@ -3,7 +3,7 @@ import { getNoteBySlug, getAdjacentNotes } from '@/lib/content/notes';
 import { notFound } from 'next/navigation';
 import { siteConfig } from '../../../site.config';
 import { getTranslator } from '@/lib/i18n';
-import { getNoteUrl, localizeUrl } from '@/lib/urls';
+import { getNoteUrl, getNotesListUrl, localizeUrl } from '@/lib/urls';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import NoteSidebar from '@/components/NoteSidebar';
 import Tag from '@/components/Tag';
@@ -38,7 +38,7 @@ export default function NoteDetailBody({ locale, noteSlug }: NoteDetailBodyProps
   const showSidebar = showToc || visibleBacklinks.length > 0;
   const noteUrl = `${siteConfig.baseUrl}${localizeUrl(getNoteUrl(note.slug), locale)}`;
 
-  const trail = [{ label: t('notes'), href: localizeUrl('/notes', locale) }, { label: note.title }];
+  const trail = [{ label: t('notes'), href: localizeUrl(getNotesListUrl(), locale) }, { label: note.title }];
   const breadcrumb = <Breadcrumbs items={trail} locale={locale} />;
 
   return (

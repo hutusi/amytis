@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import type { TranslationKey } from '@/i18n/translations';
 import { siteConfig } from '../../site.config';
-import { withTrailingSlash } from '@/lib/urls';
+import { absolutePageUrl } from '@/lib/urls';
 import { measurePublicImage } from '@/lib/public-image-size';
 
 interface ListingMetadataOptions {
@@ -121,11 +121,10 @@ export function siteTwitterHandles(): { site?: string; creator?: string } {
  * target path.
  */
 export function buildRedirectMetadata({ title, to }: { title: string; to: string }): Metadata {
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   return {
     title,
     robots: { index: false, follow: true },
-    alternates: { canonical: withTrailingSlash(`${siteUrl}${to}`) },
+    alternates: { canonical: absolutePageUrl(to) },
   };
 }
 

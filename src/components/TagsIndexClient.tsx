@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { LuSearch, LuX } from 'react-icons/lu';
 import { useLanguage } from './LanguageProvider';
+import { getTagUrl } from '@/lib/urls';
 
 interface TagsIndexClientProps {
   tags: Record<string, number>;
@@ -24,7 +25,7 @@ function TagLink({ tag, count, min, max }: { tag: string; count: number; min: nu
   return (
     <Link
       prefetch={false}
-      href={`/tags/${encodeURIComponent(tag.toLowerCase())}`}
+      href={getTagUrl(tag)}
       className={`group inline-flex items-baseline gap-1.5 rounded-2xl border border-line bg-surface-faint hover:bg-background hover:border-accent hover:shadow-md hover:shadow-accent/5 no-underline transition-all duration-200 ${getTagClasses(count, min, max)}`}
     >
       <span className="text-foreground group-hover:text-accent transition-colors">{tag}</span>

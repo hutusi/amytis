@@ -2,6 +2,7 @@ import Link from 'next/link';
 import IntentLink from './IntentLink';
 import SectionHeading from './ui/SectionHeading';
 import { T } from './T';
+import { getFlowUrl, getFlowsListUrl } from '@/lib/urls';
 
 export interface RecentNoteItem {
   slug: string;
@@ -22,7 +23,7 @@ export default function RecentNotesSection({ notes }: RecentNotesSectionProps) {
       <div className="flex items-center justify-between mb-8">
         <SectionHeading><T k="recent_notes" /></SectionHeading>
         <Link
-          href="/flows"
+          href={getFlowsListUrl()}
           className="text-sm text-muted hover:text-accent transition-colors no-underline"
         >
           <T k="all_flows" /> →
@@ -33,7 +34,7 @@ export default function RecentNotesSection({ notes }: RecentNotesSectionProps) {
         {notes.map(note => (
           <div key={note.slug} className="relative pl-6 pb-6 border-l-2 border-line-strong last:pb-0 last:border-l-transparent">
             <div className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-accent" />
-            <IntentLink href={`/flows/${note.slug}`} className="no-underline group">
+            <IntentLink href={getFlowUrl(note.slug)} className="no-underline group">
               <time className="text-sm font-mono text-accent group-hover:text-accent/70 transition-colors">{note.date}</time>
               {note.title && note.title !== note.date && (
                 <h3 className="mt-0.5 text-sm font-semibold text-heading group-hover:text-accent transition-colors">{note.title}</h3>

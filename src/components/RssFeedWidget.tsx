@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { siteConfig } from '../../site.config';
 import { useLanguage } from '@/components/LanguageProvider';
 import { LuCopy, LuCheck } from 'react-icons/lu';
+import { absoluteUrl } from '@/lib/urls';
 
 function FeedRow({ url, label }: { url: string; label?: string }) {
   const { t } = useLanguage();
@@ -38,17 +39,16 @@ function FeedRow({ url, label }: { url: string; label?: string }) {
 }
 
 export default function RssFeedWidget() {
-  const base = siteConfig.baseUrl.replace(/\/+$/, '');
   const { format } = siteConfig.feed;
   const showBoth = format === 'both';
 
   return (
     <div className="my-4 flex flex-col gap-2">
       {(format === 'rss' || format === 'both') && (
-        <FeedRow url={`${base}/feed.xml`} label={showBoth ? 'RSS' : undefined} />
+        <FeedRow url={absoluteUrl('/feed.xml')} label={showBoth ? 'RSS' : undefined} />
       )}
       {(format === 'atom' || format === 'both') && (
-        <FeedRow url={`${base}/feed.atom`} label={showBoth ? 'Atom' : undefined} />
+        <FeedRow url={absoluteUrl('/feed.atom')} label={showBoth ? 'Atom' : undefined} />
       )}
     </div>
   );

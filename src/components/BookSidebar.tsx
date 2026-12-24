@@ -8,7 +8,7 @@ import { useLanguage } from './LanguageProvider';
 import { useSidebarAutoScroll } from '@/hooks/useSidebarAutoScroll';
 import InlineBookToc from './InlineBookToc';
 import MetaLabel from './ui/MetaLabel';
-import { getBookChapterUrl, getBookUrl, localizeUrl } from '@/lib/urls';
+import { getBookChapterUrl, getBookUrl, getBooksListUrl, localizeUrl } from '@/lib/urls';
 
 interface BookSidebarProps {
   bookSlug: string;
@@ -311,7 +311,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
       {/* Footer */}
       <div className="mt-6 pt-4 border-t border-line">
         <Link
-          href={localizeUrl('/books', language)}
+          href={localizeUrl(getBooksListUrl(), language)}
           className="text-xs font-sans text-muted hover:text-accent transition-colors no-underline flex items-center gap-1"
         >
           {t('all_books')}

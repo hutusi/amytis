@@ -1,7 +1,7 @@
 import { getAllNotes, getNoteTags, toNoteListItems } from '@/lib/content/notes';
 import { notFound } from 'next/navigation';
 import { firstPage, paginate } from '@/lib/pagination';
-import { localizeUrl } from '@/lib/urls';
+import { getNotesListUrl, localizeUrl } from '@/lib/urls';
 import NoteContent from '@/components/NoteContent';
 import PageHeader from '@/components/PageHeader';
 import { siteConfig } from '../../../site.config';
@@ -20,7 +20,7 @@ export default function NotesIndexBody({ locale, page }: NotesIndexBodyProps) {
   if (!slice) notFound();
   const { items: notes, totalPages } = slice;
   const tags = getNoteTags(locale);
-  const paginationBasePath = localizeUrl('/notes', locale);
+  const paginationBasePath = localizeUrl(getNotesListUrl(), locale);
 
   return (
     <div className="layout-main">

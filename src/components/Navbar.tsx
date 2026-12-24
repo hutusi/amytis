@@ -13,7 +13,7 @@ import NavAccordion from './NavAccordion';
 import { useLanguage } from '@/components/LanguageProvider';
 import { useRenderedPathname } from '@/hooks/useRenderedPathname';
 import { resolveLocaleValue } from '@/lib/i18n';
-import { splitLocaleFromPath } from '@/lib/urls';
+import { getBookUrl, getSeriesUrl, splitLocaleFromPath } from '@/lib/urls';
 import { localeStickyHref } from '@/lib/locale-urls';
 import { scrollBehavior } from '@/lib/scroll-utils';
 import { TranslationKey } from '@/i18n/translations';
@@ -151,12 +151,12 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
 
   const seriesItems: NavMenuItem[] = seriesList.map((s) => ({
     key: s.slug,
-    href: `/series/${s.slug}`,
+    href: getSeriesUrl(s.slug),
     label: s.name,
   }));
   const booksItems: NavMenuItem[] = booksList.map((b) => ({
     key: b.slug,
-    href: `/books/${b.slug}`,
+    href: getBookUrl(b.slug),
     label: b.name,
   }));
   const childItems = (children: NavChildItem[]): NavMenuItem[] =>

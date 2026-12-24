@@ -10,6 +10,7 @@ import { createListingMetadata } from '@/lib/metadata';
 import FlowIndexClient from '@/components/FlowIndexClient';
 import FlowStream from '@/components/FlowStream';
 import PageHeader from '@/components/PageHeader';
+import { getFlowsListUrl } from '@/lib/urls';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -55,7 +56,7 @@ export default async function FlowsPaginatedPage({ params }: { params: Promise<{
           <FlowStream
             flows={flows}
             slugRegistry={slugRegistry}
-            pagination={{ currentPage: page, totalPages, basePath: '/flows' }}
+            pagination={{ currentPage: page, totalPages, basePath: getFlowsListUrl() }}
           />
         }
       />

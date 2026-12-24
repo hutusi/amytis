@@ -16,16 +16,22 @@ import {
 } from '@/lib/locale-routes';
 import { siteConfig } from '../../site.config';
 import {
-  getPostUrl,
-  getBookUrl,
+  getAuthorUrl,
   getBookChapterUrl,
-  getNonDefaultLocales,
-  getPostsBasePath,
-  getSeriesUrl,
-  getSeriesListUrl,
-  getStaticPageUrl,
-  getNoteUrl,
+  getBookUrl,
+  getBooksListUrl,
   getFlowUrl,
+  getFlowsListUrl,
+  getNonDefaultLocales,
+  getNoteUrl,
+  getNotesListUrl,
+  getPostUrl,
+  getPostsBasePath,
+  getSeriesListUrl,
+  getSeriesUrl,
+  getSiteUrl,
+  getStaticPageUrl,
+  getTagUrl,
   localizeUrl,
   withTrailingSlash,
 } from '@/lib/urls';
@@ -80,7 +86,7 @@ function encodeSitemapUrl(url: string): string {
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllPosts();
   const pages = getAllPages();
-  const baseUrl = siteConfig.baseUrl.replace(/\/+$/, '');
+  const baseUrl = getSiteUrl();
   const latestPost = newestDate(posts.map((post) => post.date));
 
   // Feature-aware: the routes for a disabled feature call notFound(), so their
@@ -172,14 +178,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
   });
 
   const flowYearUrls = Array.from(flowYears).map(([year, lastModified]) => ({
-    url: `${baseUrl}/flows/${year}`,
+    url: `${baseUrl}${getFlowUrl(year)}`,
     lastModified,
     changeFrequency: 'weekly' as const,
     priority: 0.6,
   }));
 
   const flowMonthUrls = Array.from(flowMonths).map(([ym, lastModified]) => ({
-    url: `${baseUrl}/flows/${ym}`,
+    url: `${baseUrl}${getFlowUrl(ym)}`,
     lastModified,
     changeFrequency: 'weekly' as const,
     priority: 0.6,
@@ -187,7 +193,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Authors — canonical slug URL only (no /authors index route exists)
   const authorUrls = Object.keys(getAllAuthors()).map((name) => ({
-    url: `${baseUrl}/authors/${getAuthorSlug(name)}`,
+    url: `${baseUrl}${getAuthorUrl(getAuthorSlug(name))}`,
     lastModified: newestDate(getPostsByAuthor(name).map((post) => post.date)),
     changeFrequency: 'monthly' as const,
     priority: 0.5,
@@ -233,7 +239,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
     if (booksEnabled && hasLocaleContent(locale, 'books')) {
       entries.push({
-        url: `${baseUrl}${localizeUrl('/books', locale)}`,
+        url: `${baseUrl}${localizeUrl(getBooksListUrl(), locale)}`,
         lastModified: newestDate(localeBooks.map((book) => book.date)),
         changeFrequency: 'weekly',
         priority: 0.8,
@@ -241,7 +247,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
     if (flowEnabled && hasLocaleContent(locale, 'notes')) {
       entries.push({
-        url: `${baseUrl}${localizeUrl('/notes', locale)}`,
+        url: `${baseUrl}${localizeUrl(getNotesListUrl(), locale)}`,
         lastModified: newestDate(localeNotes.map((note) => note.date)),
         changeFrequency: 'weekly',
         priority: 0.7,
@@ -350,7 +356,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
   const tagUrls = Object.keys(getAllTags()).map((tag) => ({
-    url: `${baseUrl}/tags/${encodeURIComponent(tag.toLowerCase())}`,
+    url: `${baseUrl}${getTagUrl(tag)}`,
     lastModified: tagLatest.get(tag.toLowerCase()),
     changeFrequency: 'weekly' as const,
     priority: 0.5,
@@ -406,7 +412,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       : []),
     ...(booksEnabled
       ? [{
-          url: `${baseUrl}/books`,
+          url: `${baseUrl}${getBooksListUrl()}`,
           lastModified: newestDate(getAllBooks().map((book) => book.date)),
           changeFrequency: 'weekly' as const,
           priority: 0.8,
@@ -415,13 +421,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(flowEnabled
       ? [
           {
-            url: `${baseUrl}/flows`,
+            url: `${baseUrl}${getFlowsListUrl()}`,
             lastModified: latestFlow,
             changeFrequency: 'daily' as const,
             priority: 0.8,
           },
           {
-            url: `${baseUrl}/notes`,
+            url: `${baseUrl}${getNotesListUrl()}`,
             lastModified: latestNote,
             changeFrequency: 'weekly' as const,
             priority: 0.7,

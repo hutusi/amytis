@@ -7,7 +7,7 @@ import Link from 'next/link';
 import IntentLink from '@/components/IntentLink';
 import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { buildBookJsonLd, serializeJsonLd } from '@/lib/json-ld';
-import { getBookUrl, getBookChapterUrl, localizeUrl, withTrailingSlash } from '@/lib/urls';
+import { absolutePageUrl, getAuthorUrl, getBookChapterUrl, getBookUrl, getSiteUrl, localizeUrl } from '@/lib/urls';
 import { siteConfig } from '../../../site.config';
 
 // Visual depth limit for nested-section headings. After the first two levels
@@ -70,12 +70,11 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
 
   const firstChapter = book.chapters.length > 0 ? book.chapters[0] : null;
 
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   const jsonLd = buildBookJsonLd({
     book,
-    bookUrl: withTrailingSlash(`${siteUrl}${localizeUrl(getBookUrl(bookSlug), locale)}`),
+    bookUrl: absolutePageUrl(localizeUrl(getBookUrl(bookSlug), locale)),
     siteTitle: resolveLocaleValue(siteConfig.title, locale),
-    siteUrl,
+    siteUrl: getSiteUrl(),
     defaultOgImage: siteConfig.ogImage,
     cdnBaseUrl: siteConfig.images?.cdnBaseUrl ?? '',
     inLanguage: book.locale,
@@ -118,7 +117,7 @@ export default function BookLandingBody({ locale, bookSlug }: BookLandingBodyPro
               {book.authors.map((author, index) => (
                 <span key={author}>
                   <Link
-                    href={`/authors/${getAuthorSlug(author)}`}
+                    href={getAuthorUrl(getAuthorSlug(author))}
                     className="text-foreground hover:text-accent no-underline transition-colors duration-200"
                   >
                     {author}

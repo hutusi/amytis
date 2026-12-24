@@ -10,7 +10,7 @@ import Comments from '@/components/Comments';
 import { TranslationKey } from '@/i18n/translations';
 import { siteConfig } from '../../site.config';
 import { resolveCommentable } from '@/lib/comments';
-import { getStaticPageUrl } from '@/lib/urls';
+import { absoluteUrl, getStaticPageUrl } from '@/lib/urls';
 
 interface SimpleLayoutProps {
   post: PostData;
@@ -40,7 +40,7 @@ export default function SimpleLayout({ post, titleKey, subtitleKey, slugRegistry
   );
 
   const showComments = resolveCommentable(post.commentable, 'staticPages');
-  const pageUrl = `${siteConfig.baseUrl.replace(/\/+$/, '')}${getStaticPageUrl(post.slug)}`;
+  const pageUrl = absoluteUrl(getStaticPageUrl(post.slug));
   const commentSlug = `pages/${post.slug}`;
 
   return (

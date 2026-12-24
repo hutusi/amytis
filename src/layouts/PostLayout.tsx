@@ -25,7 +25,7 @@ import Breadcrumbs from '@/components/Breadcrumbs';
 import type { BreadcrumbItem } from '@/lib/breadcrumbs';
 import { siteConfig } from '../../site.config';
 import { categoryLabel, getTranslator } from '@/lib/i18n';
-import { getPostUrl, getStaticPageUrl } from '@/lib/urls';
+import { absoluteUrl, getAuthorUrl, getPostUrl, getStaticPageUrl } from '@/lib/urls';
 
 interface PostLayoutProps {
   post: PostData;
@@ -50,13 +50,9 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
   const hasCollections = !!(collectionContexts && collectionContexts.length > 0);
   const showSidebar = showToc || hasSeries || hasCollections;
   const isStaticPage = commentCategory === 'staticPages';
-  // Strip baseUrl's trailing slash in both branches — helpers return
-  // slash-prefixed paths, and a doubled '//' here splits giscus/disqus
-  // comment threads across the two URL forms.
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
-  const postUrl = isStaticPage
-    ? `${siteUrl}${getStaticPageUrl(post.slug)}`
-    : `${siteUrl}${getPostUrl(post)}`;
+  // Comment threads are keyed on this URL's exact form: no trailing slash, and
+  // never a doubled one.
+  const postUrl = absoluteUrl(isStaticPage ? getStaticPageUrl(post.slug) : getPostUrl(post));
   const commentSlug = isStaticPage ? `pages/${post.slug}` : post.slug;
   const bodyRenderer = post.sourceFormat === 'rst'
     ? <RstRenderer content={post.content} html={post.renderedHtml} latex={post.latex} slug={post.imageBaseSlug} slugRegistry={slugRegistry} locale={locale} />
@@ -113,7 +109,7 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
             {post.authors.map((author, index) => (
               <span key={author} className="flex items-center">
                 <Link
-                  href={`/authors/${getAuthorSlug(author)}`}
+                  href={getAuthorUrl(getAuthorSlug(author))}
                   className="text-foreground hover:text-accent no-underline transition-colors duration-200"
                 >
                   {author}

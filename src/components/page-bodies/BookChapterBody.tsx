@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import BookLayout from '@/layouts/BookLayout';
 import { resolveLocaleValue } from '@/lib/i18n';
 import { buildBookChapterJsonLd, serializeJsonLd } from '@/lib/json-ld';
-import { getBookUrl, getBookChapterUrl, localizeUrl, withTrailingSlash } from '@/lib/urls';
+import { absolutePageUrl, getBookChapterUrl, getBookUrl, getSiteUrl, localizeUrl } from '@/lib/urls';
 import { getBookChapterBreadcrumbs } from '@/lib/breadcrumbs';
 import { getShareImage } from '@/lib/og-images';
 import { siteConfig } from '../../../site.config';
@@ -24,16 +24,15 @@ export default function BookChapterBody({ locale, bookSlug, chapterId }: BookCha
     notFound();
   }
 
-  const siteUrl = siteConfig.baseUrl.replace(/\/+$/, '');
   const breadcrumbs = getBookChapterBreadcrumbs(book, { id: chapterId, title: chapter.title }, locale);
   const chapterPath = localizeUrl(getBookChapterUrl(bookSlug, chapterId), locale);
   const jsonLd = buildBookChapterJsonLd({
     chapter,
     book,
-    chapterUrl: withTrailingSlash(`${siteUrl}${chapterPath}`),
-    bookUrl: withTrailingSlash(`${siteUrl}${localizeUrl(getBookUrl(bookSlug), locale)}`),
+    chapterUrl: absolutePageUrl(chapterPath),
+    bookUrl: absolutePageUrl(localizeUrl(getBookUrl(bookSlug), locale)),
     siteTitle: resolveLocaleValue(siteConfig.title, locale),
-    siteUrl,
+    siteUrl: getSiteUrl(),
     inLanguage: book.locale,
     breadcrumbs,
     // Same image as the page's og:image.

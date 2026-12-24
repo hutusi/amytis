@@ -57,7 +57,7 @@ export default function FlowStream({ flows, slugRegistry, pagination }: FlowStre
                     {i > 0 && <MetaDot className="mx-2 inline-block align-middle" />}
                     {seg.link ? (
                       <Link
-                        href={seg.link === 'year' ? `/flows/${groupYear}` : `/flows/${groupYear}/${groupMonth}`}
+                        href={getFlowUrl(seg.link === 'year' ? groupYear : `${groupYear}/${groupMonth}`)}
                         className="no-underline text-accent hover:text-accent-hover transition-colors"
                       >
                         {seg.text.trim()}

@@ -4,7 +4,7 @@ import MarkdownRenderer from '@/components/MarkdownRenderer';
 import BookReadingShell from '@/components/BookReadingShell';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import type { BreadcrumbItem } from '@/lib/breadcrumbs';
-import { getBookChapterUrl, localizeUrl } from '@/lib/urls';
+import { absoluteUrl, getBookChapterUrl, localizeUrl } from '@/lib/urls';
 import { siteConfig } from '../../site.config';
 import { resolveCommentable } from '@/lib/comments';
 
@@ -45,7 +45,7 @@ export default function BookLayout({ book, chapter, breadcrumbs = [] }: BookLayo
   const comments = resolveCommentable(chapter.commentable, 'bookChapters')
     ? {
         slug: `${assetPrefix}books/${book.slug}/${chapter.slug}`,
-        postUrl: `${siteConfig.baseUrl.replace(/\/+$/, '')}${chapterUrl(chapter.slug)}`,
+        postUrl: absoluteUrl(chapterUrl(chapter.slug)),
       }
     : null;
 

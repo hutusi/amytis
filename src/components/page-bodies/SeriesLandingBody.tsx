@@ -6,7 +6,7 @@ import Pagination from '@/components/Pagination';
 import CoverImage from '@/components/CoverImage';
 import Link from 'next/link';
 import { getTranslator } from '@/lib/i18n';
-import { getPostUrl, getPostUrlInCollection, getSeriesUrl, localizeUrl } from '@/lib/urls';
+import { getAuthorUrl, getPostUrl, getPostUrlInCollection, getSeriesUrl, localizeUrl } from '@/lib/urls';
 import { firstPage, paginate } from '@/lib/pagination';
 import { siteConfig } from '../../../site.config';
 
@@ -129,7 +129,7 @@ export default function SeriesLandingBody({ locale, seriesSlug, page }: SeriesLa
               {authors.map((author, index) => (
                 <span key={author}>
                   <Link
-                    href={`/authors/${getAuthorSlug(author)}`}
+                    href={getAuthorUrl(getAuthorSlug(author))}
                     className="text-foreground hover:text-accent no-underline transition-colors duration-200"
                   >
                     {author}

@@ -5,7 +5,7 @@ import Giscus from '@giscus/react';
 import { siteConfig } from '../../site.config';
 import { useTheme } from 'next-themes';
 import { useLanguage } from '@/components/LanguageProvider';
-import { getPostsBasePath } from '@/lib/urls';
+import { absoluteUrl, getPostsBasePath } from '@/lib/urls';
 import ClientErrorBoundary from '@/components/ClientErrorBoundary';
 
 // Maps site locale codes to Giscus-supported language codes.
@@ -73,7 +73,7 @@ function CommentsEmbed({ slug, postUrl }: CommentsProps) {
       <div className="mt-12 pt-12 border-t border-line print:hidden">
         <DisqusThread
           shortname={disqus.shortname}
-          url={postUrl ?? `${siteConfig.baseUrl.replace(/\/+$/, '')}/${getPostsBasePath()}/${slug}`}
+          url={postUrl ?? absoluteUrl(`/${getPostsBasePath()}/${slug}`)}
           identifier={slug}
         />
         <noscript>
