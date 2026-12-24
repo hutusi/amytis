@@ -19,12 +19,12 @@ const configuredBaseUrl = siteConfig.baseUrl;
 const base = configuredBaseUrl.replace(/\/+$/, '');
 afterEach(() => { siteConfig.baseUrl = configuredBaseUrl; });
 
-/** Every absolute URL passed as a URL prop anywhere in a rendered tree. */
+/** Every URL passed as a URL prop anywhere in a rendered tree. A relative one is a mistake, so it counts too. */
 function urlProps(node: ReactNode, found = new Set<string>()): Set<string> {
   if (Array.isArray(node)) node.forEach((child) => urlProps(child, found));
   if (!isValidElement<Record<string, unknown>>(node)) return found;
   for (const [name, value] of Object.entries(node.props)) {
-    if (['url', 'postUrl', 'shareUrl'].includes(name) && typeof value === 'string' && value.startsWith('http')) found.add(value);
+    if (['url', 'postUrl', 'shareUrl'].includes(name) && typeof value === 'string') found.add(value);
     else if (isValidElement(value) || Array.isArray(value)) urlProps(value as ReactNode, found);
   }
   return found;

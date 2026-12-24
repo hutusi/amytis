@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
 import type { Metadata } from 'next';
 import { generateMetadata as topLevel } from '../../src/app/[slug]/page';
 import { generateMetadata as prefixPage } from '../../src/app/[slug]/page/[page]/page';
@@ -13,6 +13,10 @@ import { generateMetadata as seriesIndex } from '../../src/app/series/page';
 import { generateMetadata as bookDetail } from '../../src/app/books/[slug]/page';
 import { generateMetadata as chapterDetail } from '../../src/app/books/[slug]/[...chapter]/page';
 import { generateMetadata as booksIndex } from '../../src/app/books/page';
+import { generateMetadata as noteDetail } from '../../src/app/notes/[slug]/page';
+import { metadata as notesListing } from '../../src/app/notes/page';
+import { generateMetadata as notesPage } from '../../src/app/notes/page/[page]/page';
+import * as notes from '../../src/lib/content/notes';
 import { resolveLocaleValue } from '../../src/lib/i18n';
 import { notesListingMetadata } from '../../src/lib/page-metadata';
 import { siteConfig } from '../../site.config';
@@ -81,6 +85,30 @@ describe('both trees set the same metadata fields', () => {
       prefixPage(p({ slug: 'digital-garden', page: '2' })),
       zh('digital-garden', 'page', '2'),
     );
+  });
+});
+
+// No tracked note is translated, so here each one is its own translation.
+describe('both trees set the same metadata fields for notes', () => {
+  const real = { ...notes };
+  const slug = real.getAllNotes()[0].slug;
+  beforeAll(() => {
+    mock.module('@/lib/content/notes', () => ({
+      ...real,
+      getAllNotes: (locale = 'en') => real.getAllNotes().map((note) => ({ ...note, locale })),
+      getNoteBySlug: (name: string, locale = 'en') => {
+        const note = real.getNoteBySlug(name);
+        return note && { ...note, locale };
+      },
+    }));
+  });
+  afterAll(() => { mock.module('@/lib/content/notes', () => real); });
+
+  test('note', () => expectSameFields(noteDetail(p({ slug })), zh('notes', slug)));
+  test('notes listing', () => expectSameFields(notesListing, zh2('notes')));
+  test('notes listing, page 2', () => {
+    siteConfig.pagination.notes = 1;
+    return expectSameFields(notesPage(p({ page: '2' })), zh('notes', 'page', '2'));
   });
 });
 

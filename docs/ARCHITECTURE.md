@@ -126,8 +126,8 @@ and keeps its unprefixed URLs.
   `<head>` from `src/lib/page-metadata.ts` (`postMetadata`, `seriesMetadata`,
   `chapterMetadata`, …), each used by both.
   `tests/integration/metadata-parity.test.ts` checks that the two trees set
-  the same fields for every kind, and `metadata-helpers-guard.test.ts` that
-  these routes don't build their own.
+  the same fields for every kind. `metadata-helpers-guard.test.ts` checks that
+  these routes import it and don't call the builders it is made of.
 - **Home**: `/` and `/zh/` both render `page-bodies/HomeBody` with their
   locale, so a locale home has the same `homepage.sections` filled from its
   own tree and linking into it. It drops `recent-flows` (locale trees hold no
