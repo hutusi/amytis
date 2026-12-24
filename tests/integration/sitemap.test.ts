@@ -157,7 +157,7 @@ describe('Integration: sitemap', () => {
 
 describe('Integration: sitemap — empty series', () => {
   test('a series with no posts omits lastModified instead of emitting an empty date', () => {
-    // getAllSeries can include empty series directories; reduce would then yield
+    // A series can have an index file and no posts yet; reduce would then yield
     // '' — an invalid <lastmod>. Verify the entry omits the date instead.
     mock.module('@/lib/content/series', () => ({
       ...realSeriesModule,

@@ -163,6 +163,9 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
       fs.readdirSync(localeSeriesDir, { withFileTypes: true }).forEach(entry => {
         if (!entry.isDirectory()) return;
         const slug = entry.name;
+        const seriesData = getSeriesData(slug, locale);
+        const listed = isSeriesListed(slug, locale);
+        if (!seriesData && !listed) return; // a leftover folder, not a series
         // Same uniqueness contract as notes: a series slug must not collide
         // with an existing post / flow / note / alias, or wikilinks become
         // ambiguous (strict-build invariant).
@@ -173,8 +176,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
             `Slugs must be unique across posts, flows, notes, and series so wikilinks resolve unambiguously.`
           );
         }
-        if (!isSeriesListed(slug, locale)) return; // a draft claims its slug, but has no page to link to
-        const seriesData = getSeriesData(slug, locale);
+        if (!listed) return; // a draft claims its slug, but has no page to link to
         map.set(slug, {
           url: localizeUrl(getSeriesUrl(slug), locale),
           type: 'series',

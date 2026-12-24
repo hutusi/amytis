@@ -107,9 +107,12 @@ export function getAllSeries(locale: string = DEFAULT_LOCALE): Record<string, Po
     seriesSet.forEach(slug => {
       const seriesData = getSeriesData(slug, locale);
       if (seriesData && !isDraftVisible(seriesData)) return;
-      series[slug] = seriesData?.type === 'collection'
+      const posts = seriesData?.type === 'collection'
         ? getCollectionPosts(slug, locale).slice().sort(byDateDesc)
         : getSeriesPosts(slug, locale);
+      // A folder left behind by a move, say: no index and no posts, so no page.
+      if (!seriesData && posts.length === 0) return;
+      series[slug] = posts;
     });
 
     return series;

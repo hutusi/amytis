@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Old Addresses Redirect However They Are Written**: a `redirectFrom` path with a trailing slash (`/old-name/`), without the leading one, or percent-encoded got a page, but usually a 404 instead of a redirect.
 - **No Way to an Unpublished Translation**: with a series or book still a draft in the default language, the language switcher on its translation led to a 404. For a draft book in any language, so did `hreflang`. A translation without a version in the default language no longer names one as `x-default`.
 - **A Series Always Opens at Its Own Address**: a series that listed its own address in `redirectFrom` redirected to itself without end, and one that listed another series' address took it over. The first is now ignored. The second fails the build, also when a translation still lists the address of a series that exists in the default language again.
+- **Leftover Series Folders Are Ignored**: a folder in `content/series/` with no index file and no posts was listed as a series, linking to a 404. If it had the name of a post, the build failed.
 - **Series Without an Index File Open Everywhere**: a series known only from the `series:` field of its posts was in the sitemap, but its page at its own prefix was a 404, and so were both its pages in a translation.
 
 ### Removed
