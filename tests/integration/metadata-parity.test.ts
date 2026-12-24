@@ -103,6 +103,15 @@ describe('later pages of a listing', () => {
     for (const title of localized) expect(title).toMatch(/ - 第 2 页，共 \d+ 页/);
   });
 
+  // Without a description of its own the page inherits the root layout's,
+  // which is in the default language.
+  test('describe the site in their own language', async () => {
+    const { description } = siteConfig;
+    expect((await postsPage(p({ page: '2' }))).description).toBe(description.en);
+    expect((await zh('posts', 'page', '2')).description).toBe(description.zh);
+    expect(notesListingMetadata('zh', 2).description).toBe(description.zh);
+  });
+
   test('a series page 2 is its own canonical page', async () => {
     siteConfig.pagination.series = 1;
     const base = siteConfig.baseUrl.replace(/\/+$/, '');

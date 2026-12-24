@@ -67,9 +67,10 @@ export function createListingMetadata({
   // Full OG set with the listing's locale — a partial override would drop
   // og:site_name/og:type/og:image (Next replaces, not merges, openGraph).
   const openGraph = siteOpenGraph(locale);
-  return resolvedDescription !== undefined
-    ? { title, description: resolvedDescription, openGraph }
-    : { title, openGraph };
+  // Stated even when it's only the site's own: an omitted description is
+  // inherited from the root layout, in the default language.
+  resolvedDescription ??= resolveLocaleValue(siteConfig.description, locale);
+  return { title, description: resolvedDescription, openGraph };
 }
 
 /**

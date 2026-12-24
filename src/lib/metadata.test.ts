@@ -33,11 +33,15 @@ describe('createListingMetadata', () => {
     expect(meta.description).toBe(t('books_subtitle_one'));
   });
 
-  test('a literal description wins over the key form and omits when absent', () => {
+  test('a literal description wins over the key form; without either, the site description in the same language', () => {
     expect(createListingMetadata({ locale: 'en', titleKey: 'notes', description: 'Knowledge base notes.' }).description).toBe(
       'Knowledge base notes.',
     );
-    expect(createListingMetadata({ locale: 'en', titleKey: 'notes', page: 2, totalPages: 3 }).description).toBeUndefined();
+    for (const locale of ['en', 'zh']) {
+      expect(createListingMetadata({ locale, titleKey: 'notes', page: 2, totalPages: 3 }).description).toBe(
+        resolveLocaleValue(siteConfig.description, locale),
+      );
+    }
   });
 
   test('throws when page and totalPages are not both set', () => {
