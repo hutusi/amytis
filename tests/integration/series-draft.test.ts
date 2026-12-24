@@ -5,9 +5,11 @@ import RenderPostPage from '../../src/components/RenderPostPage';
 import PostLayout from '../../src/layouts/PostLayout';
 import { getAuthorSlug } from '../../src/lib/content/authors';
 import { buildSlugRegistry } from '../../src/lib/content/discovery';
+import { getAllPosts } from '../../src/lib/content/posts';
 import { getSeriesData, getAllSeries, getSeriesPosts } from '../../src/lib/content/series';
 import { renderAsync } from '../../src/test-utils/render';
-import { withDraftSeries } from '../helpers/content';
+import { withDraftSeries, withPosts } from '../helpers/content';
+import { siteConfig } from '../../site.config';
 import { setEnvVar, restoreEnvVar } from "../helpers/env";
 
 describe("Integration: Series Draft Support", () => {
@@ -87,6 +89,28 @@ describe("Integration: published posts of a draft series", () => {
       expect(page.breadcrumbs).toMatchObject([{ href: postsList }, { label: getSeriesPosts(slug, locale)[0].title }]);
       expect(page.jsonLd).not.toContain('/series');
       expect(page).toMatchObject({ seriesPosts: [], seriesTitle: undefined });
+    }
+  });
+
+  test("the post page has no trail when its language has no posts list", () => {
+    // /zh/posts is built only for posts outside posts.excludeFromListing;
+    // /posts always is.
+    const excluded = siteConfig.posts.excludeFromListing;
+    siteConfig.posts.excludeFromListing = cases.map(([slug]) => slug);
+    try {
+      for (const [slug, locale] of cases) {
+        withPosts(getAllPosts(locale), (posts) => posts.filter((p) => p.series === slug), () => {
+          const page = withDraftSeries(slug, locale, () => postPage(slug, locale));
+          if (locale === 'en') {
+            expect(page.breadcrumbs).toMatchObject([{ href: '/posts' }, {}]);
+          } else {
+            expect(page.breadcrumbs).toEqual([]);
+            expect(page.jsonLd).not.toContain('BreadcrumbList');
+          }
+        });
+      }
+    } finally {
+      siteConfig.posts.excludeFromListing = excluded;
     }
   });
 

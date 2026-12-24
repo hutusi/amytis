@@ -81,6 +81,15 @@ export function hasLocaleContent(locale: string, kind: LocaleContentKind): boole
   }
 }
 
+/**
+ * Whether a language has a posts list to link to. The default one always does,
+ * even an empty one; a locale tree builds it only for posts outside
+ * `posts.excludeFromListing`.
+ */
+export function hasPostsListing(locale: string): boolean {
+  return locale === DEFAULT_LOCALE || hasLocaleContent(locale, 'posts');
+}
+
 // ─── request-time resolution ─────────────────────────────────────────────────
 
 export type LocalizedResolution =
