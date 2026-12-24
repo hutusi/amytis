@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { getPostsBasePath } from '@/lib/urls';
 import { prefixedPageParams, resolveSeriesListingPrefix } from '@/lib/route-aliases';
 import { postsListingMetadata, seriesMetadata } from '@/lib/page-metadata';
+import { safeDecodeParam } from '@/lib/route-params';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 
@@ -20,7 +21,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string; page: string }>;
 }): Promise<Metadata> {
-  const { slug: prefix, page } = await params;
+  const { slug: rawPrefix, page } = await params;
+  const prefix = safeDecodeParam(rawPrefix);
   const basePath = getPostsBasePath();
   const matchedSeriesSlug = resolveSeriesListingPrefix(prefix);
 
@@ -40,7 +42,8 @@ export default async function PrefixPageRoute({
 }: {
   params: Promise<{ slug: string; page: string }>;
 }) {
-  const { slug: prefix, page: pageStr } = await params;
+  const { slug: rawPrefix, page: pageStr } = await params;
+  const prefix = safeDecodeParam(rawPrefix);
   const page = parseInt(pageStr, 10);
 
   if (isNaN(page) || page < 2) notFound();
