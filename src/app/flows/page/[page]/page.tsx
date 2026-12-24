@@ -1,7 +1,7 @@
 import { getAllFlows, getFlowTags } from '@/lib/content/flows';
 import { buildSlugRegistry } from '@/lib/content/discovery';
 import { isFeatureEnabled } from '@/lib/features';
-import { paginate, paginationStaticParams } from '@/lib/pagination';
+import { pageCount, paginate, paginationStaticParams } from '@/lib/pagination';
 import { toFlowIndexItems } from '@/lib/flow-stream';
 import { siteConfig } from '../../../../../site.config';
 import { Metadata } from 'next';
@@ -26,7 +26,7 @@ export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ page: string }> }): Promise<Metadata> {
   const { page } = await params;
-  const totalPages = Math.ceil(getAllFlows().length / PAGE_SIZE);
+  const totalPages = pageCount(getAllFlows().length, PAGE_SIZE);
   return createListingMetadata({ locale: DEFAULT_LOCALE, titleKey: 'flow', page: parseInt(page, 10), totalPages });
 }
 

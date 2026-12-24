@@ -3,6 +3,7 @@ import type { PostData } from './content/types';
 import { getAllPages, getAllPagesIncludingUnpublished, getAllPosts, getListingPosts, getPageBySlug, getPostBySlug } from './content/posts';
 import { getAllSeries, getSeriesData, getSeriesPosts } from './content/series';
 import { createKeyedMemo } from './content/cache';
+import { pageCount, pageNumbers } from './pagination';
 import {
   getPostsBasePath,
   getSeriesCustomPaths,
@@ -163,6 +164,31 @@ export function collectSeriesPageAliases(
   return aliasPages;
 }
 
+// ─── series at their own prefix ──────────────────────────────────────────────
+
+/**
+ * Every series of a tree that is also listed at a top-level prefix:
+ * `series.customPaths` ones at their configured path, and under
+ * `series.autoPaths` the rest at their own slug. The single enumeration
+ * behind the route params, the sitemap and the locale trees.
+ */
+export function seriesListingPrefixes(locale: string): Array<{ prefix: string; seriesSlug: string }> {
+  const customPaths = getSeriesCustomPaths();
+  const customValues = new Set(Object.values(customPaths));
+  const result: Array<{ prefix: string; seriesSlug: string }> = [];
+  for (const seriesSlug of Object.keys(getAllSeries(locale))) {
+    const customPath = customPaths[seriesSlug];
+    if (customPath) {
+      result.push({ prefix: customPath, seriesSlug });
+      continue;
+    }
+    if (!getSeriesAutoPaths()) continue;
+    if (customValues.has(seriesSlug)) continue; // collides with another series' custom path value
+    result.push({ prefix: seriesSlug, seriesSlug });
+  }
+  return result;
+}
+
 // ─── generateStaticParams providers ──────────────────────────────────────────
 
 /** `[slug]`: pages + custom basePath + series custom/auto paths + 1-segment redirectFrom. */
@@ -191,30 +217,21 @@ export function topLevelSlugParams(): { slug: string }[] {
     params.push({ slug: basePath });
   }
 
-  // Add series custom path listings (e.g. /weeklies)
-  const customPaths = getSeriesCustomPaths();
-  for (const customPath of Object.values(customPaths)) {
-    params.push({ slug: customPath });
-  }
-
-  // Add series auto-path listings (e.g. /my-series) when autoPaths is enabled
-  const customPathValues = new Set(Object.values(customPaths));
-  const autoPathSlugs: string[] = [];
-  if (getSeriesAutoPaths()) {
-    for (const seriesSlug of Object.keys(getAllSeries())) {
-      if (Object.hasOwn(customPaths, seriesSlug)) continue; // series has its own customPaths key override — skip
-      if (customPathValues.has(seriesSlug)) continue; // slug collides with another series' custom path value — skip
-      autoPathSlugs.push(seriesSlug);
-      params.push({ slug: seriesSlug });
-    }
+  // Series listed at a prefix of their own. A customPaths entry is a route of
+  // its own accord: it is reserved, and served, even before its series exists.
+  const seriesPrefixes = new Set([
+    ...Object.values(getSeriesCustomPaths()),
+    ...seriesListingPrefixes(DEFAULT_LOCALE).map(({ prefix }) => prefix),
+  ]);
+  for (const prefix of seriesPrefixes) {
+    params.push({ slug: prefix });
   }
 
   // Single-segment redirectFrom paths (e.g. /old-slug); collisions throw.
   const reservedSlugs = new Set([
     ...pages.map(p => p.slug),
     basePath,
-    ...Object.values(customPaths),
-    ...autoPathSlugs,
+    ...seriesPrefixes,
     ...getReservedRouteSegments(),
   ]);
   for (const alias of collectSingleSegmentAliases(postsAcrossTrees(), reservedSlugs)) {
@@ -231,33 +248,16 @@ export function prefixedPageParams(): { slug: string; page: string }[] {
   // Custom posts basePath — paginated listing pages (page 2+)
   const basePath = getPostsBasePath();
   if (basePath !== 'posts') {
-    const allPosts = getListingPosts();
-    const totalPages = Math.ceil(allPosts.length / POST_PAGE_SIZE);
-    for (let i = 2; i <= totalPages; i++) {
-      params.push({ slug: basePath, page: i.toString() });
+    for (const page of pageNumbers(getListingPosts().length, POST_PAGE_SIZE)) {
+      params.push({ slug: basePath, page: page.toString() });
     }
   }
 
-  // Series custom paths — paginated series listing (page 2+)
-  const customPaths = getSeriesCustomPaths();
-  for (const [seriesSlug, customPath] of Object.entries(customPaths)) {
-    const posts = getSeriesPosts(seriesSlug);
-    const totalPages = Math.ceil(posts.length / SERIES_PAGE_SIZE);
-    for (let i = 2; i <= totalPages; i++) {
-      params.push({ slug: customPath, page: i.toString() });
-    }
-  }
-
-  // Series auto-paths — paginated series listing (page 2+)
-  const customPathValues = new Set(Object.values(customPaths));
-  if (getSeriesAutoPaths()) {
-    for (const [seriesSlug, posts] of Object.entries(getAllSeries())) {
-      if (Object.hasOwn(customPaths, seriesSlug)) continue; // series has its own customPaths key override — skip
-      if (customPathValues.has(seriesSlug)) continue; // slug collides with another series' custom path value — skip
-      const totalPages = Math.ceil(posts.length / SERIES_PAGE_SIZE);
-      for (let i = 2; i <= totalPages; i++) {
-        params.push({ slug: seriesSlug, page: i.toString() });
-      }
+  // Series at their own prefix — paginated listing (page 2+)
+  const allSeries = getAllSeries();
+  for (const { prefix, seriesSlug } of seriesListingPrefixes(DEFAULT_LOCALE)) {
+    for (const page of pageNumbers(allSeries[seriesSlug].length, SERIES_PAGE_SIZE)) {
+      params.push({ slug: prefix, page: page.toString() });
     }
   }
 
@@ -356,7 +356,7 @@ export function seriesPageParams(): { slug: string; page: string }[] {
 
   const seriesEntries = Object.keys(allSeries).map(slug => ({
     slug,
-    totalPages: Math.ceil(allSeries[slug].length / SERIES_PAGE_SIZE),
+    totalPages: pageCount(allSeries[slug].length, SERIES_PAGE_SIZE),
     redirectFrom: getSeriesData(slug)?.redirectFrom ?? [],
   }));
 
@@ -377,7 +377,7 @@ export function seriesPageParams(): { slug: string; page: string }[] {
       if (redirectFrom.length === 0) continue;
       aliasEntries.push({
         slug,
-        totalPages: Math.ceil(posts.length / SERIES_PAGE_SIZE),
+        totalPages: pageCount(posts.length, SERIES_PAGE_SIZE),
         redirectFrom,
       });
     }

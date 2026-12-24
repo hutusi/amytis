@@ -32,7 +32,8 @@ import {
   validateSeriesAutoPaths,
   withTrailingSlash,
 } from './urls';
-import { resolvePrefixedPost, resolveSeriesListingPrefix } from './route-aliases';
+import { pageCount, pageNumbers } from './pagination';
+import { resolvePrefixedPost, resolveSeriesListingPrefix, seriesListingPrefixes } from './route-aliases';
 import { resolveFromParam, safeDecodeParam, withDevEncodedVariants } from './route-params';
 import { isFeatureEnabled } from './features';
 
@@ -53,7 +54,7 @@ import { isFeatureEnabled } from './features';
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
 const POST_PAGE_SIZE = siteConfig.pagination.posts;
 const SERIES_PAGE_SIZE = siteConfig.pagination.series;
-const NOTES_PAGE_SIZE = siteConfig.pagination.notes;
+const NOTES_PAGE_SIZE = siteConfig.pagination.notes ?? 20;
 
 export type LocaleContentKind = 'any' | 'posts' | 'pages' | 'series' | 'books' | 'notes';
 
@@ -216,28 +217,6 @@ export function localeHomeParams(): { slug: string }[] {
     .map(locale => ({ slug: locale }));
 }
 
-/**
- * The URL prefix a series listing uses: its customPaths value, else (autoPaths)
- * the slug itself. Exported for the sitemap, which advertises the locale
- * mirror of each prefix listing.
- */
-export function seriesListingPrefixes(locale: string): Array<{ prefix: string; seriesSlug: string }> {
-  const customPaths = getSeriesCustomPaths();
-  const customValues = new Set(Object.values(customPaths));
-  const result: Array<{ prefix: string; seriesSlug: string }> = [];
-  for (const seriesSlug of Object.keys(getAllSeries(locale))) {
-    const customPath = customPaths[seriesSlug];
-    if (customPath) {
-      result.push({ prefix: customPath, seriesSlug });
-      continue;
-    }
-    if (!getSeriesAutoPaths()) continue;
-    if (customValues.has(seriesSlug)) continue; // collides with another series' custom path value
-    result.push({ prefix: seriesSlug, seriesSlug });
-  }
-  return result;
-}
-
 /** Per-tree collision validation, mirroring prefixedPostParams for the default tree. */
 function validateLocaleSeriesPaths(locale: string): void {
   if (!getSeriesAutoPaths()) return;
@@ -284,9 +263,8 @@ export function localeDeepParams(): { slug: string; postSlug: string; rest: stri
     }
 
     // Posts-listing pagination by the TREE's own count.
-    const postCount = getListingPosts(locale).length;
-    for (let i = 2; i <= Math.ceil(postCount / POST_PAGE_SIZE); i++) {
-      push(locale, `/${getPostsBasePath()}/page/${i}`);
+    for (const page of pageNumbers(getListingPosts(locale).length, POST_PAGE_SIZE)) {
+      push(locale, `/${getPostsBasePath()}/page/${page}`);
     }
 
     // Series landings (+ pagination) mirror series/[slug]'s feature gate;
@@ -295,16 +273,14 @@ export function localeDeepParams(): { slug: string; postSlug: string; rest: stri
     if (kindEnabled('series')) {
       for (const [seriesSlug, posts] of Object.entries(allSeries)) {
         push(locale, getSeriesUrl(seriesSlug));
-        const totalPages = Math.ceil(posts.length / SERIES_PAGE_SIZE);
-        for (let i = 2; i <= totalPages; i++) {
-          push(locale, `${getSeriesUrl(seriesSlug)}/page/${i}`);
+        for (const page of pageNumbers(posts.length, SERIES_PAGE_SIZE)) {
+          push(locale, `${getSeriesUrl(seriesSlug)}/page/${page}`);
         }
       }
     }
     for (const { prefix, seriesSlug } of seriesListingPrefixes(locale)) {
-      const totalPages = Math.ceil((allSeries[seriesSlug]?.length ?? 0) / SERIES_PAGE_SIZE);
-      for (let i = 2; i <= totalPages; i++) {
-        push(locale, `/${prefix}/page/${i}`);
+      for (const page of pageNumbers(allSeries[seriesSlug].length, SERIES_PAGE_SIZE)) {
+        push(locale, `/${prefix}/page/${page}`);
       }
     }
 
@@ -326,8 +302,8 @@ export function localeDeepParams(): { slug: string; postSlug: string; rest: stri
       for (const note of notes) {
         push(locale, getNoteUrl(note.slug));
       }
-      for (let i = 2; i <= Math.ceil(notes.length / NOTES_PAGE_SIZE); i++) {
-        push(locale, `/notes/page/${i}`);
+      for (const page of pageNumbers(notes.length, NOTES_PAGE_SIZE)) {
+        push(locale, `/notes/page/${page}`);
       }
     }
   }
@@ -369,17 +345,15 @@ function localePathSets(locale: string): LocalePathSets {
     if (hasLocaleContent(locale, 'any')) add('/', true);
     if (hasLocaleContent(locale, 'posts')) {
       add(`/${getPostsBasePath()}`, true);
-      const localePages = Math.ceil(getListingPosts(locale).length / POST_PAGE_SIZE);
-      const defaultPages = Math.ceil(getListingPosts().length / POST_PAGE_SIZE);
-      for (let i = 2; i <= localePages; i++) add(`/${getPostsBasePath()}/page/${i}`, i <= defaultPages);
+      const defaultPages = pageCount(getListingPosts().length, POST_PAGE_SIZE);
+      for (const page of pageNumbers(getListingPosts(locale).length, POST_PAGE_SIZE)) add(`/${getPostsBasePath()}/page/${page}`, page <= defaultPages);
     }
     if (hasLocaleContent(locale, 'series')) add(getSeriesListUrl(), kindEnabled('series'));
     if (hasLocaleContent(locale, 'books')) add(getBooksListUrl(), kindEnabled('books'));
     if (hasLocaleContent(locale, 'notes')) {
       add('/notes', kindEnabled('notes'));
-      const localePages = Math.ceil(getAllNotes(locale).length / NOTES_PAGE_SIZE);
-      const defaultPages = Math.ceil(getAllNotes().length / NOTES_PAGE_SIZE);
-      for (let i = 2; i <= localePages; i++) add(`/notes/page/${i}`, i <= defaultPages);
+      const defaultPages = pageCount(getAllNotes().length, NOTES_PAGE_SIZE);
+      for (const page of pageNumbers(getAllNotes(locale).length, NOTES_PAGE_SIZE)) add(`/notes/page/${page}`, page <= defaultPages);
     }
 
     for (const post of getAllPosts(locale)) {
@@ -396,21 +370,14 @@ function localePathSets(locale: string): LocalePathSets {
     }
     for (const [seriesSlug, localePosts] of Object.entries(getAllSeries(locale))) {
       const hasDefault = getSeriesData(seriesSlug, DEFAULT_LOCALE) !== null;
-      const localePages = Math.ceil(localePosts.length / SERIES_PAGE_SIZE);
-      const defaultPages = Math.ceil((getAllSeries(DEFAULT_LOCALE)[seriesSlug]?.length ?? 0) / SERIES_PAGE_SIZE);
-      if (kindEnabled('series')) {
-        add(getSeriesUrl(seriesSlug), hasDefault);
-        for (let i = 2; i <= localePages; i++) {
-          add(`${getSeriesUrl(seriesSlug)}/page/${i}`, hasDefault && i <= defaultPages);
-        }
-      }
+      const defaultPages = pageCount(getAllSeries(DEFAULT_LOCALE)[seriesSlug]?.length ?? 0, SERIES_PAGE_SIZE);
+      const addWithPages = (path: string) => {
+        add(path, hasDefault);
+        for (const page of pageNumbers(localePosts.length, SERIES_PAGE_SIZE)) add(`${path}/page/${page}`, hasDefault && page <= defaultPages);
+      };
+      if (kindEnabled('series')) addWithPages(getSeriesUrl(seriesSlug));
       const prefix = seriesListingPrefixes(locale).find(p => p.seriesSlug === seriesSlug)?.prefix;
-      if (prefix) {
-        add(`/${prefix}`, hasDefault);
-        for (let i = 2; i <= localePages; i++) {
-          add(`/${prefix}/page/${i}`, hasDefault && i <= defaultPages);
-        }
-      }
+      if (prefix) addWithPages(`/${prefix}`);
     }
     if (kindEnabled('books')) {
       for (const book of getAllBooks(locale)) {

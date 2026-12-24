@@ -12,8 +12,8 @@ import {
   chapterContentLocales,
   contentSeoUrls,
   hasLocaleContent,
-  seriesListingPrefixes,
 } from '@/lib/locale-routes';
+import { seriesListingPrefixes } from '@/lib/route-aliases';
 import { siteConfig } from '../../site.config';
 import {
   getAuthorUrl,

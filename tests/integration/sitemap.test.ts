@@ -11,7 +11,7 @@ const realSeriesModule = { ...realSeriesNs };
 import { getAllAuthors, getAuthorSlug } from '@/lib/content/authors';
 import { getAllTags } from '@/lib/content/discovery';
 import { getPostUrl, getNoteUrl, getPostsBasePath, getSeriesUrl, withTrailingSlash } from '@/lib/urls';
-import { seriesListingPrefixes } from '@/lib/locale-routes';
+import { seriesListingPrefixes } from '@/lib/route-aliases';
 import { siteConfig } from '../../site.config';
 
 // The sitemap reads real content, so these tests assert invariants that must
