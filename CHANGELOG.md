@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Previous and Next Keep the Immersive Reader Open**: in a collection, they closed it when the next post belonged to another series.
 - **The Immersive Reader Keeps to the Collection It Was Opened From**: its top bar led to the post's own series instead.
 - **Immersive Reading Opens Collections**: on a collection whose first post belongs to no series, the "Immersive reading" button opened that post without the reader, and with no menu and no scrolling.
+- **Always-Open Book Sections Have No Button**: in the sidebar of a book, a section with `collapsible: false` looked like one that closes, but clicking its title did nothing. It is now a plain title.
+- **Repeated Titles and Chapters in a Book**: two sections of the same title next to each other opened and closed together, and with a chapter listed twice, the sidebar scrolled to its last place while the number at the top was for the first.
 
 ### Changed
 - **Sidebars Load Fewer Pages Ahead**: the chapter list of a book and the post lists of a series, also in the immersive reader, now fetch a page when you hover, focus or touch its link, as cards and tags do since 2.4.0. A long book or series used to fetch every page whose link was in view.

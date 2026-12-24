@@ -7,7 +7,7 @@ import type { BookTocItem, BookTocSection, BookChapterRef, BookChapterEntry } fr
 import type { Heading } from '@/lib/content/types';
 import { useLanguage } from './LanguageProvider';
 import { useSidebarAutoScroll } from '@/hooks/useSidebarAutoScroll';
-import { indexBookToc, tocGroupKey } from '@/lib/book-toc';
+import { indexBookToc, tocItemKey } from '@/lib/book-toc';
 import InlineBookToc from './InlineBookToc';
 import MetaLabel from './ui/MetaLabel';
 import { getBookChapterUrl, getBookUrl, getBooksListUrl, localizeUrl } from '@/lib/urls';
@@ -40,9 +40,12 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
   const currentItemRef = useRef<HTMLLIElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
 
-  const { order, groupKeys, groupsOf } = indexBookToc(toc);
-  const currentPlaces = groupsOf.get(currentChapter) ?? []; // more than one if the book lists it twice
-  const currentGroups = currentPlaces.flat();
+  const { order, groupKeys, placesOf } = indexBookToc(toc);
+  const currentPlaces = placesOf.get(currentChapter) ?? [];
+  const currentGroups = currentPlaces.flatMap(place => place.groups);
+  // A chapter listed twice is shown in both places. Its number is that of the
+  // first, so the sidebar scrolls there too.
+  const mainPlace = currentPlaces.at(0);
 
   // Collapsed parts and sections, by group key. All but those around the current chapter.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
@@ -56,7 +59,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
   // Without the visibility check, navigating into a collapsed group would trigger
   // the expansion effect but the chapter DOM element wouldn't exist yet, so scroll
   // would silently do nothing.
-  const isCurrentChapterVisible = currentPlaces.some(groups => groups.every(key => !collapsed[key]));
+  const isCurrentChapterVisible = mainPlace !== undefined && mainPlace.groups.every(key => !collapsed[key]);
   useSidebarAutoScroll(sidebarRef, currentItemRef, `${currentChapter}:${isCurrentChapterVisible}`);
 
   // Expand part / section ancestors containing current chapter when it changes.
@@ -71,12 +74,12 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
   }
 
   // Render a chapter link + inline headings if current.
-  const renderChapterItem = (ch: BookChapterRef, key?: string) => {
+  const renderChapterItem = (ch: BookChapterRef, key: string) => {
     const isCurrent = ch.id === currentChapter;
     const isPast = (order.get(ch.id) ?? 0) < currentIndex;
 
     return (
-      <li key={key ?? ch.id} ref={isCurrent ? currentItemRef : undefined}>
+      <li key={key} ref={key === mainPlace?.key ? currentItemRef : undefined}>
         <IntentLink
           href={localizeUrl(getBookChapterUrl(bookSlug, ch.id), language)}
           className={`block py-2 px-3 rounded-lg text-sm no-underline transition-all duration-200 ${
@@ -95,38 +98,42 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
     );
   };
 
-  // Recursive section renderer with collapsible header.
-  const renderSectionItem = (section: BookTocSection, parentKey: string | undefined, depth: number): React.ReactNode => {
-    const key = tocGroupKey(section, parentKey);
-    // Top-level sections default expanded if they contain current; nested
-    // sections honor the same state. Honor `section.collapsible === false`
-    // hint from the schema by forcing expanded state.
-    const isCollapsed = section.collapsible === false ? false : collapsed[key];
+  // Title of a part or section: a button, unless the group always stays open.
+  const renderGroupTitle = (title: string, key: string, depth: number, collapsible: boolean) => {
+    const indent = Math.min(depth, MAX_INDENT_DEPTH) * INDENT_STEP_PX;
+    const style = depth > 0 ? { paddingLeft: `${indent + 8}px` } : undefined;
+    const text = `font-sans font-bold uppercase tracking-wider text-muted ${depth === 0 ? 'text-[11px]' : 'text-[10px]'}`;
+    if (!collapsible) return <div className={`py-2 px-2 -mx-2 ${text}`} style={style}>{title}</div>;
+
+    return (
+      <button
+        onClick={() => toggleGroup(key)}
+        className="w-full flex items-center justify-between gap-2 py-2 px-2 -mx-2 rounded-lg text-left hover:bg-surface-soft transition-colors group"
+        style={style}
+        aria-expanded={!collapsed[key]}
+      >
+        <span className={`${text} group-hover:text-foreground transition-colors`}>{title}</span>
+        <ChevronIcon direction="down" className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${collapsed[key] ? '' : 'rotate-180'}`} />
+      </button>
+    );
+  };
+
+  // Recursive section renderer. A section that always stays open is never in `collapsed`.
+  const renderSectionItem = (section: BookTocSection, key: string, depth: number): React.ReactNode => {
     const indent = Math.min(depth, MAX_INDENT_DEPTH) * INDENT_STEP_PX;
 
     return (
       <li key={key}>
-        <button
-          onClick={() => toggleGroup(key)}
-          className="w-full flex items-center justify-between gap-2 py-2 px-2 -mx-2 rounded-lg text-left hover:bg-surface-soft transition-colors group"
-          style={depth > 0 ? { paddingLeft: `${indent + 8}px` } : undefined}
-          aria-expanded={!isCollapsed}
-        >
-          <span className={`font-sans font-bold uppercase tracking-wider text-muted group-hover:text-foreground transition-colors ${depth === 0 ? 'text-[11px]' : 'text-[10px]'}`}>
-            {section.section}
-          </span>
-          <ChevronIcon direction="down" className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`} />
-        </button>
-
-        {!isCollapsed && (
+        {renderGroupTitle(section.section, key, depth, section.collapsible !== false)}
+        {!collapsed[key] && (
           <ul
             className="space-y-0.5 mt-1 mb-3 animate-slide-down"
             style={depth > 0 ? { paddingLeft: `${indent}px` } : undefined}
           >
             {section.items.map((child, idx) =>
               'section' in child
-                ? renderSectionItem(child, key, depth + 1)
-                : renderChapterItem(child, `${key}-${child.id}-${idx}`)
+                ? renderSectionItem(child, tocItemKey(idx, key), depth + 1)
+                : renderChapterItem(child, tocItemKey(idx, key))
             )}
           </ul>
         )}
@@ -164,34 +171,23 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
       <nav aria-label={t('book_navigation')}>
         <ul className="space-y-1">
           {toc.map((item, tocIdx) => {
+            const key = tocItemKey(tocIdx);
             if ('section' in item) {
-              return renderSectionItem(item, undefined, 0);
+              return renderSectionItem(item, key, 0);
             }
             if ('part' in item) {
-              const key = tocGroupKey(item);
-              const isCollapsed = collapsed[key];
               return (
-                <li key={`part-${tocIdx}`}>
-                  <button
-                    onClick={() => toggleGroup(key)}
-                    className="w-full flex items-center justify-between gap-2 py-2 px-2 -mx-2 rounded-lg text-left hover:bg-surface-soft transition-colors group"
-                    aria-expanded={!isCollapsed}
-                  >
-                    <span className="text-[11px] font-sans font-bold uppercase tracking-wider text-muted group-hover:text-foreground transition-colors">
-                      {item.part}
-                    </span>
-                    <ChevronIcon direction="down" className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`} />
-                  </button>
-
-                  {!isCollapsed && (
+                <li key={key}>
+                  {renderGroupTitle(item.part, key, 0, true)}
+                  {!collapsed[key] && (
                     <ul className="space-y-0.5 mt-1 mb-3 animate-slide-down">
-                      {item.chapters.map((ch) => renderChapterItem(ch))}
+                      {item.chapters.map((ch, idx) => renderChapterItem(ch, tocItemKey(idx, key)))}
                     </ul>
                   )}
                 </li>
               );
             }
-            return renderChapterItem(item);
+            return renderChapterItem(item, key);
           })}
         </ul>
       </nav>

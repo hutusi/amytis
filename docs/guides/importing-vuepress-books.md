@@ -118,8 +118,8 @@ the lockfiles back).
   still copied so the dest layout matches upstream; they just aren't
   reachable from the TOC.
 - Sections with `collapsible: false` (or VP1's `collapsable: false`) on the
-  VuePress side keep that hint — the Amytis sidebar honors it (forces the
-  section open).
+  VuePress side keep that hint — the Amytis sidebar honors it (the section
+  is always open and has no button to close it).
 - A group whose VuePress entry has both `link`/`path` and `children` has
   the index page promoted as the section's first chapter (see "Maps every
   VuePress sidebar item …" above). Earlier versions dropped the link with

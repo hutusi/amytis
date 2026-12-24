@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import type { BookTocItem, BookTocSection, BookChapterRef, BookChapterEntry } from '@/lib/content/books';
-import { indexBookToc } from '@/lib/book-toc';
+import { indexBookToc, tocItemKey } from '@/lib/book-toc';
 import { useLanguage } from './LanguageProvider';
 import PrevNextNav from './PrevNextNav';
 import MetaLabel from './ui/MetaLabel';
@@ -56,8 +56,8 @@ export default function BookMobileNav({ bookSlug, bookTitle, toc, chapters, curr
       <div className="space-y-1 pl-2">
         {section.items.map((child, idx) =>
           'section' in child
-            ? renderSection(child, `${key}-${idx}`)
-            : renderChapterRow(child, `${key}-${child.id}`)
+            ? renderSection(child, tocItemKey(idx, key))
+            : renderChapterRow(child, tocItemKey(idx, key))
         )}
       </div>
     </div>
@@ -117,22 +117,23 @@ export default function BookMobileNav({ bookSlug, bookTitle, toc, chapters, curr
       {isExpanded && (
         <div id={listId} className="mt-3 space-y-2 animate-slide-down">
           {toc.map((item, tocIdx) => {
+            const key = tocItemKey(tocIdx);
             if ('part' in item) {
               return (
-                <div key={`part-${tocIdx}`}>
+                <div key={key}>
                   <div className="text-[10px] font-sans font-bold uppercase tracking-wider text-muted px-2 py-1.5">
                     {item.part}
                   </div>
                   <div className="space-y-1">
-                    {item.chapters.map(ch => renderChapterRow(ch, `part-${tocIdx}-${ch.id}`))}
+                    {item.chapters.map((ch, idx) => renderChapterRow(ch, tocItemKey(idx, key)))}
                   </div>
                 </div>
               );
             }
             if ('section' in item) {
-              return renderSection(item, `section-${tocIdx}`);
+              return renderSection(item, key);
             }
-            return renderChapterRow(item, `chapter-${item.id}`);
+            return renderChapterRow(item, key);
           })}
         </div>
       )}

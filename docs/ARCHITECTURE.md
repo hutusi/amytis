@@ -416,7 +416,7 @@ chapters:
 
   # 3. "section" — recursive grouping with arbitrary nesting depth (≥ 2 layers)
   - section: "机器学习数学基础"
-    collapsible: true             # Optional UI hint for the sidebar
+    collapsible: true             # Optional. false: always open in the sidebar, with no button
     items:
       - section: "线性代数"
         items:

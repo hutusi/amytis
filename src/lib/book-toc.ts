@@ -1,42 +1,46 @@
 import type { BookTocItem } from '@/lib/content/books';
 
-/** Separates titles in a group's key. No title contains it, while `/` could be in one. */
-const SEPARATOR = '\u0000';
+/** One listing of a chapter in the table of contents. */
+export interface BookTocPlace {
+  key: string;
+  /** Keys of the groups around it, outermost first. */
+  groups: string[];
+}
 
 export interface BookTocIndex {
   /** Chapter id → its position in reading order, the first one if it is listed twice. */
   order: Map<string, number>;
   /** Key of every group that can be collapsed: parts, and sections at any depth. */
   groupKeys: string[];
-  /** Chapter id → for each place it is listed, the keys of the groups around it, outermost first. */
-  groupsOf: Map<string, string[][]>;
+  /** Chapter id → its places in reading order: one, or more if the book lists it again. */
+  placesOf: Map<string, BookTocPlace[]>;
 }
 
 /**
- * Key of a part or section. A section's includes those it sits in, so two
- * sections may share a title. `parentKey` is undefined at the top level.
+ * Key of a chapter, part or section: where it stands, such as `2.0.1`, as
+ * titles and even chapters may repeat. `parentKey` is undefined at the top level.
  */
-export function tocGroupKey(item: { part: string } | { section: string }, parentKey?: string): string {
-  if ('part' in item) return `${SEPARATOR}${item.part}`; // apart from a section of the same title
-  return parentKey === undefined ? item.section : `${parentKey}${SEPARATOR}${item.section}`;
+export function tocItemKey(index: number, parentKey?: string): string {
+  return parentKey === undefined ? `${index}` : `${parentKey}.${index}`;
 }
 
 /** Walk a book's table of contents once, for everything its navigation needs to know. */
 export function indexBookToc(toc: BookTocItem[]): BookTocIndex {
-  const index: BookTocIndex = { order: new Map(), groupKeys: [], groupsOf: new Map() };
+  const index: BookTocIndex = { order: new Map(), groupKeys: [], placesOf: new Map() };
   let position = 0;
 
-  const visit = (item: BookTocItem, groups: string[]) => {
+  const visit = (items: BookTocItem[], groups: string[]) => items.forEach((item, i) => {
+    const key = tocItemKey(i, groups.at(-1));
     if ('part' in item || 'section' in item) {
-      const key = tocGroupKey(item, groups.at(-1));
-      index.groupKeys.push(key);
-      for (const child of 'part' in item ? item.chapters : item.items) visit(child, [...groups, key]);
+      const alwaysOpen = 'section' in item && item.collapsible === false;
+      if (!alwaysOpen) index.groupKeys.push(key);
+      visit('part' in item ? item.chapters : item.items, [...groups, key]);
       return;
     }
     if (!index.order.has(item.id)) index.order.set(item.id, position);
     position++;
-    index.groupsOf.set(item.id, [...(index.groupsOf.get(item.id) ?? []), groups]);
-  };
-  for (const item of toc) visit(item, []);
+    index.placesOf.set(item.id, [...(index.placesOf.get(item.id) ?? []), { key, groups }]);
+  });
+  visit(toc, []);
   return index;
 }

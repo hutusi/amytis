@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import BookMobileNav from '@/components/BookMobileNav';
 import BookSidebar from '@/components/BookSidebar';
 import { LanguageProvider } from '@/components/LanguageProvider';
-import type { BookTocItem } from '@/lib/content/books';
+import { flattenBookChapters, type BookTocItem } from '@/lib/content/books';
 
 const toc: BookTocItem[] = [
   { title: 'Preface', id: 'preface' },
@@ -67,6 +67,39 @@ describe('BookSidebar', () => {
   });
 });
 
+describe('sections of a book', () => {
+  const book = (toc: BookTocItem[], currentChapter: string) => (
+    <LanguageProvider locale="en">
+      <BookSidebar bookSlug="maths" bookTitle="Maths" toc={toc} chapters={flattenBookChapters(toc)} currentChapter={currentChapter} />
+    </LanguageProvider>
+  );
+  const chapter = (id: string) => ({ title: id, id });
+  const links = () => screen.getAllByRole('link').map((a) => a.textContent).filter((text) => /^[a-z]$/.test(text!));
+
+  test('one that always stays open has a title, not a button', () => {
+    render(book([
+      { section: 'Fixed', collapsible: false, items: [chapter('a'), { section: 'Inner', collapsible: false, items: [chapter('b')] }] },
+      { section: 'Loose', items: [chapter('c')] },
+    ], 'c'));
+    expect(links()).toEqual(['a', 'b', 'c']);
+    expect(screen.getByText('Fixed')).toBeTruthy();
+    expect(screen.getByText('Inner')).toBeTruthy();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Loose']);
+  });
+
+  test('two of the same title next to each other open separately', () => {
+    render(book([
+      { section: 'Exercises', items: [chapter('a')] }, { section: 'Exercises', items: [chapter('b')] },
+      { part: 'Notes', chapters: [chapter('c')] }, { part: 'Notes', chapters: [chapter('d')] },
+    ], 'b'));
+    expect(links()).toEqual(['b']);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Notes' })[0]);
+    expect(links()).toEqual(['b', 'c']);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Exercises' })[1]);
+    expect(links()).toEqual(['c']);
+  });
+});
+
 describe('a chapter listed twice', () => {
   const numbers = { title: 'Numbers', id: 'numbers' };
   const sets = { title: 'Sets', id: 'sets' };
@@ -85,6 +118,26 @@ describe('a chapter listed twice', () => {
     unmount();
     render(page('numbers'));
     expect(open()).toEqual(['Basics', 'Review']);
+  });
+
+  test('the sidebar scrolls to its first place, the one its number is for', () => {
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    render(<LanguageProvider locale="en"><BookSidebar {...book} currentChapter="numbers" /></LanguageProvider>);
+    expect(screen.getByText('1/3')).toBeTruthy();
+    const [first, second] = screen.getAllByRole('link', { name: 'Numbers' });
+    const target = scroll.mock.contexts.at(-1) as unknown as Element;
+    expect([target.contains(first), target.contains(second)]).toEqual([true, false]);
+    scroll.mockRestore();
+  });
+
+  test('in the same group, each place is a row of its own', () => {
+    const error = spyOn(console, 'error').mockImplementation(() => {});
+    const toc = [numbers, sets, numbers, { part: 'Review', chapters: [sets, numbers, sets] }] as BookTocItem[];
+    const props = { ...book, toc, chapters: flattenBookChapters(toc), currentChapter: 'numbers' };
+    render(<LanguageProvider locale="en"><BookSidebar {...props} /><BookMobileNav {...props} /></LanguageProvider>);
+    fireEvent.click(screen.getByRole('button', { name: /chapters/i }));
+    expect(error.mock.calls.map((call) => String(call[0]).slice(0, 60))).toEqual([]);
+    error.mockRestore();
   });
 
   test('the mobile list reads it as past once its first place is', () => {
