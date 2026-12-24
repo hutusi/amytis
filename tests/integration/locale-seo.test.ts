@@ -1,11 +1,12 @@
-import { describe, expect, test } from 'bun:test';
-import { bookContentLocales, chapterContentLocales, contentSeoUrls } from '../../src/lib/locale-routes';
+import { describe, expect, mock, test } from 'bun:test';
+import { bookContentLocales, chapterContentLocales, computeLocalePathSets, contentSeoUrls } from '../../src/lib/locale-routes';
 import { generateMetadata as postsSlugMetadata } from '../../src/app/posts/[slug]/page';
 import { generateMetadata as topLevelMetadata } from '../../src/app/[slug]/page';
 import { generateMetadata as secondLevelMetadata } from '../../src/app/[slug]/[postSlug]/page';
 import { generateMetadata as deepMetadata } from '../../src/app/[slug]/[postSlug]/[...rest]/page';
 import { getAllBooks } from '../../src/lib/content/books';
 import { siteConfig } from '../../site.config';
+import { restoreEnvVar, setEnvVar } from '../helpers/env';
 
 // Relies on the tracked zh fixtures: the twin post i18n-routing-considerations
 // (en+zh), the zh-original zh-original-demo, the migrated zh pages, and the
@@ -139,5 +140,33 @@ describe('book/chapter locale sets', () => {
     }
     // A chapter id no tree holds yields the empty set.
     expect(chapterContentLocales(books[0].slug, 'nonexistent-chapter')).toHaveLength(0);
+  });
+
+  test('a book still a draft in one language is not offered there in production', async () => {
+    const books = await import('@/lib/content/books');
+    const real = { ...books };
+    const env = { NODE_ENV: process.env.NODE_ENV, AMYTIS_ENABLE_PYTHON_RST: process.env.AMYTIS_ENABLE_PYTHON_RST };
+    mock.module('@/lib/content/books', () => ({
+      ...real,
+      getBookData: (slug: string, locale = 'en') => {
+        const book = real.getBookData(slug, locale);
+        return book && locale === 'en' ? { ...book, draft: true } : book;
+      },
+    }));
+    setEnvVar('NODE_ENV', 'production');
+    setEnvVar('AMYTIS_ENABLE_PYTHON_RST', '0');
+    try {
+      expect(bookContentLocales('sample-book')).toEqual(['zh']);
+      expect(chapterContentLocales('sample-book', 'introduction')).toEqual(['zh']);
+      const { all, twinnedWithDefault } = computeLocalePathSets('zh');
+      for (const path of ['/books/sample-book/', '/books/sample-book/introduction/']) {
+        expect(all).toContain(path);
+        expect(twinnedWithDefault).not.toContain(path);
+      }
+    } finally {
+      restoreEnvVar('NODE_ENV', env.NODE_ENV);
+      restoreEnvVar('AMYTIS_ENABLE_PYTHON_RST', env.AMYTIS_ENABLE_PYTHON_RST);
+      mock.module('@/lib/content/books', () => real);
+    }
   });
 });

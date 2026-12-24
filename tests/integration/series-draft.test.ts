@@ -7,6 +7,7 @@ import { getAuthorSlug } from '../../src/lib/content/authors';
 import { buildSlugRegistry } from '../../src/lib/content/discovery';
 import { getAllPosts } from '../../src/lib/content/posts';
 import { getSeriesData, getAllSeries, getSeriesPosts } from '../../src/lib/content/series';
+import { computeLocalePathSets } from '../../src/lib/locale-routes';
 import { renderAsync } from '../../src/test-utils/render';
 import { withDraftSeries, withPosts } from '../helpers/content';
 import { siteConfig } from '../../site.config';
@@ -112,6 +113,14 @@ describe("Integration: published posts of a draft series", () => {
     } finally {
       siteConfig.posts.excludeFromListing = excluded;
     }
+  });
+
+  test("switching language doesn't lead to it", () => {
+    const paths = ['/series/markdown-showcase/', '/markdown-showcase/'];
+    expect(computeLocalePathSets('zh').twinnedWithDefault).toEqual(expect.arrayContaining(paths));
+    const { all, twinnedWithDefault } = withDraftSeries('markdown-showcase', 'en', () => computeLocalePathSets('zh'));
+    expect(all).toEqual(expect.arrayContaining(paths));
+    for (const path of paths) expect(twinnedWithDefault).not.toContain(path);
   });
 
   test("neither the author's page nor a wikilink leads to it", async () => {
