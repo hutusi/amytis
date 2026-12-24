@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { useImmersiveReading } from '@/components/ImmersiveReadingProvider';
 import ImmersiveReader from '@/components/ImmersiveReader';
 import ImmersiveSeriesSidebar from '@/components/ImmersiveSeriesSidebar';
-import { getSeriesUrl } from '@/lib/urls';
+import { useLanguage } from '@/components/LanguageProvider';
+import { getSeriesUrl, localizeUrl } from '@/lib/urls';
 import type { ClientSafe, CollectionContext, Heading, PostNavItem } from '@/lib/content/types';
 
 interface PostReadingShellProps {
@@ -40,6 +41,7 @@ export default function PostReadingShell({
   children,
 }: PostReadingShellProps) {
   const { enabled } = useImmersiveReading();
+  const { language } = useLanguage();
   const inSeries = !!(seriesSlug && seriesPosts && seriesPosts.length > 0);
 
   if (!enabled || !inSeries) {
@@ -48,7 +50,7 @@ export default function PostReadingShell({
 
   return (
     <ImmersiveReader
-      rootHref={getSeriesUrl(seriesSlug)}
+      rootHref={localizeUrl(getSeriesUrl(seriesSlug), language)}
       rootTitle={seriesTitle ?? seriesSlug}
       currentTitle={post.title}
       sidebar={

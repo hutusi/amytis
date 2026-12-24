@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { resolveActiveCollection } from '@/lib/collections';
+import { resolveSeriesScope } from '@/lib/collections';
 import Link from 'next/link';
 import IntentLink from './IntentLink';
 import type { CollectionContext, Heading, PostNavItem } from '@/lib/content/types';
@@ -11,7 +11,7 @@ import { useImmersiveReading } from './ImmersiveReadingProvider';
 import { useSidebarAutoScroll } from '@/hooks/useSidebarAutoScroll';
 import InlineBookToc from './InlineBookToc';
 import MetaLabel from './ui/MetaLabel';
-import { getPostUrl, getPostUrlInCollection, getSeriesListUrl, getSeriesUrl } from '@/lib/urls';
+import { getPostUrl, getSeriesListUrl, localizeUrl } from '@/lib/urls';
 
 // Dedicated TOC sidebar for the immersive reader on a series post. Visually
 // mirrors BookSidebar's `mode="fill"` shape (clean numbered list, left-
@@ -42,36 +42,24 @@ export default function ImmersiveSeriesSidebar({
   currentUrl,
   headings = [],
 }: ImmersiveSeriesSidebarProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { enabled: immersiveEnabled } = useImmersiveReading();
   const collectionParam = useSearchParams().get('collection');
-  const activeCollection = resolveActiveCollection(collectionContexts, collectionParam);
-
-  const effectiveSlug = activeCollection?.slug ?? seriesSlug;
-  const effectiveTitle = activeCollection?.title ?? seriesTitle;
-  const effectivePosts = activeCollection?.posts ?? posts;
-  const isCollectionContext = !!activeCollection;
+  const scope = resolveSeriesScope({ seriesSlug, seriesTitle, posts, collectionContexts, collectionParam, currentUrl, locale: language });
 
   // Collections mix posts from different layout segments (`/posts/[slug]` vs
   // `/[series]/[slug]`). When clicking across that boundary, the
   // ImmersiveReadingProvider remounts with `enabled=false` and the overlay
   // closes. Appending `?immersive=1` lets the destination layout's
   // ImmersiveReadingFlagHandler re-enter the reader and strip the flag.
-  const postHref = (post: PostNavItem) => {
-    const base = activeCollection
-      ? getPostUrlInCollection(post, activeCollection.slug)
-      : getPostUrl(post);
-    if (!immersiveEnabled) return base;
-    const sep = base.includes('?') ? '&' : '?';
-    return `${base}${sep}immersive=1`;
-  };
+  const withImmersive = (href: string) =>
+    immersiveEnabled ? `${href}${href.includes('?') ? '&' : '?'}immersive=1` : href;
 
-  const currentIndex = effectivePosts.findIndex(p => getPostUrl(p) === currentUrl);
   const currentItemRef = useRef<HTMLLIElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   useSidebarAutoScroll(sidebarRef, currentItemRef, currentUrl);
 
-  if (effectivePosts.length === 0) return null;
+  if (!scope) return null;
 
   return (
     <aside
@@ -82,15 +70,15 @@ export default function ImmersiveSeriesSidebar({
       <div className="mb-6 pb-4 border-b border-line">
         <div className="flex items-center justify-between mb-2">
           <MetaLabel tone="accent">
-            {isCollectionContext ? t('collection') : t('series')}
+            {scope.isCollection ? t('collection') : t('series')}
           </MetaLabel>
           <span className="text-xs font-mono text-muted whitespace-nowrap">
-            {currentIndex + 1}/{effectivePosts.length}
+            {scope.currentIndex + 1}/{scope.posts.length}
           </span>
         </div>
-        <Link href={getSeriesUrl(effectiveSlug)} className="group block no-underline">
+        <Link href={scope.href} className="group block no-underline">
           <h3 className="font-serif font-bold text-heading text-lg leading-snug group-hover:text-accent transition-colors">
-            {effectiveTitle}
+            {scope.title}
           </h3>
         </Link>
       </div>
@@ -98,15 +86,15 @@ export default function ImmersiveSeriesSidebar({
       {/* Posts list — flat, current with left-border + accent (same treatment
           as BookSidebar's chapter link). Past posts dimmed less than future
           posts, also matching BookSidebar. */}
-      <nav aria-label={isCollectionContext ? t('collection') : t('series')}>
+      <nav aria-label={scope.isCollection ? t('collection') : t('series')}>
         <ul className="space-y-1">
-          {effectivePosts.map((post, index) => {
+          {scope.posts.map((post, index) => {
             const isCurrent = getPostUrl(post) === currentUrl;
-            const isPast = index < currentIndex;
+            const isPast = index < scope.currentIndex;
             return (
               <li key={getPostUrl(post)} ref={isCurrent ? currentItemRef : undefined}>
                 <IntentLink
-                  href={postHref(post)}
+                  href={withImmersive(scope.postHref(post))}
                   className={`block py-2 px-3 rounded-lg text-sm no-underline transition-all duration-200 ${
                     isCurrent
                       ? 'bg-accent/10 text-accent font-semibold border-l-2 border-accent'
@@ -130,7 +118,7 @@ export default function ImmersiveSeriesSidebar({
           BookSidebar's "All Books" footer pattern. */}
       <div className="mt-6 pt-4 border-t border-line">
         <Link
-          href={getSeriesListUrl()}
+          href={localizeUrl(getSeriesListUrl(), language)}
           className="text-xs font-sans text-muted hover:text-accent transition-colors no-underline flex items-center gap-1"
         >
           {t('all_series')}
