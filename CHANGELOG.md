@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Leftover Series Folders Are Ignored**: a folder in `content/series/` with no index file and no posts was listed as a series, linking to a 404. If it had the name of a post, the build failed.
 - **Series Without an Index File Open Everywhere**: a series known only from the `series:` field of its posts was in the sitemap, but its page at its own prefix was a 404, and so were both its pages in a translation.
 
+### Changed
+- **Sidebars Load Fewer Pages Ahead**: the chapter list of a book and the post lists of a series, also in the immersive reader, now fetch a page when you hover, focus or touch its link, as cards and tags do since 2.4.0. A long book or series used to fetch every page whose link was in view.
+
 ### Removed
 - **`/search.json`**: nothing has read it since search moved to Pagefind, and it was uploaded on every deploy. If something outside your site uses it: `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows, up to `feed.maxItems`, but no books or notes.
 
