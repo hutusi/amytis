@@ -47,6 +47,7 @@ describe('findWikilinks agrees with the rendered page', () => {
     ['a :::details title', ['one'], ':::details See [[one]]\nBody.\n:::'],
     ['nested container titles', ['one', 'one'], '::::tip[A [[one]]]\n:::warning B [[two]]\n[[one]]\n:::\n\n[[one]]\n::::'],
     ['a slide deck title', ['two'], ':::slides[Deck [[one]]]\n![a](./a.png)\n![b](https://example.com/b.png)\n:::\n\n[[two]]'],
+    ['only an escaped link', ['one'], '\\[\\[one]]'],
     ['a footnote nothing refers to', ['two'], '[[two]]\n\n[^x]: See [[one]].'],
     ['a footnote only an unused one refers to', [], 'Text.\n\n[^x]: See.[^y]\n\n[^y]: See [[one]].'],
     ['footnotes that refer to each other', ['two', 'one'], 'Text.[^x]\n\n[^y]: See [[one]].[^x]\n\n[^x]: [[two]].[^y]'],
@@ -74,11 +75,16 @@ describe('findWikilinks positions', () => {
     ['First paragraph.\n\nThen [[a&amp;b]] and [[c]].', ['[[a&amp;b]]', '[[c]]']],
     ['One [[a&amp;b]], two [[c]], three [[a&b]].', ['[[a&amp;b]]', '[[c]]', '[[a&b]]']],
     ['[[a]] `[[b]]` me@example.com [[b]] [[a]]', ['[[a]]', '[[b]]', '[[a]]']],
+    ['`[[b]]` [[a&amp;b]] me@example.com [[b]]', ['[[a&amp;b]]', '[[b]]']],
+    // The page makes a link of these too, so the next one must keep its place.
+    ['\\[\\[a]] then [[b]]', ['\\[\\[a]]', '[[b]]']],
+    ['[[a]] \\[[b\\]] [[c]] [[d]]', ['[[a]]', '\\[[b\\]]', '[[c]]', '[[d]]']],
+    ['&#91;&lbrack;a&#x5D;] then [[b&#124;B]] [[c]]', ['&#91;&lbrack;a&#x5D;]', '[[b&#124;B]]', '[[c]]']],
   ])('%s', (content, written) => {
     const { source, links } = findWikilinks({ content });
     expect(links.map(({ start, end }) => source.slice(start, end))).toEqual(written);
-    // The code sample comes first; the link is the later one.
-    if (content.startsWith('`[[')) expect(links[0].start).toBeGreaterThan(9);
+    // Never the code sample, which is spelled the same.
+    expect(links.filter(({ start }) => source[start - 1] === '`')).toEqual([]);
   });
 });
 

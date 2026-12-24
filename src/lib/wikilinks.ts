@@ -17,6 +17,17 @@ export function wikilinkPattern(): RegExp {
   return /\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g;
 }
 
+/**
+ * The same link as an author may write it in Markdown: each bracket and pipe
+ * may be escaped (`\[`, or `\|` in a table) or a character reference.
+ */
+function writtenPattern(): RegExp {
+  const open = String.raw`(?:\\?\[|&(?:#0*91|#[xX]0*5[bB]|lbrack|lsqb);)`;
+  const close = String.raw`(?:\\?\]|&(?:#0*93|#[xX]0*5[dD]|rbrack|rsqb);)`;
+  const pipe = String.raw`(?:\\?\||&(?:#0*124|#[xX]0*7[cC]|vert|verbar|VerticalLine);)`;
+  return new RegExp(`${open}{2}((?:(?!${close}|${pipe})[^])+?)(?:${pipe}(?:(?!${close})[^])+?)?${close}{2}`, 'g');
+}
+
 /** The fields of a post, note or flow that decide how its body is rendered. */
 export interface WikilinkDocument {
   content: string;
@@ -65,26 +76,30 @@ function renderedMarkdown({ content, latex, sourceFormat, renderedHtml }: Wikili
  */
 export function findWikilinks(document: WikilinkDocument): { source: string; links: Wikilink[] } {
   // Most documents have none: skip the parse.
-  if (!wikilinkPattern().test(document.content)) return { source: document.content, links: [] };
+  if (!writtenPattern().test(document.content)) return { source: document.content, links: [] };
 
   const source = renderedMarkdown(document);
   const tree = pageTree(document.latex ? mathProcessor : processor, source);
   const links: Wikilink[] = [];
-  // How far each stretch of source has been searched, by the node it belongs to.
-  const searched = new Map<Nodes, number>();
+  // The links written in each node's stretch of source, less those found so far.
+  const written = new Map<Nodes, Wikilink[]>();
 
   visitRendered(tree, (node, parent) => {
     if (node.type !== 'text') return;
     // Text split by an autolink has no position of its own: use its parent's,
     // which may also hold code.
     const placed = node.position ? node : parent;
+    const from = placed.position?.start.offset ?? 0;
     const to = placed.position?.end.offset ?? source.length;
     for (const match of node.value.matchAll(wikilinkPattern())) {
       const target = match[1].trim();
-      const from = searched.get(placed) ?? placed.position?.start.offset ?? 0;
-      const link = { target, ...locate(source, from, to, node.position ? undefined : target) };
-      searched.set(placed, link.end);
-      links.push(link);
+      const left = written.get(placed) ?? writtenLinks(source, from, to);
+      // In plain text they come in the same order. Next to code, pass over the
+      // code samples by comparing the target.
+      const next = node.position ? 0 : Math.max(0, left.findIndex(link => link.target === target));
+      const { start, end } = left[next] ?? { start: from, end: from };
+      links.push({ target, start, end });
+      written.set(placed, left.slice(next + 1));
     }
   });
   return { source, links };
@@ -121,18 +136,11 @@ function visitRendered(tree: Root, visitor: (node: Nodes, parent: Nodes) => void
   }
 }
 
-/**
- * Where a link found in the text stands in the source: it is the next one
- * written in the range. Don't look for the same spelling, which can differ:
- * `[[a\|b]]` in a table, or `[[a&amp;b]]`. Only a range that also holds code
- * needs the `target`, to pass over a `[[link]]` that is a code sample.
- */
-function locate(source: string, from: number, to: number, target?: string): { start: number; end: number } {
-  const written = [...source.slice(from, to).matchAll(wikilinkPattern())];
-  const sameTarget = target === undefined
-    ? undefined
-    : written.find(candidate => candidate[1].replace(/\\$/, '').trim() === target);
-  const match = sameTarget ?? written[0];
-  if (!match) return { start: from, end: from };
-  return { start: from + match.index, end: from + match.index + match[0].length };
+/** Everything written as a wikilink in a stretch of source, code samples included. */
+function writtenLinks(source: string, from: number, to: number): Wikilink[] {
+  return [...source.slice(from, to).matchAll(writtenPattern())].map(match => ({
+    target: match[1].replace(/\\([!-/:-@[-`{-~])/g, '$1').replace(/&amp;/g, '&').trim(),
+    start: from + match.index,
+    end: from + match.index + match[0].length,
+  }));
 }
