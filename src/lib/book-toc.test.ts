@@ -27,11 +27,18 @@ describe('indexBookToc', () => {
 
   test('lists the groups around a chapter, outermost first', () => {
     const algebra = tocGroupKey({ section: 'Algebra' });
-    expect(groupsOf.get('preface')).toEqual([]);
-    expect(groupsOf.get('numbers')).toEqual([tocGroupKey({ part: 'Algebra' })]);
-    expect(groupsOf.get('algebra/lines')).toEqual([algebra, tocGroupKey({ section: 'Geometry' }, algebra)]);
-    expect(groupsOf.get('algebra/rings')).toEqual([algebra]);
+    expect(groupsOf.get('preface')).toEqual([[]]);
+    expect(groupsOf.get('numbers')).toEqual([[tocGroupKey({ part: 'Algebra' })]]);
+    expect(groupsOf.get('algebra/lines')).toEqual([[algebra, tocGroupKey({ section: 'Geometry' }, algebra)]]);
+    expect(groupsOf.get('algebra/rings')).toEqual([[algebra]]);
     expect(groupsOf.get('nowhere')).toBeUndefined();
+  });
+
+  test('a chapter listed twice keeps its first position and the groups of both places', () => {
+    const [x, y] = [{ title: 'X', id: 'x' }, { title: 'Y', id: 'y' }];
+    const twice = indexBookToc([{ section: 'A', items: [x] }, y, { section: 'B', items: [x, { title: 'Z', id: 'z' }] }]);
+    expect([...twice.order]).toEqual([['x', 0], ['y', 1], ['z', 3]]);
+    expect(twice.groupsOf.get('x')).toEqual([[tocGroupKey({ section: 'A' })], [tocGroupKey({ section: 'B' })]]);
   });
 
   test('an empty table of contents has nothing', () => {

@@ -4,12 +4,12 @@ import type { BookTocItem } from '@/lib/content/books';
 const SEPARATOR = '\u0000';
 
 export interface BookTocIndex {
-  /** Chapter id → its position in reading order. */
+  /** Chapter id → its position in reading order, the first one if it is listed twice. */
   order: Map<string, number>;
   /** Key of every group that can be collapsed: parts, and sections at any depth. */
   groupKeys: string[];
-  /** Chapter id → keys of the groups it sits in, outermost first. */
-  groupsOf: Map<string, string[]>;
+  /** Chapter id → for each place it is listed, the keys of the groups around it, outermost first. */
+  groupsOf: Map<string, string[][]>;
 }
 
 /**
@@ -33,8 +33,9 @@ export function indexBookToc(toc: BookTocItem[]): BookTocIndex {
       for (const child of 'part' in item ? item.chapters : item.items) visit(child, [...groups, key]);
       return;
     }
-    index.order.set(item.id, position++);
-    index.groupsOf.set(item.id, groups);
+    if (!index.order.has(item.id)) index.order.set(item.id, position);
+    position++;
+    index.groupsOf.set(item.id, [...(index.groupsOf.get(item.id) ?? []), groups]);
   };
   for (const item of toc) visit(item, []);
   return index;

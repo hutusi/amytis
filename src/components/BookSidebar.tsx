@@ -41,7 +41,8 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
   const sidebarRef = useRef<HTMLElement>(null);
 
   const { order, groupKeys, groupsOf } = indexBookToc(toc);
-  const currentGroups = groupsOf.get(currentChapter) ?? [];
+  const currentPlaces = groupsOf.get(currentChapter) ?? []; // more than one if the book lists it twice
+  const currentGroups = currentPlaces.flat();
 
   // Collapsed parts and sections, by group key. All but those around the current chapter.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
@@ -55,7 +56,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
   // Without the visibility check, navigating into a collapsed group would trigger
   // the expansion effect but the chapter DOM element wouldn't exist yet, so scroll
   // would silently do nothing.
-  const isCurrentChapterVisible = groupsOf.has(currentChapter) && currentGroups.every(key => !collapsed[key]);
+  const isCurrentChapterVisible = currentPlaces.some(groups => groups.every(key => !collapsed[key]));
   useSidebarAutoScroll(sidebarRef, currentItemRef, `${currentChapter}:${isCurrentChapterVisible}`);
 
   // Expand part / section ancestors containing current chapter when it changes.

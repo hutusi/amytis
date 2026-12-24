@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { fireEvent, render, screen } from '@testing-library/react';
+import BookMobileNav from '@/components/BookMobileNav';
 import BookSidebar from '@/components/BookSidebar';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import type { BookTocItem } from '@/lib/content/books';
@@ -63,5 +64,33 @@ describe('BookSidebar', () => {
     const past = (title: string) => screen.getByRole('link', { name: title }).className.includes('text-foreground/70');
     expect(['Preface', 'Numbers', 'Sets'].every(past)).toBe(true);
     expect(past('Groups')).toBe(false);
+  });
+});
+
+describe('a chapter listed twice', () => {
+  const numbers = { title: 'Numbers', id: 'numbers' };
+  const sets = { title: 'Sets', id: 'sets' };
+  const book = {
+    bookSlug: 'maths', bookTitle: 'Maths',
+    toc: [{ section: 'Basics', items: [numbers, sets] }, { section: 'Review', items: [numbers] }] as BookTocItem[],
+    chapters: [numbers, sets, numbers],
+  };
+
+  test('the sidebar opens every section that has it', () => {
+    const page = (current: string) => <LanguageProvider locale="en"><BookSidebar {...book} currentChapter={current} /></LanguageProvider>;
+    const { rerender, unmount } = render(page('sets'));
+    expect(open()).toEqual(['Basics']);
+    rerender(page('numbers'));
+    expect(open()).toEqual(['Basics', 'Review']);
+    unmount();
+    render(page('numbers'));
+    expect(open()).toEqual(['Basics', 'Review']);
+  });
+
+  test('the mobile list reads it as past once its first place is', () => {
+    render(<LanguageProvider locale="en"><BookMobileNav {...book} currentChapter="sets" /></LanguageProvider>);
+    fireEvent.click(screen.getByRole('button'));
+    const rows = screen.getAllByRole('link', { name: 'Numbers' });
+    expect(rows.map((row) => row.className.includes('text-foreground/70'))).toEqual([true, true]);
   });
 });
