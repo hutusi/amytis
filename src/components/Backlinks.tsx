@@ -19,14 +19,14 @@ export default function Backlinks({ backlinks, locale }: BacklinksProps) {
       </h3>
       <div className="flex flex-col gap-4">
         {backlinks.map(bl => (
-          <div key={bl.url} className="flex flex-col gap-1">
+          <div key={bl.url} className="flex flex-col gap-1 break-words">
             <div className="flex items-center gap-2">
-              <MetaLabel className="text-muted border border-line rounded px-1.5 py-0.5">
+              <MetaLabel className="text-muted border border-line rounded px-1.5 py-0.5 shrink-0">
                 {bl.type}
               </MetaLabel>
               <IntentLink
                 href={bl.url}
-                className="text-sm font-medium text-heading hover:text-accent no-underline transition-colors"
+                className="min-w-0 text-sm font-medium text-heading hover:text-accent no-underline transition-colors"
               >
                 {bl.title}
               </IntentLink>
