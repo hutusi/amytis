@@ -87,6 +87,21 @@ describe('sections of a book', () => {
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Loose']);
   });
 
+  test('a closed one opens when an edit makes it always stay open', () => {
+    // In `bun dev` the page is rendered again with the new table of contents, and keeps its state.
+    const toc = (collapsible: boolean) => [{ section: 'A', collapsible, items: [chapter('a')] }, { section: 'B', collapsible, items: [chapter('b')] }];
+    const { rerender } = render(book(toc(true), 'a'));
+    fireEvent.click(screen.getByRole('button', { name: 'A' }));
+    expect(links()).toEqual([]);
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    rerender(book(toc(false), 'a'));
+    expect(links()).toEqual(['a', 'b']);
+    expect(scroll).toHaveBeenCalledTimes(1); // the current chapter is back in view
+    scroll.mockRestore();
+    rerender(book(toc(true), 'a'));
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+  });
+
   test('two of the same title next to each other open separately', () => {
     render(book([
       { section: 'Exercises', items: [chapter('a')] }, { section: 'Exercises', items: [chapter('b')] },

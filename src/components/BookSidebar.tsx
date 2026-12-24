@@ -51,6 +51,9 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(groupKeys.map(key => [key, !currentGroups.includes(key)])),
   );
+  // The state outlives an edit to the table of contents in `bun dev`, so a
+  // section that always stays open now may still be stored as closed.
+  const isCollapsed = (key: string) => groupKeys.includes(key) && collapsed[key];
   const toggleGroup = (key: string) => {
     setCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
   };
@@ -59,7 +62,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
   // Without the visibility check, navigating into a collapsed group would trigger
   // the expansion effect but the chapter DOM element wouldn't exist yet, so scroll
   // would silently do nothing.
-  const isCurrentChapterVisible = mainPlace !== undefined && mainPlace.groups.every(key => !collapsed[key]);
+  const isCurrentChapterVisible = mainPlace !== undefined && !mainPlace.groups.some(isCollapsed);
   useSidebarAutoScroll(sidebarRef, currentItemRef, `${currentChapter}:${isCurrentChapterVisible}`);
 
   // Expand part / section ancestors containing current chapter when it changes.
@@ -110,22 +113,22 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
         onClick={() => toggleGroup(key)}
         className="w-full flex items-center justify-between gap-2 py-2 px-2 -mx-2 rounded-lg text-left hover:bg-surface-soft transition-colors group"
         style={style}
-        aria-expanded={!collapsed[key]}
+        aria-expanded={!isCollapsed(key)}
       >
         <span className={`${text} group-hover:text-foreground transition-colors`}>{title}</span>
-        <ChevronIcon direction="down" className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${collapsed[key] ? '' : 'rotate-180'}`} />
+        <ChevronIcon direction="down" className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-200 ${isCollapsed(key) ? '' : 'rotate-180'}`} />
       </button>
     );
   };
 
-  // Recursive section renderer. A section that always stays open is never in `collapsed`.
+  // Recursive section renderer.
   const renderSectionItem = (section: BookTocSection, key: string, depth: number): React.ReactNode => {
     const indent = Math.min(depth, MAX_INDENT_DEPTH) * INDENT_STEP_PX;
 
     return (
       <li key={key}>
         {renderGroupTitle(section.section, key, depth, section.collapsible !== false)}
-        {!collapsed[key] && (
+        {!isCollapsed(key) && (
           <ul
             className="space-y-0.5 mt-1 mb-3 animate-slide-down"
             style={depth > 0 ? { paddingLeft: `${indent}px` } : undefined}
@@ -179,7 +182,7 @@ export default function BookSidebar({ bookSlug, bookTitle, toc, chapters, curren
               return (
                 <li key={key}>
                   {renderGroupTitle(item.part, key, 0, true)}
-                  {!collapsed[key] && (
+                  {!isCollapsed(key) && (
                     <ul className="space-y-0.5 mt-1 mb-3 animate-slide-down">
                       {item.chapters.map((ch, idx) => renderChapterItem(ch, tocItemKey(idx, key)))}
                     </ul>
