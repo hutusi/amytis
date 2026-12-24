@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { getAllPosts, getAllPages, getPostContentLocales, getPageContentLocales, getPostsWithLocaleOriginals } from '@/lib/content/posts';
 import { getAllFlows } from '@/lib/content/flows';
 import { getAllNotes, getNoteContentLocales, getNotesWithLocaleOriginals } from '@/lib/content/notes';
-import { getAllBooks, getBookChapter } from '@/lib/content/books';
+import { getAllBooks } from '@/lib/content/books';
 import { getAllSeries, getSeriesData } from '@/lib/content/series';
 import { getAllAuthors, getAuthorSlug, getPostsByAuthor } from '@/lib/content/authors';
 import { getAllTags } from '@/lib/content/discovery';
@@ -131,9 +131,8 @@ function treeEntries(locale: string): MetadataRoute.Sitemap {
         entry(inTree(`/${prefix}`), newestDate(allSeries[seriesSlug].map((post) => post.date)), 'weekly', 0.7)),
     ...books.flatMap((book) => [
       entry(inTree(getBookUrl(book.slug)), book.date, 'monthly', 0.8, bookContentLocales(book.slug)),
-      ...book.chapters
-        .filter((ch) => getBookChapter(book.slug, ch.id, locale) !== null) // listed, but not written yet
-        .map((ch) => entry(inTree(getBookChapterUrl(book.slug, ch.id)), book.date, 'monthly', 0.7, chapterContentLocales(book.slug, ch.id))),
+      ...book.chapters.map((ch) =>
+        entry(inTree(getBookChapterUrl(book.slug, ch.id)), book.date, 'monthly', 0.7, chapterContentLocales(book.slug, ch.id))),
     ]),
     ...notes.map((note) => entry(inTree(getNoteUrl(note.slug)), note.date, 'monthly', 0.5, getNoteContentLocales(note))),
   ];

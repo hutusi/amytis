@@ -20,11 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Later Pages of a Non-ASCII Prefix Open**: with a series listed at a prefix such as `/周刊`, page 1 opened but `/周刊/page/2` was a 404.
 - **No Series Pages With Series Turned Off**: with the `series` feature off, page 2 and up of long series were still built.
 - **Posts of a Draft Series Keep Their Pages**: with `draft: true` on a series index but not on its posts, a production build still listed the posts, and every link to them was a 404 under `series.autoPaths`. Until the series is published, its posts, the author pages and wikilinks no longer link to it either. A draft series named like a reserved path, such as `zh` or `books`, now fails the production build if it has published posts.
-- **Sitemap Leaves Out Unwritten Chapters**: a chapter listed in a book's index without a file was in the sitemap in the default language.
 - **Posts That Share a Slug Open the Right Page**: slugs may repeat between series, but some addresses went to the newest post of that slug. This affected a collection's own prefix (`/<collection>/<slug>`), a post its series leaves out of a manual `posts:` order, a `redirectFrom` address, and `/posts/<slug>` when a series has a post of the same slug.
 
 ### Removed
-- **`/search.json`**: nothing has read it since search moved to Pagefind, and it was uploaded on every deploy. If something outside your site uses it, switch to a feed such as `/all.xml`.
+- **`/search.json`**: nothing has read it since search moved to Pagefind, and it was uploaded on every deploy. If something outside your site uses it: `/sitemap.xml` lists every page, and `/all.xml` has the newest posts and flows, up to `feed.maxItems`, but no books or notes.
 
 ## [2.4.0] - 2026-12-24
 
