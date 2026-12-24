@@ -88,6 +88,8 @@ src/app/
   - Series auto path: `/<series.slug>/<post.slug>` when `series.autoPaths` is enabled
   - Series override: `/<series.customPaths[seriesSlug]>/<post.slug>`
 - Legacy aliases declared in frontmatter `redirectFrom` are emitted as static redirect pages, so old URLs can continue resolving after a rename or path migration. Feed readers key items on their id, not on redirects: set `feedId` to the post's old `<guid>` too, or subscribers get the moved post again as a new item (see "Feeds").
+- Which series are also listed at a prefix of their own comes from `seriesListingPrefixes(locale)` in `src/lib/route-aliases.ts`, for the route params and the sitemap of every language tree. Such a page lists the same posts as `/series/<slug>` (`getSeriesLandingPosts`), a collection's included.
+- `page/[page]` routes get their numbers from `pageNumbers(count, pageSize)` in `src/lib/pagination.ts`. Count the list the page body slices, or the last page is generated as a 404 (`tests/integration/listing-pages.test.ts` opens every one).
 - Dynamic route handlers validate whether a request is canonical or legacy, then either render the content or return `RedirectPage`.
 - Dynamic route params should return raw segment values from `generateStaticParams()` (do not pre-encode values).
 - Links should always target concrete paths, not route placeholders such as `/posts/[slug]`.
@@ -238,7 +240,7 @@ types → io/cache → series-metadata → parse → posts → series → {relat
 - `parse.ts` — `PostSchema` and the Markdown/rST file parsers, including the Python-renderer availability singleton and its test hooks (they must stay co-located).
 - `posts.ts` — `getAllPosts`, `getListingPosts`, `getPostBySlug`, pages (`getAllPages`, `getPageBySlug` with locale variants), `getFeaturedPosts`, `getPostsByTag`.
 - `authors.ts` — `getAuthorSlug`, `getAllAuthors`, `getPostsByAuthor`, `resolveAuthorParam`.
-- `series.ts` — `getSeriesData`, `getSeriesPosts`, `getAllSeries`, `getFeaturedSeries`, `getSeriesLatestPostDate`, `resolveSeriesAuthors`, and the collection queries (`getCollectionPosts`, `getCollectionsForPost`). Collections live here, not in their own module: a collection IS a series folder (`type: collection`), and splitting them would create an import cycle.
+- `series.ts` — `getSeriesData`, `getSeriesPosts`, `getAllSeries`, `getFeaturedSeries`, `getSeriesLatestPostDate`, `resolveSeriesAuthors`, and the collection queries (`getSeriesLandingPosts`, `getCollectionPosts`, `getCollectionsForPost`). Collections live here, not in their own module: a collection IS a series folder (`type: collection`), and splitting them would create an import cycle.
 - `books.ts` / `flows.ts` / `notes.ts` — self-contained leaf domains (schema + discovery + queries each).
 - `related.ts` — `getRelatedPosts`, `getAdjacentPosts` (series-aware adjacency).
 - `discovery.ts` — cross-content aggregates: `getAllTags`, `buildSlugRegistry` (wikilink targets), `getBacklinks`. Which `[[links]]` a document contains is decided by `findWikilinks` in `src/lib/wikilinks.ts`, shared with the knowledge graph. It runs `MarkdownRenderer`'s remark plugins, so add a new one to both; `wikilinks.test.tsx` compares it with the rendered page. Backlink quotes are cut from the text it returns, not from the Markdown source; given the slug registry, it labels each link as the page does (`wikilinkLabel`).

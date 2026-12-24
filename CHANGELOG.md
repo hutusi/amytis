@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Book Chapters Share Their Canonical URL**: chapters in the default language had no `og:locale`, and their `og:url` lacked the trailing slash of the canonical link.
 - **Share Buttons and Comments Name the Right Page**: translated static pages such as `/zh/about` passed on the URL of the default-language page, and a post with `layout: simple` passed `/<slug>` instead of its own URL. Existing comment threads stay: Disqus finds them by an identifier and Giscus by the page's path, and neither changed.
 - **No Double Slash in Note and Flow URLs**: with a trailing slash in `baseUrl`, their share buttons and comments got `https://example.com//notes/…`.
+- **Collections List Their Posts at Their Own Prefix**: `/series/<collection>` listed every post, but with `series.autoPaths` or `series.customPaths` the page at the collection's own prefix said "0 Parts", and a long collection had a page 2 there that was a 404.
+- **Later Pages of a Non-ASCII Prefix Open**: with a series listed at a prefix such as `/周刊`, page 1 opened but `/周刊/page/2` was a 404.
+- **No Series Pages With Series Turned Off**: with the `series` feature off, page 2 and up of long series were still built.
+- **Posts of a Draft Series Keep Their Pages**: with `draft: true` on a series index but not on its posts, a production build still listed the posts, and every link to them was a 404 under `series.autoPaths`.
+- **Sitemap Leaves Out Unwritten Chapters**: a chapter listed in a book's index without a file was in the sitemap in the default language.
+
+### Removed
+- **`/search.json`**: nothing has read it since search moved to Pagefind, and it was uploaded on every deploy. If something outside your site uses it, switch to a feed such as `/all.xml`.
 
 ## [2.4.0] - 2026-12-24
 
