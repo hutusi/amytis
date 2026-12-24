@@ -7,6 +7,7 @@ import MarkdownRenderer from '@/components/MarkdownRenderer';
 import NoteSidebar from '@/components/NoteSidebar';
 import Tag from '@/components/Tag';
 import ShareBar from '@/components/ShareBar';
+import Backlinks from '@/components/Backlinks';
 import Comments from '@/components/Comments';
 import { resolveCommentable } from '@/lib/comments';
 import Link from 'next/link';
@@ -86,6 +87,13 @@ export default function NoteDetailBody({ locale, noteSlug }: NoteDetailBodyProps
           <div data-pagefind-body>
             <MarkdownRenderer content={note.content} slug={`notes/${note.slug}`} slugRegistry={slugRegistry} locale={locale} />
           </div>
+
+          {/* Below lg the sidebar is hidden, so backlinks follow the note body. */}
+          {visibleBacklinks.length > 0 && (
+            <div className="lg:hidden">
+              <Backlinks backlinks={visibleBacklinks} locale={locale} />
+            </div>
+          )}
 
           <ShareBar url={noteUrl} title={note.title} className="mt-8 mb-2" />
 
