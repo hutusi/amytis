@@ -175,8 +175,17 @@ export function isRstFilename(name: string): boolean {
  */
 export function contentFingerprint(root: string = pagesDirectory): string {
   const parts: string[] = [];
+  const list = (dir: string) => {
+    try {
+      return fs.readdirSync(dir, { withFileTypes: true });
+    } catch (error) {
+      // No such folder, or gone since its parent was listed.
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
+    }
+  };
   const walk = (dir: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    for (const entry of list(dir)) {
       const fullPath = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(fullPath);
@@ -187,7 +196,7 @@ export function contentFingerprint(root: string = pagesDirectory): string {
       }
     }
   };
-  if (fs.existsSync(root)) walk(root);
+  walk(root);
   return parts.join('\n');
 }
 

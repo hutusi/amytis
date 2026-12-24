@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { parseSlugAndDate, assertSafeSeriesSlug, contentFingerprint, isMarkdownFilename, isRstFilename } from './io';
 
 describe('content/io', () => {
@@ -61,6 +61,26 @@ describe('content/io', () => {
       expect(contentFingerprint(root)).toBe(seen.at(-1)!);
       expect(contentFingerprint(path.join(root, 'missing'))).toBe('');
     } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('contentFingerprint copes with a folder removed while it scans', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'amytis-fingerprint-'));
+    const doomed = path.join(root, 'doomed');
+    fs.mkdirSync(doomed);
+    fs.writeFileSync(path.join(root, 'kept.md'), 'x');
+    const readdirSync = fs.readdirSync;
+    // Its parent has been listed by the time it is read itself.
+    const spy = spyOn(fs, 'readdirSync').mockImplementation(((dir: string, options: never) => {
+      if (dir === doomed) fs.rmSync(doomed, { recursive: true });
+      return readdirSync(dir, options);
+    }) as never);
+    try {
+      expect(contentFingerprint(root)).toContain('kept.md');
+      expect(fs.existsSync(doomed)).toBe(false);
+    } finally {
+      spy.mockRestore();
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
