@@ -112,7 +112,8 @@ and keeps its unprefixed URLs.
   stripped, `/index`–`/README` collapsed) are translations of each other.
   Every language version is **self-canonical** (a cross-language canonical
   would tell Google to drop the translation from the index); twins are
-  connected by reciprocal `hreflang` with `x-default` = the unprefixed URL.
+  connected by reciprocal `hreflang` with `x-default` = the unprefixed URL,
+  when the default language has a version there.
   `contentSeoUrls()` in `src/lib/locale-routes.ts` is the single owner of
   those rules.
 - **Routing**: a sibling `[locale]` segment cannot coexist with `[slug]`

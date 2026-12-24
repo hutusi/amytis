@@ -425,7 +425,8 @@ export function getTwinnedPathManifest(): Record<string, string[]> {
  * Every language version is SELF-canonical — Google treats rel=canonical as
  * "index that page instead", so a translation pointing at its counterpart
  * would be dropped from the index entirely. Twins are connected by
- * reciprocal alternates.languages with x-default = the unprefixed URL;
+ * reciprocal alternates.languages with x-default = the unprefixed URL, when
+ * the default language has a version to serve there;
  * single-locale entities carry no languages block.
  */
 export function contentSeoUrls(entityUrl: string, locales: string[]): {
@@ -439,7 +440,7 @@ export function contentSeoUrls(entityUrl: string, locales: string[]): {
   for (const locale of locales) {
     languageAlternates[locale] = absolutePageUrl(localizeUrl(unprefixed, locale));
   }
-  languageAlternates['x-default'] = absolutePageUrl(unprefixed);
+  if (locales.includes(DEFAULT_LOCALE)) languageAlternates['x-default'] = absolutePageUrl(unprefixed);
   return { canonicalUrl, languageAlternates };
 }
 

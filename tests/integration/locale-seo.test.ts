@@ -22,6 +22,11 @@ const twinLanguages = {
 };
 
 describe('contentSeoUrls', () => {
+  test('without a version in the default language there is no x-default', () => {
+    // It would name the unprefixed URL, which isn't built.
+    expect(contentSeoUrls('/zh/books/b', ['zh', 'fr']).languageAlternates).not.toHaveProperty('x-default');
+  });
+
   test('twins are SELF-canonical on each side, sharing one languages set', () => {
     // Cross-language canonicals would tell Google to drop the translation
     // from the index (PR #125 review finding 5) — each side canonicalizes
