@@ -1,9 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
-import { siteConfig } from '../../../../../site.config';
 import { getPostsBasePath, isNonDefaultLocale, localizeUrl } from '@/lib/urls';
-import { siteOpenGraph } from '@/lib/metadata';
-import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import RenderPostPage from '@/components/RenderPostPage';
 import PostsListingBody from '@/components/page-bodies/PostsListingBody';
 import SeriesPrefixListingBody from '@/components/page-bodies/SeriesPrefixListingBody';
@@ -18,7 +15,15 @@ import {
   type LocalizedResolution,
 } from '@/lib/locale-routes';
 import { safeDecodeParam } from '@/lib/route-params';
-import { bookMetadata, chapterMetadata, noteMetadata, postMetadata, seriesMetadata } from '@/lib/page-metadata';
+import {
+  bookMetadata,
+  chapterMetadata,
+  noteMetadata,
+  notesListingMetadata,
+  postMetadata,
+  postsListingMetadata,
+  seriesMetadata,
+} from '@/lib/page-metadata';
 
 /**
  * Deep locale-prefixed paths (three or more segments): /zh/posts/<slug>,
@@ -52,6 +57,7 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
   const resolved = resolveFromParams(slug, postSlug, rest);
   if (!resolved) return { title: 'Page Not Found' };
   const { locale, resolution } = resolved;
+
   switch (resolution?.kind) {
     case 'post':
       return postMetadata(resolution.post);
@@ -60,13 +66,9 @@ export async function generateMetadata({ params }: { params: DeepParams }): Prom
     case 'seriesPrefixListing':
       return seriesMetadata({ slug: resolution.seriesSlug, locale, prefix: resolution.prefix, page: resolution.page });
     case 'postsListing':
-      return {
-        title: `${getTranslator(locale).t('posts')} | ${resolveLocaleValue(siteConfig.title, locale)}`,
-        description: getTranslator(locale).t('posts_description'),
-        openGraph: siteOpenGraph(locale),
-      };
+      return postsListingMetadata(locale, resolution.page);
     case 'notesListing':
-      return { title: `${getTranslator(locale).t('notes')} | ${resolveLocaleValue(siteConfig.title, locale)}`, openGraph: siteOpenGraph(locale) };
+      return notesListingMetadata(locale, resolution.page);
     case 'book':
       return bookMetadata(resolution.book);
     case 'chapter':

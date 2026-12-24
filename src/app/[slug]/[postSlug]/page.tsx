@@ -2,8 +2,7 @@ import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { siteConfig } from '../../../../site.config';
 import { getPostsBasePath, isNonDefaultLocale, localizeUrl } from '@/lib/urls';
-import { buildRedirectMetadata, siteOpenGraph } from '@/lib/metadata';
-import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
+import { buildRedirectMetadata } from '@/lib/metadata';
 import RedirectPage from '@/components/RedirectPage';
 import RenderPostPage from '@/components/RenderPostPage';
 import PostLayout from '@/layouts/PostLayout';
@@ -20,6 +19,7 @@ import {
   booksIndexMetadata,
   notesListingMetadata,
   postMetadata,
+  postsListingMetadata,
   seriesIndexMetadata,
   seriesMetadata,
   staticPageMetadata,
@@ -39,11 +39,7 @@ function localizedMetadata(locale: string, resolution: LocalizedResolution): Met
     case 'page':
       return staticPageMetadata(resolution.page);
     case 'postsListing':
-      return {
-        title: `${getTranslator(locale).t('posts')} | ${resolveLocaleValue(siteConfig.title, locale)}`,
-        description: getTranslator(locale).t('posts_description'),
-        openGraph: siteOpenGraph(locale),
-      };
+      return postsListingMetadata(locale, resolution.page);
     case 'seriesIndexListing':
       return seriesIndexMetadata(locale);
     case 'booksListing':

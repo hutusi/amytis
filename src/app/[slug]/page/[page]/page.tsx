@@ -1,15 +1,13 @@
-import { getSeriesData } from '@/lib/content/series';
 import PostsListingBody from '@/components/page-bodies/PostsListingBody';
 import SeriesPrefixListingBody from '@/components/page-bodies/SeriesPrefixListingBody';
 import { siteConfig } from '../../../../../site.config';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslator, resolveLocaleValue } from '@/lib/i18n';
 import { getPostsBasePath } from '@/lib/urls';
 import { prefixedPageParams, resolveSeriesListingPrefix } from '@/lib/route-aliases';
+import { postsListingMetadata, seriesMetadata } from '@/lib/page-metadata';
 
 const DEFAULT_LOCALE = siteConfig.i18n.defaultLocale;
-const { t } = getTranslator(DEFAULT_LOCALE);
 
 export async function generateStaticParams() {
   return prefixedPageParams();
@@ -27,17 +25,11 @@ export async function generateMetadata({
   const matchedSeriesSlug = resolveSeriesListingPrefix(prefix);
 
   if (prefix === basePath && basePath !== 'posts') {
-    return {
-      title: `${t('posts')} - ${page} | ${resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE)}`,
-    };
+    return postsListingMetadata(DEFAULT_LOCALE, parseInt(page, 10));
   }
 
   if (matchedSeriesSlug) {
-    const seriesData = getSeriesData(matchedSeriesSlug);
-    const title = seriesData?.title || matchedSeriesSlug;
-    return {
-      title: `${title} - ${page} | ${resolveLocaleValue(siteConfig.title, DEFAULT_LOCALE)}`,
-    };
+    return seriesMetadata({ slug: matchedSeriesSlug, locale: DEFAULT_LOCALE, prefix, page: parseInt(page, 10) });
   }
 
   return { title: 'Not Found' };
