@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import type { ComponentProps } from 'react';
+import IntentLink from './IntentLink';
 import { useLanguage } from './LanguageProvider';
 import { localeStickyHref } from '@/lib/locale-urls';
 import { siteConfig } from '../../site.config';
@@ -18,7 +18,7 @@ const LOCALE_CONFIG = {
  * surface. A client leaf in the spirit of `T` — the structural component
  * stays on the server; only the href is language-reactive.
  */
-export default function LocaleLink({ href, ...props }: Omit<ComponentProps<typeof Link>, 'href'> & { href: string }) {
+export default function LocaleLink({ href, ...props }: ComponentProps<typeof IntentLink>) {
   const { language, twinnedPaths } = useLanguage();
-  return <Link href={localeStickyHref(href, language, twinnedPaths, LOCALE_CONFIG)} {...props} />;
+  return <IntentLink href={localeStickyHref(href, language, twinnedPaths, LOCALE_CONFIG)} {...props} />;
 }

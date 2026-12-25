@@ -33,6 +33,7 @@
 - [ ] **Advanced Constructs**: Evaluate the highest-value next rST features from real imported content, such as footnotes, simple tables, and selected directives.
 
 ## ✅ Completed Highlights
+- [x] **Lighter Home Page**: 579 KB of JavaScript instead of 817 KB, with pages fetched on intent and rarely used code on demand (unreleased).
 - [x] **Local Graph**: A note's sidebar shows a small graph of the pages linked to or from it (unreleased).
 - [x] **Hover Preview**: A card with the linked page's type, title and excerpt when a wiki-link is hovered or focused (unreleased).
 - [x] **Link Check**: Every build reports broken internal links, missing images, broken wikilinks and missing anchors in the export (unreleased).

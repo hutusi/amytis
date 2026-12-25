@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { featureLabelKey, visibleNavItems } from '@/lib/nav';
 import Link from 'next/link';
+import IntentLink from './IntentLink';
 import { siteConfig } from '../../site.config';
 import type { NavChildItem, NavItem as ConfigNavItem } from '../../site.config';
 import ThemeToggle from './ThemeToggle';
@@ -42,9 +43,14 @@ interface NavEntry {
   toggleLabels: Pick<NavDropdownProps, 'expandLabel' | 'collapseLabel'>;
 }
 
-function NavLink({ entry, className, onClick }: { entry: NavEntry; className: string; onClick?: () => void }) {
+/**
+ * One entry without a submenu. `as` is how it prefetches: the desktop bar is
+ * in view on every page, so its links wait for intent; the mobile panel's
+ * exist only once the reader has opened the menu.
+ */
+function NavLink({ entry, as: PageLink, className, onClick }: { entry: NavEntry; as: typeof Link | typeof IntentLink; className: string; onClick?: () => void }) {
   const { label, href = '', external } = entry;
-  if (!external) return <Link href={href} className={className} onClick={onClick}>{label}</Link>;
+  if (!external) return <PageLink href={href} className={className} onClick={onClick}>{label}</PageLink>;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={className} onClick={onClick}>
       {label}
@@ -233,6 +239,7 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
               <NavLink
                 key={entry.key}
                 entry={entry}
+                as={IntentLink}
                 className={`text-sm font-sans font-medium no-underline transition-colors duration-200 flex items-center gap-1 ${
                   entry.active ? 'text-accent' : 'text-foreground/80 hover:text-heading'
                 }`}
@@ -307,6 +314,7 @@ export default function Navbar({ seriesList = [], booksList = [] }: NavbarProps)
                 <NavLink
                   key={entry.key}
                   entry={entry}
+                  as={Link}
                   className={`flex items-center gap-2 px-3 py-3 text-base font-sans font-medium rounded-lg no-underline transition-colors ${
                     entry.active ? 'text-accent' : 'text-foreground/80 hover:text-accent hover:bg-surface-soft'
                   }`}

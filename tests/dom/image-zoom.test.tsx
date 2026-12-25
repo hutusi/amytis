@@ -1,5 +1,5 @@
-import { describe, test, expect, mock } from 'bun:test';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeAll, describe, test, expect, mock } from 'bun:test';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ImageZoom from '@/components/ImageZoom';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { ImmersiveReadingProvider, useImmersiveReading } from '@/components/ImmersiveReadingProvider';
@@ -14,7 +14,18 @@ function renderZoom() {
       <ImageZoom />
     </LanguageProvider>,
   );
-  return document.querySelector<HTMLDialogElement>('dialog[data-image-zoom="true"]')!;
+}
+
+const zoomDialog = () => document.querySelector<HTMLDialogElement>('dialog[data-image-zoom="true"]');
+
+/** Click an image and wait for its dialog. */
+async function open(img: Element): Promise<HTMLDialogElement> {
+  fireEvent.click(img);
+  return waitFor(() => {
+    const dialog = zoomDialog();
+    expect(dialog?.open).toBe(true);
+    return dialog!;
+  }, { timeout: 4000 });
 }
 
 /** A content image as the renderers emit it, optionally inside a wrapper. */
@@ -26,21 +37,33 @@ function contentImage(wrapper?: string, attrs = 'data-zoomable="true"'): HTMLIma
   return host.querySelector('img')!;
 }
 
-describe('ImageZoom', () => {
-  test('a click on a marked image opens it full size and locks the page', () => {
-    const dialog = renderZoom();
-    fireEvent.click(contentImage());
+// The dialog loads on first use. Compiled here, so that a busy machine can't time a
+// test out while it waits for that.
+beforeAll(async () => {
+  await import('@/components/ImageZoomDialog');
+});
 
-    expect(dialog.open).toBe(true);
+describe('ImageZoom', () => {
+  test('nothing is on the page until an image is opened', () => {
+    renderZoom();
+    const img = contentImage();
+    fireEvent.pointerOver(img);
+    expect(zoomDialog()).toBeNull();
+  });
+
+  test('a click on a marked image opens it full size and locks the page', async () => {
+    renderZoom();
+    const dialog = await open(contentImage());
+
     expect(dialog.getAttribute('aria-label')).toBe('A photo');
     expect(dialog.querySelector('img')!.getAttribute('src')).toBe('http://localhost:3000/images/photo-1920.webp');
     expect(document.documentElement.style.overflow).toBe('hidden');
   });
 
-  test('Escape closes it without reaching window listeners, and unlocks the page', () => {
-    const dialog = renderZoom();
+  test('Escape closes it without reaching window listeners, and unlocks the page', async () => {
+    renderZoom();
     document.documentElement.style.overflow = 'clip';
-    fireEvent.click(contentImage());
+    const dialog = await open(contentImage());
     const windowKeydown = mock(() => {});
     window.addEventListener('keydown', windowKeydown);
     try {
@@ -52,42 +75,42 @@ describe('ImageZoom', () => {
     expect(dialog.open).toBe(false);
     expect(windowKeydown).not.toHaveBeenCalled();
     expect(document.documentElement.style.overflow).toBe('clip');
-    expect(dialog.querySelector('img')).toBeNull();
+    expect(zoomDialog()).toBeNull();
   });
 
-  test('the close button and a click on the backdrop close it', () => {
-    const dialog = renderZoom();
-    fireEvent.click(contentImage());
+  test('the close button and a click on the backdrop close it, and it opens again', async () => {
+    renderZoom();
+    const img = contentImage();
+    await open(img);
     fireEvent.click(screen.getByRole('button', { name: 'Close image' }));
-    expect(dialog.open).toBe(false);
+    expect(zoomDialog()).toBeNull();
 
-    fireEvent.click(document.querySelector('img[data-zoomable]')!);
-    expect(dialog.open).toBe(true);
-    fireEvent.click(dialog);
-    expect(dialog.open).toBe(false);
+    fireEvent.click(await open(img));
+    expect(zoomDialog()).toBeNull();
   });
 
-  test('linked, diagram, unmarked and modified clicks are left alone', () => {
-    const dialog = renderZoom();
+  test('linked, diagram, unmarked and modified clicks are left alone', async () => {
+    renderZoom();
+    // Load the dialog first, so that a click that opened one would show it.
+    fireEvent.click(await open(contentImage()));
     fireEvent.click(contentImage('<a href="/elsewhere/">IMG</a>'));
     fireEvent.click(contentImage('<div class="mermaid">IMG</div>'));
     fireEvent.click(contentImage(undefined, ''));
     fireEvent.click(contentImage(), { ctrlKey: true });
     fireEvent.click(contentImage(), { button: 1 });
-    expect(dialog.open).toBe(false);
+    expect(zoomDialog()).toBeNull();
   });
 
-  test('falls back to the image the page loaded when the full-size one fails', () => {
-    const dialog = renderZoom();
+  test('falls back to the image the page loaded when the full-size one fails', async () => {
+    renderZoom();
     const img = contentImage();
     Object.defineProperty(img, 'currentSrc', { value: 'http://localhost:3000/images/photo.webp' });
-    fireEvent.click(img);
-    const zoomed = dialog.querySelector('img')!;
+    const zoomed = (await open(img)).querySelector('img')!;
     fireEvent.error(zoomed);
     expect(zoomed.getAttribute('src')).toBe('http://localhost:3000/images/photo.webp');
   });
 
-  test('Escape in the lightbox leaves the immersive reader open', () => {
+  test('Escape in the lightbox leaves the immersive reader open', async () => {
     function Reader() {
       const { enabled, enter } = useImmersiveReading();
       return <button onClick={enter}>{enabled ? 'reading' : 'enter'}</button>;
@@ -101,8 +124,7 @@ describe('ImageZoom', () => {
       </LanguageProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'enter' }));
-    const dialog = document.querySelector<HTMLDialogElement>('dialog[data-image-zoom="true"]')!;
-    fireEvent.click(contentImage());
+    const dialog = await open(contentImage());
     fireEvent.keyDown(dialog, { key: 'Escape' });
 
     expect(dialog.open).toBe(false);

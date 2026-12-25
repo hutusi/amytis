@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Wiki Link Previews**: hovering over a wiki link, or focusing it with the keyboard, shows a small card with the linked page's type, title and excerpt. The mouse can move onto the card, and Escape closes it. It works in English and Chinese, in light and dark mode, and takes the colours of the immersive reader. Touch screens open the link as before.
 - **Connections on Notes**: a note's sidebar shows a small graph of the pages it links to and the pages that link to it, above its backlinks, with a link to the full graph. On phones it comes after the note. A note with many connections shows eight of them and the number of others. A note without any shows no graph, and one with `backlinks: false` shows only the pages it links to itself.
 
+### Changed
+- **A Lighter Home Page**: on a desktop, the demo site's home page loaded 817 KB of JavaScript, and a phone got nearly as much after scrolling to the end. Both now load 579 KB (179 KB compressed). The desktop menu, the footer and the "All …" links fetched the code of 15 other pages as soon as they were in view. They now fetch a page when you hover, focus or touch its link, as cards do. The image zoom and the old-browser notice load when they are needed, and the analytics script no longer needs a loader. The other pages gain from all of this too.
+
 ### Fixed
 - **Category Names in Full**: cards on the home page and in post lists cut a category after a few letters ("ENGIN…"). They now show the whole name, and a long one wraps.
 - **No Label Without a Category**: a post with no category was labelled "Uncategorized" (未分类) on cards and above its title. It now has no label.

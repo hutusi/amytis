@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import Link from 'next/link';
 import IntentLink from './IntentLink';
 import HorizontalScroll from './HorizontalScroll';
 import CoverImage from './CoverImage';
@@ -71,9 +70,9 @@ export default function CuratedSeriesSection({ allSeries, maxItems, order = 'shu
               <ShuffleIcon className="w-5 h-5" />
             </button>
           )}
-          <Link href={localizeUrl(getSeriesListUrl(), locale)} className="text-sm text-muted hover:text-accent transition-colors no-underline">
+          <IntentLink href={localizeUrl(getSeriesListUrl(), locale)} className="text-sm text-muted hover:text-accent transition-colors no-underline">
             {t('all_series')} →
-          </Link>
+          </IntentLink>
         </div>
       </div>
       <HorizontalScroll>

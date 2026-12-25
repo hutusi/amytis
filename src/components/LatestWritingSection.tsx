@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 import PostList from './PostList';
 import SectionHeading from './ui/SectionHeading';
 import { T } from './T';
@@ -20,12 +20,12 @@ export default function LatestWritingSection({ posts, locale, allPostsUrl }: Lat
       <div className="flex items-center justify-between mb-8">
         <SectionHeading><T k="latest_writing" /></SectionHeading>
         {allPostsUrl && (
-          <Link
+          <IntentLink
             href={allPostsUrl}
             className="text-sm text-muted hover:text-accent transition-colors no-underline"
           >
             <T k="all_posts" /> →
-          </Link>
+          </IntentLink>
         )}
       </div>
 
