@@ -233,6 +233,8 @@ describe("Integration: Feed Utils", () => {
       const items = getFeedItems("flows", true);
       const withWikilink = items.filter((i) => i.content.includes('class="wikilink'));
       expect(withWikilink.length).toBeGreaterThan(0);
+      // What the preview card shows is for pages only.
+      expect(withWikilink.some((i) => i.content.includes('data-preview'))).toBe(false);
     } finally {
       siteConfig.feed.maxItems = originalMaxItems;
     }

@@ -72,6 +72,8 @@ export interface SlugRegistryEntry {
   url: string;
   type: 'post' | 'note' | 'flow' | 'series';
   title: string;
+  /** Shown in the link's preview. */
+  excerpt?: string;
 }
 
 const slugRegistryMemo = createProdKeyedMemo<string, Map<string, SlugRegistryEntry>>();
@@ -115,7 +117,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
         );
       }
       postUrlOwners.set(url, p.slug);
-      map.set(p.slug, { url, type: 'post', title: p.title });
+      map.set(p.slug, { url, type: 'post', title: p.title, excerpt: p.excerpt });
     });
 
     // Flows have no locale trees (deferred) — only the default registry sees them.
@@ -130,7 +132,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
             `Slugs must be unique across posts, flows, notes, and series so wikilinks resolve unambiguously.`
           );
         }
-        map.set(f.slug, { url: getFlowUrl(f.slug), type: 'flow', title: f.title });
+        map.set(f.slug, { url: getFlowUrl(f.slug), type: 'flow', title: f.title, excerpt: f.excerpt });
       });
     }
 
@@ -145,7 +147,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
           `Slugs must be unique across posts, flows, notes, and series so wikilinks resolve unambiguously.`
         );
       }
-      map.set(n.slug, { url: localizeUrl(getNoteUrl(n.slug), locale), type: 'note', title: n.title });
+      map.set(n.slug, { url: localizeUrl(getNoteUrl(n.slug), locale), type: 'note', title: n.title, excerpt: n.excerpt });
       n.aliases.forEach(a => {
         const existingAlias = map.get(a);
         if (existingAlias) {
@@ -154,7 +156,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
             `Aliases must be unique across all content so wikilinks resolve unambiguously.`
           );
         }
-        map.set(a, { url: localizeUrl(getNoteUrl(n.slug), locale), type: 'note', title: n.title });
+        map.set(a, { url: localizeUrl(getNoteUrl(n.slug), locale), type: 'note', title: n.title, excerpt: n.excerpt });
       });
     });
 
@@ -181,6 +183,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
           url: localizeUrl(getSeriesUrl(slug), locale),
           type: 'series',
           title: seriesData?.title || slug,
+          excerpt: seriesData?.excerpt,
         });
       });
     }

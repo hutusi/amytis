@@ -62,6 +62,16 @@ describe('client bundle guards', () => {
     }
   });
 
+  test('wiki links load their preview card only on demand', () => {
+    // Same reasoning as slide decks: every article page carries the link
+    // component, and only a hover or a keyboard focus needs the card.
+    const gate = fs.readFileSync('src/components/WikilinkPreview.tsx', 'utf8');
+    expect(gate).toContain("import('@/components/WikilinkCard')");
+    for (const file of ['src/components/MarkdownRenderer.tsx', 'src/components/markdown-components.tsx', 'src/components/WikilinkPreview.tsx']) {
+      expect(staticValueImports(fs.readFileSync(file, 'utf8'))).not.toContain('@/components/WikilinkCard');
+    }
+  });
+
   test('the import scan sees value imports and skips type-only ones', () => {
     expect(staticValueImports(`import SearchPanel from '@/components/SearchPanel';`)).toEqual(['@/components/SearchPanel']);
     expect(staticValueImports(`import { usePagefind } from '@/hooks/usePagefind';`)).toEqual(['@/hooks/usePagefind']);

@@ -26,7 +26,7 @@ import rehypeMediaPaths from '@/lib/rehype-media-paths';
 import rehypeEmbeds from '@/lib/rehype-embeds';
 import rehypeFenceMeta from '@/lib/rehype-fence-meta';
 import { siteConfig } from '../../site.config';
-import { getTranslator } from '@/lib/i18n';
+import { contentTypeLabel, getTranslator } from '@/lib/i18n';
 import remarkWikilinks from '@/lib/remark-wikilinks';
 import { remarkHeadingIds } from '@/lib/text-metrics';
 import { PluggableList } from 'unified';
@@ -113,7 +113,7 @@ export default function MarkdownRenderer({ content, latex = false, slug, slugReg
   ];
 
   if (slugRegistry && slugRegistry.size > 0) {
-    remarkPlugins.push([remarkWikilinks, { slugRegistry }]);
+    remarkPlugins.push([remarkWikilinks, { slugRegistry, previewLabel: (type: SlugRegistryEntry['type']) => contentTypeLabel(type, locale) }]);
   }
 
   if (latex) {

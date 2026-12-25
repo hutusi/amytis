@@ -31,6 +31,7 @@ const PRINT_HIDDEN = [
   'src/components/Breadcrumbs.tsx',
   'src/components/Search.tsx',
   'src/components/SlideDeckRuntime.tsx',
+  'src/components/WikilinkCard.tsx',
 ];
 
 describe('print hides page chrome', () => {

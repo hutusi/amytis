@@ -114,6 +114,12 @@ export function categoryLabel(category: string): string {
   return category === DEFAULT_CATEGORY ? '' : category.trim();
 }
 
+/** One page of this type, as a label: "Note". Sites that rename a feature see their own name. */
+export function contentTypeLabel(type: 'post' | 'note' | 'flow' | 'series', locale: string): string {
+  const keys = { post: 'type_post', note: 'search_type_note', flow: 'flow', series: 'series' } as const;
+  return getTranslator(locale).t(keys[type]);
+}
+
 /**
  * Resolve a locale-aware config value given an explicit language.
  * Shared by server components (via their `locale` prop) and client components.
