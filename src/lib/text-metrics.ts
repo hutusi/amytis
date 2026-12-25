@@ -108,6 +108,21 @@ function stripWikilinkSyntax(text: string): string {
     .replace(/\[\[([^\]]+?)\]\]/g, '$1');
 }
 
+// Stand-ins for the brackets of a tag quoted as inline code, so generateExcerpt
+// can strip real tags around it. Unicode noncharacters: never in anyone's text.
+const QUOTED_TAG_OPEN = '\uFDD0';
+const QUOTED_TAG_CLOSE = '\uFDD1';
+// A tag name, then its end or its attributes: not the address in `<https://…>`.
+const QUOTED_TAG_RE = /<(\/?[a-zA-Z][\w:-]*(?:\s[^<>]*)?\/?)>/g;
+
+/** The text of a `code` span, unwrapped, with the tags it quotes out of the tag stripper's reach. */
+function unwrapInlineCode(span: string, code: string): string {
+  // A code span ends with its paragraph: this is text between two stray
+  // backticks, and its tags are markup.
+  if (/\n\s*\n/.test(code)) return code;
+  return code.replace(QUOTED_TAG_RE, `${QUOTED_TAG_OPEN}$1${QUOTED_TAG_CLOSE}`);
+}
+
 export function generateExcerpt(content: string): string {
   let plain = content.replace(/^#+\s+/gm, '');
   plain = plain.replace(FENCED_CODE_BLOCK_RE, '');
@@ -117,7 +132,7 @@ export function generateExcerpt(content: string): string {
   plain = stripWikilinkSyntax(plain);
   // Unwrap inline code BEFORE stripping tags: `<br>` must not become a
   // dangling backtick pair once the tag inside it is deleted.
-  plain = plain.replace(/`([^`]+)`/g, '$1');
+  plain = plain.replace(/`([^`]+)`/g, unwrapInlineCode);
   // Raw HTML/JSX tags (custom elements like <rss-feed …/> included).
   plain = plain.replace(/<\/?[a-zA-Z][^>]*>/g, '');
   plain = plain.replace(/!\[[^\]]*\]\([^)]+\)/g, '');
@@ -126,6 +141,7 @@ export function generateExcerpt(content: string): string {
   plain = plain.replace(/^>\s+/gm, '');
   // GitHub alert markers survive the blockquote strip above ("> [!NOTE]").
   plain = plain.replace(/\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*/gi, '');
+  plain = plain.replaceAll(QUOTED_TAG_OPEN, '<').replaceAll(QUOTED_TAG_CLOSE, '>');
   plain = plain.replace(/\s+/g, ' ').trim();
 
   if (plain.length <= 160) {

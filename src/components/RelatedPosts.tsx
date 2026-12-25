@@ -17,10 +17,14 @@ export default function RelatedPosts({ posts, locale }: { posts: PostData[]; loc
             <article className="ink-card flex flex-col h-full p-5 transition-colors group-hover:border-accent/30">
                <div className="text-xs font-sans text-muted mb-2 flex items-center gap-2">
                  <time className="font-mono">{post.date}</time>
-                 <MetaDot />
-                 <span className="uppercase tracking-widest text-[0.6rem] font-semibold text-accent/80">
-                   {categoryLabel(post.category, locale)}
-                 </span>
+                 {categoryLabel(post.category) && (
+                   <>
+                     <MetaDot />
+                     <span className="uppercase tracking-widest text-[0.6rem] font-semibold text-accent/80">
+                       {categoryLabel(post.category)}
+                     </span>
+                   </>
+                 )}
                </div>
                <h4 className="text-lg font-serif font-bold text-heading group-hover:text-accent transition-colors duration-200 mb-2 line-clamp-2">
                  {post.title}

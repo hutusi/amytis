@@ -9,8 +9,8 @@ export type { Heading };
 
 /**
  * The category a post gets when its frontmatter names none. It is stored as
- * this English sentinel in every tree; pages show it through
- * `categoryLabel()` so a locale tree reads it in its own language.
+ * this English sentinel in every tree; pages show categories through
+ * `categoryLabel()`, which leaves this one out.
  */
 export const DEFAULT_CATEGORY = 'Uncategorized';
 

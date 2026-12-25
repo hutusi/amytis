@@ -43,11 +43,11 @@ export default function PostList({
           />
 
           {/* Content card */}
-          <div className={cn('ink-card overflow-hidden transition-all duration-300', CARD_HOVER, 'h-32 sm:h-auto')}>
-            <div className="flex flex-row h-full">
+          <div className={cn('ink-card overflow-hidden transition-all duration-300', CARD_HOVER, 'grid grid-cols-1 min-h-32 sm:min-h-0')}>
+            <div className="flex flex-row">
               {/* Thumbnail */}
               <div className="relative w-32 sm:w-48 flex-shrink-0 overflow-hidden bg-surface-soft">
-                <IntentLink href={getPostUrl(post)} className="relative z-10 block h-full w-full" tabIndex={-1} aria-hidden>
+                <IntentLink href={getPostUrl(post)} className="absolute inset-0 z-10 block h-full w-full sm:relative" tabIndex={-1} aria-hidden>
                   <CoverImage
                     src={post.coverImage}
                     title={post.title}
@@ -61,10 +61,10 @@ export default function PostList({
               {/* Content */}
               <div className="flex-1 p-4 sm:p-6 flex flex-col overflow-hidden">
                 {/* Meta info */}
-                <div className="flex items-center gap-x-2 text-xs font-mono text-muted mb-2 sm:mb-3 overflow-hidden">
-                  {post.category && (
+                <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-1 text-xs font-mono text-muted mb-2 sm:mb-3">
+                  {categoryLabel(post.category) && (
                     <>
-                      <span className="text-accent uppercase tracking-wider truncate max-w-[4rem]">{categoryLabel(post.category, locale)}</span>
+                      <span className="text-accent uppercase tracking-wider break-words min-w-0">{categoryLabel(post.category)}</span>
                       <span className="shrink-0">·</span>
                     </>
                   )}
@@ -78,26 +78,31 @@ export default function PostList({
                   )}
                 </div>
 
-                {/* Title */}
-                <h3 className="font-serif text-base sm:text-xl font-bold text-heading mb-1 sm:mb-2 leading-snug group-hover:text-accent transition-colors line-clamp-2">
-                  {post.title}
-                </h3>
+                {/* Phone cards are 8rem high and cut what doesn't fit, down to the
+                    card's edge. The limit is on this part, not on the card, so
+                    that only a category that wraps makes a card higher. */}
+                <div className="-mb-4 flex max-h-[5.375rem] flex-1 flex-col overflow-hidden pb-4 sm:contents">
+                  {/* Title */}
+                  <h3 className="font-serif text-base sm:text-xl font-bold text-heading mb-1 sm:mb-2 leading-snug group-hover:text-accent transition-colors line-clamp-2">
+                    {post.title}
+                  </h3>
 
-                {/* Excerpt */}
-                {showExcerpt && (post.subtitle || post.excerpt) && (
-                  <p className={`text-xs sm:text-sm text-muted leading-relaxed ${excerptLines === 1 ? 'line-clamp-1' : 'line-clamp-2 sm:mb-4'}`}>
-                    {post.subtitle || post.excerpt}
-                  </p>
-                )}
+                  {/* Excerpt */}
+                  {showExcerpt && (post.subtitle || post.excerpt) && (
+                    <p className={`text-xs sm:text-sm text-muted leading-relaxed ${excerptLines === 1 ? 'line-clamp-1' : 'line-clamp-2 sm:mb-4'}`}>
+                      {post.subtitle || post.excerpt}
+                    </p>
+                  )}
 
-                {/* Tags */}
-                {showTags && post.tags && post.tags.length > 0 && (
-                  <div className="mt-auto flex flex-wrap gap-2">
-                    {post.tags.slice(0, 3).map(tag => (
-                      <Tag key={tag} tag={tag} variant="pill" className="relative z-10" />
-                    ))}
-                  </div>
-                )}
+                  {/* Tags */}
+                  {showTags && post.tags && post.tags.length > 0 && (
+                    <div className="mt-auto flex flex-wrap gap-2">
+                      {post.tags.slice(0, 3).map(tag => (
+                        <Tag key={tag} tag={tag} variant="pill" className="relative z-10" />
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

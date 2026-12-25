@@ -65,8 +65,26 @@ describe("text metrics", () => {
       expect(generateExcerpt(text)).toBe("Before and after text");
     });
 
-    test("should not leave dangling backticks when inline code wraps a tag", () => {
-      expect(generateExcerpt("Use `<br>` here")).toBe("Use here");
+    test("should keep tags written as inline code, without the backticks", () => {
+      expect(generateExcerpt("Use `<br>` here")).toBe("Use <br> here");
+      expect(generateExcerpt("standard HTML `<iframe>`, `<video>`, and `<audio>` tags work"))
+        .toBe("standard HTML <iframe>, <video>, and <audio> tags work");
+      expect(generateExcerpt('`</details>`, `<img src="a.png" />` and `<my-element>`'))
+        .toBe('</details>, <img src="a.png" /> and <my-element>');
+      expect(generateExcerpt("用 `<video>` 标签播放视频")).toBe("用 <video> 标签播放视频");
+    });
+
+    test("should strip real tags next to quoted ones", () => {
+      expect(generateExcerpt("<p>The `<em>` tag is <em>nice</em></p>")).toBe("The <em> tag is nice");
+    });
+
+    test("should strip tags between stray backticks of two paragraphs", () => {
+      expect(generateExcerpt("A stray ` here\n\n<b>bold</b> and ` there")).not.toContain("<b>");
+    });
+
+    test("should count a quoted tag's brackets toward the length limit", () => {
+      const excerpt = generateExcerpt(`${"a".repeat(150)} \`<iframe>\` ${"b".repeat(50)}`);
+      expect(excerpt).toBe(`${"a".repeat(150)} <iframe> ...`.replace(" ...", "..."));
     });
   });
 

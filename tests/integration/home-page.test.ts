@@ -23,6 +23,10 @@ describe('home pages', () => {
   test('the default home shows flows, and each hero chip has its section', async () => {
     const html = await renderAsync(Home());
     expect(html).toContain('id="recent-flows"');
+    expect(html).toContain('Recent Flow');
+    expect(html).not.toContain('Recent Notes');
+    // The 2026-02-20 flow names tags in inline code: its excerpt keeps them.
+    expect(html).toContain('standard HTML &lt;iframe&gt;, &lt;video&gt;, and &lt;audio&gt; tags work');
     expect(html).toContain('href="#featured-posts"');
     expect(danglingFragments(html)).toEqual([]);
   });
@@ -46,8 +50,8 @@ describe('home pages', () => {
     expect(html).not.toContain('id="recent-flows"');
     expect(html).not.toContain('href="#recent-flows"');
     expect(danglingFragments(html)).toEqual([]);
-    // A post with no category (the i18n routing post) shows the default in Chinese.
-    expect(html).toContain('未分类');
+    // A post with no category (the i18n routing post) shows no label.
+    expect(html).not.toContain('未分类');
     expect(html).not.toContain('Uncategorized');
     // Every content link stays in the zh tree.
     const unprefixed = [...html.matchAll(/href="(\/(?:posts|series|books)[^"]*)"/g)].map((m) => m[1]);

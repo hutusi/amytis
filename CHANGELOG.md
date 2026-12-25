@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Category Names in Full**: cards on the home page and in post lists cut a category after a few letters ("ENGIN…"). They now show the whole name, and a long one wraps.
+- **No Label Without a Category**: a post with no category was labelled "Uncategorized" (未分类) on cards and above its title. It now has no label.
+- **"Recent Flow" on the Home Page**: the English heading over the latest flows was "Recent Notes", though notes are a different kind of page. A site that renames the feature in `features.flow.name` now sees its own name there too.
+- **Excerpts Keep Tag Names**: a tag written as inline code vanished from generated excerpts, so "standard HTML `<iframe>`, `<video>`, and `<audio>` tags" became "standard HTML , , and tags". It now stays, on cards, in descriptions and in feeds, where RSS descriptions are now escaped as HTML.
+
 ## [2.5.0] - 2026-12-25
 
 ### Upgrading from 2.4.0

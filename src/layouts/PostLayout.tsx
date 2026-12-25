@@ -74,10 +74,14 @@ export default function PostLayout({ post, locale, relatedPosts, seriesPosts, se
       {/* Meta row stays out of search excerpts; the date meta inside is
           still captured (data-pagefind-ignore's default keeps metadata). */}
       <div data-pagefind-ignore className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-sans text-muted mb-6">
-        <span className="uppercase tracking-widest font-semibold text-accent">
-          {categoryLabel(post.category, locale)}
-        </span>
-        <span className="w-1 h-1 rounded-full bg-surface-raised" />
+        {categoryLabel(post.category) && (
+          <>
+            <span className="uppercase tracking-widest font-semibold text-accent">
+              {categoryLabel(post.category)}
+            </span>
+            <span className="w-1 h-1 rounded-full bg-surface-raised" />
+          </>
+        )}
         <time className="font-mono" dateTime={post.date} data-pagefind-meta="date[datetime]">{post.date}</time>
         <span className="w-1 h-1 rounded-full bg-surface-raised" />
         <span className="font-mono">

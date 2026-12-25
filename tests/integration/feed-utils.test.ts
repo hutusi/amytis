@@ -570,6 +570,14 @@ describe("Integration: feedId overrides", () => {
     }
   });
 
+  test("an excerpt that quotes a tag is escaped where readers parse HTML", () => {
+    // RSS descriptions are HTML: a bare <iframe> would swallow what follows.
+    const quoting = item({ excerpt: "Use <iframe> & friends" });
+    expect(rssItemXml(quoting, false)).toContain("<description><![CDATA[Use &lt;iframe&gt; &amp; friends]]></description>");
+    // An Atom summary without a type is plain text.
+    expect(atomEntryXml(quoting, false)).toContain("<summary><![CDATA[Use <iframe> & friends]]></summary>");
+  });
+
   test("an override becomes the guid/id (not a permalink); the link stays the page", () => {
     const moved = item({ id: "https://example.com/posts/old-slug/" });
     const rss = rssItemXml(moved, false);
