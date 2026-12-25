@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Wiki Link Previews**: hovering over a wiki link, or focusing it with the keyboard, shows a small card with the linked page's type, title and excerpt. The mouse can move onto the card, and Escape closes it. It works in English and Chinese, in light and dark mode, and takes the colours of the immersive reader. Touch screens open the link as before.
+- **Connections on Notes**: a note's sidebar shows a small graph of the pages it links to and the pages that link to it, above its backlinks, with a link to the full graph. On phones it comes after the note. A note with many connections shows eight of them and the number of others. A note without any shows no graph, and one with `backlinks: false` shows only the pages it links to itself.
 
 ### Fixed
 - **Category Names in Full**: cards on the home page and in post lists cut a category after a few letters ("ENGIN…"). They now show the whole name, and a long one wraps.

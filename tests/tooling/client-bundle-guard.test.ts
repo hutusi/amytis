@@ -72,6 +72,13 @@ describe('client bundle guards', () => {
     }
   });
 
+  test("a note's connections are drawn without d3 or a client component", () => {
+    // d3 is most of /graph's 82KB, and the small graph is static markup.
+    const source = fs.readFileSync('src/components/Connections.tsx', 'utf8');
+    expect(source).not.toMatch(/^['"]use client['"]/m);
+    expect(staticValueImports(source).filter((spec) => /d3|KnowledgeGraph/.test(spec))).toEqual([]);
+  });
+
   test('the import scan sees value imports and skips type-only ones', () => {
     expect(staticValueImports(`import SearchPanel from '@/components/SearchPanel';`)).toEqual(['@/components/SearchPanel']);
     expect(staticValueImports(`import { usePagefind } from '@/hooks/usePagefind';`)).toEqual(['@/hooks/usePagefind']);

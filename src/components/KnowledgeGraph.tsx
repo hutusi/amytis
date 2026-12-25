@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import * as d3 from 'd3';
 import { useLanguage } from '@/components/LanguageProvider';
-import { GRAPH_PLACEHOLDER } from '@/lib/ui-classes';
+import { GRAPH_PLACEHOLDER, NODE_COLORS } from '@/lib/ui-classes';
 import type { TranslationKey } from '@/i18n/translations';
 
 // Reactive mobile detection via useSyncExternalStore (avoids setState-in-effect lint rule)
@@ -47,13 +47,6 @@ interface GraphData {
   nodes: GraphNode[];
   edges: GraphEdge[];
 }
-
-const NODE_COLORS: Record<string, string> = {
-  note: 'var(--accent)',
-  post: '#2563eb',
-  flow: '#f59e0b',
-  series: '#10b981',
-};
 
 const TYPE_FILTERS = ['note', 'post', 'flow', 'series'] as const;
 

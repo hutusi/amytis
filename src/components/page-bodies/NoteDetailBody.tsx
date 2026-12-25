@@ -1,4 +1,4 @@
-import { buildSlugRegistry, getBacklinks } from '@/lib/content/discovery';
+import { buildSlugRegistry, getBacklinks, getConnections } from '@/lib/content/discovery';
 import { getNoteBySlug, getAdjacentNotes } from '@/lib/content/notes';
 import { notFound } from 'next/navigation';
 import { getTranslator } from '@/lib/i18n';
@@ -8,6 +8,7 @@ import NoteSidebar from '@/components/NoteSidebar';
 import Tag from '@/components/Tag';
 import ShareBar from '@/components/ShareBar';
 import Backlinks from '@/components/Backlinks';
+import Connections from '@/components/Connections';
 import Comments from '@/components/Comments';
 import { resolveCommentable } from '@/lib/comments';
 import Link from 'next/link';
@@ -36,7 +37,9 @@ export default function NoteDetailBody({ locale, noteSlug }: NoteDetailBodyProps
 
   const showToc = note.toc !== false && note.headings.length > 0;
   const visibleBacklinks = note.backlinks !== false ? backlinks : [];
-  const showSidebar = showToc || visibleBacklinks.length > 0;
+  const connections = getConnections(notePath, locale, { incoming: note.backlinks !== false });
+  const hasConnections = connections.pages.length > 0;
+  const showSidebar = showToc || hasConnections || visibleBacklinks.length > 0;
   const noteUrl = absoluteUrl(notePath);
 
   const trail = [{ label: t('notes'), href: localizeUrl(getNotesListUrl(), locale) }, { label: note.title }];
@@ -57,6 +60,7 @@ export default function NoteDetailBody({ locale, noteSlug }: NoteDetailBodyProps
             headings={note.headings}
             showToc={showToc}
             backlinks={visibleBacklinks}
+            connections={hasConnections ? <Connections connections={connections} locale={locale} /> : undefined}
             breadcrumb={breadcrumb}
           />
         )}
@@ -88,9 +92,10 @@ export default function NoteDetailBody({ locale, noteSlug }: NoteDetailBodyProps
             <MarkdownRenderer content={note.content} slug={`notes/${note.slug}`} slugRegistry={slugRegistry} locale={locale} />
           </div>
 
-          {/* Below lg the sidebar is hidden, so backlinks follow the note body. */}
-          {visibleBacklinks.length > 0 && (
+          {/* Below lg the sidebar is hidden, so its links follow the note body. */}
+          {(hasConnections || visibleBacklinks.length > 0) && (
             <div className="lg:hidden">
+              {hasConnections && <Connections connections={connections} locale={locale} variant="section" />}
               <Backlinks backlinks={visibleBacklinks} locale={locale} />
             </div>
           )}

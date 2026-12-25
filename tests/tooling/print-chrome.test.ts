@@ -20,6 +20,7 @@ const PRINT_HIDDEN = [
   'src/components/PrevNextNav.tsx',
   'src/components/RelatedPosts.tsx',
   'src/components/Backlinks.tsx',
+  'src/components/Connections.tsx',
   'src/components/ExternalLinks.tsx',
   'src/components/CodeBlockToolbar.tsx',
   'src/components/ImmersiveToggleButton.tsx',

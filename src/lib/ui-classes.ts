@@ -35,6 +35,17 @@ export const COVER_ZOOM_SLOW =
 export const GRAPH_PLACEHOLDER = 'flex min-h-[642px] items-center justify-center';
 
 /**
+ * A page's dot by its type, in the knowledge graph and in the small graph of a
+ * note's connections. Kept here for the same reason: no d3.
+ */
+export const NODE_COLORS: Record<string, string> = {
+  note: 'var(--accent)',
+  post: '#2563eb',
+  flow: '#f59e0b',
+  series: '#10b981',
+};
+
+/**
  * One slide of a `:::slides` deck: a full-width snap point in the deck's
  * horizontal track (remark-slide-deck stamps it on each slide wrapper).
  * `snap-always` stops a fast swipe from skipping slides; in print the track

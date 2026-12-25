@@ -217,6 +217,7 @@ Post & series surfaces:
 Notes & flows:
 
 - `NoteSidebar`, `TagContentTabs`
+- `Connections` (server) — the small graph of a note's neighbours, in `NoteSidebar` and, below `lg`, after the note. Data from `getConnections`; `layoutConnections` gives each label its own space, so neither a long title nor many links can overlap. Static SVG and links, no d3. The dots' colours (`NODE_COLORS` in `ui-classes.ts`) are the knowledge graph's.
 - `FlowCalendarSidebar` — calendar sidebar with date navigation, browse panel, clickable tag filters
 - `FlowTimelineEntry` — individual flow entry in timeline list
 - `FlowStream` — month-grouped full-content card feed on the flow index (server)
@@ -253,7 +254,7 @@ types → io/cache → series-metadata → parse → posts → series → {relat
 - `series.ts` — `getSeriesData`, `getSeriesPosts`, `getAllSeries`, `getFeaturedSeries`, `getSeriesLatestPostDate`, `resolveSeriesAuthors`, and the collection queries (`getSeriesLandingPosts`, `getCollectionPosts`, `getCollectionsForPost`). Collections live here, not in their own module: a collection IS a series folder (`type: collection`), and splitting them would create an import cycle.
 - `books.ts` / `flows.ts` / `notes.ts` — self-contained leaf domains (schema + discovery + queries each).
 - `related.ts` — `getRelatedPosts`, `getAdjacentPosts` (series-aware adjacency).
-- `discovery.ts` — cross-content aggregates: `getAllTags`, `buildSlugRegistry` (wikilink targets, with the title and excerpt their preview shows), `getBacklinks`. Which `[[links]]` a document contains is decided by `findWikilinks` in `src/lib/wikilinks.ts`, shared with the knowledge graph. It runs `MarkdownRenderer`'s remark plugins, so add a new one to both; `wikilinks.test.tsx` compares it with the rendered page. Backlink quotes are cut from the text it returns, not from the Markdown source; given the slug registry, it labels each link as the page does (`wikilinkLabel`).
+- `discovery.ts` — cross-content aggregates: `getAllTags`, `buildSlugRegistry` (wikilink targets, with the title and excerpt their preview shows), `getBacklinks`, `getConnections` (both directions of the same index). Which `[[links]]` a document contains is decided by `findWikilinks` in `src/lib/wikilinks.ts`, shared with the knowledge graph. It runs `MarkdownRenderer`'s remark plugins, so add a new one to both; `wikilinks.test.tsx` compares it with the rendered page. Backlink quotes are cut from the text it returns, not from the Markdown source; given the slug registry, it labels each link as the page does (`wikilinkLabel`).
 - Text metrics: `src/lib/text-metrics.ts` owns reading-time, word-count, excerpt, and heading extraction for **all** formats. The Markdown pipeline, the JS rST fallback (`rst.ts`), and the Python rST renderer (`rst-renderer.ts`, via the `…FromText` plain-text variants) share its tokenizer and pacing constants, so the metrics can never disagree across pipelines.
 
 ## Feeds
