@@ -19,6 +19,7 @@ export const MAX_CONNECTIONS = 8;
 const WIDTH = 264;
 const CENTER_X = WIDTH / 2;
 const EDGE_TO_DOT = 27; // a label's line, then half a dot
+const DOT_REACH = 12; // the part of a dot's link beyond the dot's middle
 const DOT_TO_CENTER = 48;
 const DOT_TO_DOT = 44; // room for a label between two rows
 
@@ -136,22 +137,28 @@ export default function Connections({ connections, locale, variant = 'sidebar' }
             const before = (x - from) / (to - from);
             return (
               <li key={page.url}>
+                {/* The link is as large as its label's space and its dot, though only
+                    those two take the mouse: keyboard focus scrolls a link into view,
+                    and can't do that for one without a size. */}
                 <IntentLink
                   href={page.url}
                   title={`${contentTypeLabel(page.type, locale)}: ${page.title}`}
-                  className="group pointer-events-none text-muted no-underline outline-none transition-colors hover:text-accent focus-visible:text-accent"
+                  className="group pointer-events-none absolute text-muted no-underline outline-none transition-colors hover:text-accent focus-visible:text-accent"
+                  style={{
+                    left: percent(from),
+                    width: percent(to - from),
+                    top: y - (above ? EDGE_TO_DOT : DOT_REACH),
+                    height: EDGE_TO_DOT + DOT_REACH,
+                  }}
                 >
-                  <span
-                    className="absolute flex px-1"
-                    style={{ left: percent(from), width: percent(to - from), top: above ? y - EDGE_TO_DOT : y + EDGE_TO_DOT - 16 }}
-                  >
+                  <span className={`absolute inset-x-0 flex px-1 ${above ? 'top-0' : 'bottom-0'}`}>
                     <span style={{ flex: `${before} 1 0` }} />
                     <span className="pointer-events-auto min-w-0 truncate rounded-sm bg-background outline-accent group-focus-visible:outline-2">{text}</span>
                     <span style={{ flex: `${1 - before} 1 0` }} />
                   </span>
                   <span
                     className="pointer-events-auto absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center"
-                    style={{ left: percent(x), top: y }}
+                    style={{ left: `${before * 100}%`, top: above ? EDGE_TO_DOT : DOT_REACH }}
                   >
                     <span
                       className={`rounded-full transition-transform group-hover:scale-125 group-focus-visible:scale-125 ${page.type === 'note' ? 'size-3.5' : 'size-3'}`}

@@ -84,6 +84,8 @@ describe('the graph', () => {
     expect(html).toContain('Page 0 &lt;b&gt;');
     expect(html.match(/<path /g)).toHaveLength(count);
     expect(html).not.toContain('more');
+    // Each has a size, or keyboard focus wouldn't scroll to it (tests/e2e/desktop/connections.spec.ts).
+    expect(html.match(/<a [^>]*style="[^"]*width:[^"]*height:/g)).toHaveLength(count);
   });
 
   test('20 connections show the first ones and link to the rest', async () => {

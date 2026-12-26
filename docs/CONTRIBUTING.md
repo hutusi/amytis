@@ -282,7 +282,7 @@ bunx playwright show-report                         # Open HTML report
 
 Tests cover: no horizontal overflow, navigation (hamburger on phones, desktop nav on tablets), mobile menu open/close, touch target sizing (≥44px), post sidebar visibility, scroll lock, font sizes, image overflow, and post cards that cut no title.
 
-The `Desktop Chrome` project covers what the DOM tests can't see, as happy-dom has no layout: an image that must not outlive its page.
+The `Desktop Chrome` project covers what the DOM tests can't see, as happy-dom has no layout: an image that must not outlive its page, and graph links that the keyboard must bring into view.
 
 ## Building
 
