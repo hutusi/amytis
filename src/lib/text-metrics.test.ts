@@ -74,6 +74,12 @@ describe("text metrics", () => {
       expect(generateExcerpt("用 `<video>` 标签播放视频")).toBe("用 <video> 标签播放视频");
     });
 
+    test("should keep the attributes of quoted tags as written", () => {
+      expect(generateExcerpt('Use `<img src="foo_bar.png" alt="__a__" />` here')).toBe('Use <img src="foo_bar.png" alt="__a__" /> here');
+      expect(generateExcerpt('**Set** `<span data-value="*">` or `<a href="$1" title="[b](c)">`, _please_'))
+        .toBe('Set <span data-value="*"> or <a href="$1" title="[b](c)">, please');
+    });
+
     test("should strip real tags next to quoted ones", () => {
       expect(generateExcerpt("<p>The `<em>` tag is <em>nice</em></p>")).toBe("The <em> tag is nice");
     });
