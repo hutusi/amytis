@@ -10,6 +10,8 @@ import type { SlugRegistryEntry } from '@/lib/content/discovery';
 
 const preview = { label: 'Note', title: 'Zettelkasten', excerpt: 'A slip box of <linked> notes.' };
 const card = () => screen.queryByRole('tooltip');
+// To wait on, instead of the card itself: a failed expect prints its element, which takes seconds.
+const isOpen = () => card() !== null;
 // The card's code loads on first use, which can take a while on a busy machine.
 const until = (check: () => void) => waitFor(check, { timeout: 4000 });
 const settle = (ms = 220) => act(() => new Promise<void>(resolve => { setTimeout(resolve, ms); }));
@@ -52,13 +54,13 @@ describe('wiki link preview', () => {
     const link = renderLink();
     hover(link);
     expect(card()).toBeNull(); // not while the mouse only crosses the link
-    await until(() => expect(card()).not.toBeNull());
+    await until(() => expect(isOpen()).toBe(true));
     expect(card()!.textContent).toBe('NoteZettelkastenA slip box of <linked> notes.');
     expect(link.getAttribute('aria-describedby')).toBe(card()!.id);
     // Outside the paragraph, which could clip it.
     expect(card()!.parentElement).toBe(document.body);
     unhover(link);
-    await until(() => expect(card()).toBeNull());
+    await until(() => expect(isOpen()).toBe(false));
   });
 
   test('a mouse that only crosses the link opens nothing', async () => {
@@ -72,26 +74,26 @@ describe('wiki link preview', () => {
   test('stays open while the mouse is on the card', async () => {
     const link = renderLink();
     hover(link);
-    await until(() => expect(card()).not.toBeNull());
+    await until(() => expect(isOpen()).toBe(true));
     unhover(link);
     hover(card()!);
     await settle();
     expect(card()).not.toBeNull();
     unhover(card()!);
-    await until(() => expect(card()).toBeNull());
+    await until(() => expect(isOpen()).toBe(false));
   });
 
   test('keyboard focus opens the card, and moving on closes it', async () => {
     const link = renderLink();
     act(() => link.focus());
-    await until(() => expect(card()).not.toBeNull());
+    await until(() => expect(isOpen()).toBe(true));
     // A mouse that comes and goes doesn't close what the keyboard opened.
     hover(link);
     unhover(link);
     await settle();
     expect(card()).not.toBeNull();
     act(() => screen.getByRole('button').focus());
-    await until(() => expect(card()).toBeNull());
+    await until(() => expect(isOpen()).toBe(false));
   });
 
   test('focus that a click leaves behind opens nothing', async () => {
@@ -120,7 +122,7 @@ describe('wiki link preview', () => {
     try {
       const link = renderLink();
       hover(link);
-      await until(() => expect(card()).not.toBeNull());
+      await until(() => expect(isOpen()).toBe(true));
       fireEvent.keyDown(link, { key: 'a' });
       expect(reader).toHaveBeenCalledTimes(1);
       fireEvent.keyDown(link, { key: 'Escape' });
@@ -136,7 +138,7 @@ describe('wiki link preview', () => {
   test('closes when the focus goes somewhere else, such as the search dialog', async () => {
     const link = renderLink();
     hover(link);
-    await until(() => expect(card()).not.toBeNull());
+    await until(() => expect(isOpen()).toBe(true));
     act(() => screen.getByRole('button').focus());
     expect(card()).toBeNull();
   });
@@ -174,7 +176,7 @@ describe('wiki link preview', () => {
     const page = document.documentElement as { clientWidth?: number };
     Object.defineProperty(page, 'clientWidth', { configurable: true, value: 1280 }); // happy-dom has no layout
     fireEvent.pointerEnter(link, { pointerType: 'mouse', clientY: 140 });
-    await until(() => expect(card()).not.toBeNull());
+    await until(() => expect(isOpen()).toBe(true));
     expect([card()!.style.left, card()!.style.top]).toEqual(['40px', '160px']);
     delete page.clientWidth;
     const opened = card()!;
