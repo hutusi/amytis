@@ -29,6 +29,9 @@ async function open(img: Element): Promise<HTMLDialogElement> {
   }, { timeout: 4000 });
 }
 
+/** Before saying that nothing opened: a dialog shows a moment after its click, loaded or not. */
+const settle = () => act(() => new Promise<void>(resolve => { setTimeout(resolve, 50); }));
+
 /** A content image as the renderers emit it, optionally inside a wrapper. */
 function contentImage(wrapper?: string, attrs = 'data-zoomable="true"'): HTMLImageElement {
   const host = document.createElement('div');
@@ -45,10 +48,11 @@ beforeAll(async () => {
 });
 
 describe('ImageZoom', () => {
-  test('nothing is on the page until an image is opened', () => {
+  test('nothing is on the page until an image is opened', async () => {
     renderZoom();
     const img = contentImage();
     fireEvent.pointerOver(img);
+    await settle();
     expect(zoomDialog()).toBeNull();
   });
 
@@ -92,13 +96,12 @@ describe('ImageZoom', () => {
 
   test('linked, diagram, unmarked and modified clicks are left alone', async () => {
     renderZoom();
-    // Load the dialog first, so that a click that opened one would show it.
-    fireEvent.click(await open(contentImage()));
     fireEvent.click(contentImage('<a href="/elsewhere/">IMG</a>'));
     fireEvent.click(contentImage('<div class="mermaid">IMG</div>'));
     fireEvent.click(contentImage(undefined, ''));
     fireEvent.click(contentImage(), { ctrlKey: true });
     fireEvent.click(contentImage(), { button: 1 });
+    await settle();
     expect(zoomDialog()).toBeNull();
   });
 
@@ -142,7 +145,7 @@ describe('ImageZoom', () => {
       img.click();
       rerender(onPage('/posts/'));
     });
-    await act(() => new Promise<void>(resolve => { setTimeout(resolve, 50); }));
+    await settle();
     expect(zoomDialog()).toBeNull();
   });
 
