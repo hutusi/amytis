@@ -11,6 +11,7 @@ import GithubAlert from '@/components/GithubAlert';
 import SlideDeck from '@/components/SlideDeck';
 import EmbedControls from '@/components/EmbedControls';
 import ExternalLinkIcon from '@/components/ExternalLinkIcon';
+import WikilinkPreview from '@/components/WikilinkPreview';
 import { shouldBypassImageOptimization } from '@/lib/image-utils';
 import { HEADING_ANCHOR_CLASS } from '@/lib/rehype-heading-anchors';
 import { isGeneratedKatexSpan } from '@/lib/rehype-katex-provenance';
@@ -96,6 +97,21 @@ const ELEMENTS: Components = {
     }
     // Preserve wikilink classes injected by remark-wikilinks — they have their own CSS styling
     if (className?.includes('wikilink')) {
+      const { 'data-preview-label': label, 'data-preview-title': title, 'data-preview-excerpt': excerpt, ...attributes } = rest as Record<string, unknown>;
+      if (typeof label === 'string' && typeof title === 'string') {
+        return (
+          <WikilinkPreview
+            {...attributes}
+            href={href}
+            target={target}
+            rel={rel}
+            className={className}
+            preview={{ label, title, excerpt: typeof excerpt === 'string' ? excerpt : undefined }}
+          >
+            {children}
+          </WikilinkPreview>
+        );
+      }
       return <a {...rest} href={href} target={target} rel={rel} className={className}>{children}</a>;
     }
     const linkClass = "text-accent no-underline hover:underline transition-colors duration-200";

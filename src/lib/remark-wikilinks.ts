@@ -5,6 +5,12 @@ import { wikilinkLabel, wikilinkPattern } from './wikilinks';
 
 interface WikilinksOptions {
   slugRegistry: Map<string, SlugRegistryEntry>;
+  /**
+   * Names a page's type for the preview card. With it, each link carries what
+   * its card shows, as `data-preview-*` for the `a` override to take off again.
+   * Feeds leave it out: a reader app has no use for the attributes.
+   */
+  previewLabel?: (type: SlugRegistryEntry['type']) => string;
 }
 
 // The nodes below are emitted as raw `html` and pass through rehypeRaw
@@ -18,7 +24,13 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export default function remarkWikilinks({ slugRegistry }: WikilinksOptions) {
+export default function remarkWikilinks({ slugRegistry, previewLabel }: WikilinksOptions) {
+  const previewAttributes = ({ type, title, excerpt }: SlugRegistryEntry): string => {
+    if (!previewLabel) return '';
+    const attributes = { label: previewLabel(type), title, excerpt: excerpt?.trim() };
+    return Object.entries(attributes).map(([name, value]) => value ? ` data-preview-${name}="${escapeHtml(value)}"` : '').join('');
+  };
+
   return (tree: Root) => {
     visit(tree, 'text', (node: Text, index: number | undefined, parent: Parent | undefined) => {
       if (!parent || index === undefined) return;
@@ -44,7 +56,7 @@ export default function remarkWikilinks({ slugRegistry }: WikilinksOptions) {
         if (entry) {
           newNodes.push({
             type: 'html',
-            value: `<a href="${escapeHtml(entry.url)}" class="wikilink wikilink--resolved wikilink--${entry.type}">${escapeHtml(display)}</a>`,
+            value: `<a href="${escapeHtml(entry.url)}" class="wikilink wikilink--resolved wikilink--${entry.type}"${previewAttributes(entry)}>${escapeHtml(display)}</a>`,
           });
         } else {
           newNodes.push({

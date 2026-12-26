@@ -14,7 +14,7 @@ Notes are atomic units of knowledge. Unlike posts, which are often time-bound ar
   title: "Zettelkasten Method"
   tags: ["pkm", "productivity"]
   aliases: ["zettelkasten", "slip-box"] # Alternative names for wiki-linking
-  backlinks: true # Show backlinks (default: true)
+  backlinks: true # Show backlinks, here and in the note's connections (default: true)
   ---
   ```
 
@@ -27,9 +27,12 @@ You can link between any content (Posts, Notes, Flows) using double-bracket synt
   - If a slug matches a Note, it links to `/notes/[slug]`
   - If it matches a Post, it links to `/posts/[slug]`
   - If it matches a Flow date slug, it links to `/flows/YYYY/MM/DD`
+- **Preview:** Hovering over a wiki-link, or focusing it with the keyboard, shows a card with the page's type, title and excerpt. The excerpt is the page's own `excerpt`, or else the start of its text. On touch screens a tap opens the link.
 
 ### 3. Backlinks
 Every Note automatically generates a "Linked References" section, shown in the sidebar on desktop and below the article on small screens. This lists every other page that links *to* the current note, along with a context snippet showing how it was referenced. A link written with one of the note's `aliases` counts; a `[[link]]` shown inside code does not.
+
+Above the backlinks, a small **Connections** graph shows the pages one link away, in either direction, and the links among them. It shows at most eight: pages linked both ways first, then those the note links to. "Full graph" opens the whole network. With `backlinks: false` it shows only the pages the note links to itself.
 
 ### 4. Knowledge Graph
 The `/graph` route visualizes your entire digital garden as an interactive network graph.

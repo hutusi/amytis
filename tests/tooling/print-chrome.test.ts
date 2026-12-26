@@ -20,17 +20,19 @@ const PRINT_HIDDEN = [
   'src/components/PrevNextNav.tsx',
   'src/components/RelatedPosts.tsx',
   'src/components/Backlinks.tsx',
+  'src/components/Connections.tsx',
   'src/components/ExternalLinks.tsx',
   'src/components/CodeBlockToolbar.tsx',
   'src/components/ImmersiveToggleButton.tsx',
   'src/components/ImmersiveReaderTopBar.tsx',
-  'src/components/BrowserDetectionBanner.tsx',
+  'src/components/OutdatedBrowserNotice.tsx',
   'src/components/ExternalLinkIcon.tsx',
   'src/components/BackToTop.tsx',
-  'src/components/ImageZoom.tsx',
+  'src/components/ImageZoomDialog.tsx',
   'src/components/Breadcrumbs.tsx',
   'src/components/Search.tsx',
   'src/components/SlideDeckRuntime.tsx',
+  'src/components/WikilinkCard.tsx',
 ];
 
 describe('print hides page chrome', () => {

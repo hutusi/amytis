@@ -75,10 +75,10 @@ export default function SeriesCatalog({ posts, locale, startIndex = 0, totalPost
                       <span>{post.date}</span>
                       <span className="hidden sm:inline">•</span>
                       <span className="text-accent/80">{post.readingMinutes} {t('reading_time')}</span>
-                      {post.category && (
+                      {categoryLabel(post.category) && (
                         <>
                           <span className="hidden sm:inline">•</span>
-                          <span className="uppercase tracking-wider">{categoryLabel(post.category, locale)}</span>
+                          <span className="uppercase tracking-wider">{categoryLabel(post.category)}</span>
                         </>
                       )}
                     </div>

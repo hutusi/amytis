@@ -236,6 +236,8 @@ const escapeCdata = (v: string) => stripXmlIllegal(v).replace(/]]>/g, ']]]]><![C
 /**
  * One RSS <item>. The <guid> is the item's permanent id; it is a permalink
  * only while it still is the page URL (a `feedId` override is opaque).
+ * Readers parse <description> as HTML, so the excerpt, plain text that may
+ * quote a tag, is escaped. Atom's <summary> is text unless typed otherwise.
  */
 export function rssItemXml(item: FeedItem, fullContent: boolean): string {
   const fullContentXml = fullContent
@@ -251,7 +253,7 @@ export function rssItemXml(item: FeedItem, fullContent: boolean): string {
           <link>${escapeXml(item.url)}</link>
           <guid isPermaLink="${isPermaLink}">${escapeXml(item.id)}</guid>
           <pubDate>${item.date.toUTCString()}</pubDate>
-          <description><![CDATA[${escapeCdata(item.excerpt)}]]></description>${fullContentXml}${authorsXml}
+          <description><![CDATA[${escapeCdata(escapeHtmlText(item.excerpt))}]]></description>${fullContentXml}${authorsXml}
           ${item.tags.map((tag) => `<category><![CDATA[${escapeCdata(tag)}]]></category>`).join('')}
         </item>`;
 }

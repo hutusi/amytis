@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useId, useRef, useState } from 'react';
-import Link from 'next/link';
+import IntentLink from './IntentLink';
 
 export interface NavMenuItem {
   key: string;
@@ -102,9 +102,9 @@ export default function NavDropdown({
     >
       {href ? (
         <div className="flex items-center">
-          <Link href={href} className={TRIGGER_CLASS(active)}>
+          <IntentLink href={href} className={TRIGGER_CLASS(active)}>
             {label}
-          </Link>
+          </IntentLink>
           <button
             type="button"
             {...toggleProps}
@@ -135,7 +135,7 @@ export default function NavDropdown({
       >
         <div className="dropdown-panel p-2 flex flex-col gap-1 animate-slide-down">
           {items.map((item, index) => {
-            const ItemComp = item.external ? 'a' : Link;
+            const ItemComp = item.external ? 'a' : IntentLink;
             const itemProps = item.external
               ? { target: '_blank', rel: 'noopener noreferrer' }
               : {};
@@ -156,9 +156,9 @@ export default function NavDropdown({
           {footer && (
             <>
               <div className="h-px bg-surface-soft my-1"></div>
-              <Link href={footer.href} className="dropdown-item-footer" onClick={() => setOpen(false)}>
+              <IntentLink href={footer.href} className="dropdown-item-footer" onClick={() => setOpen(false)}>
                 {footer.label}
-              </Link>
+              </IntentLink>
             </>
           )}
         </div>

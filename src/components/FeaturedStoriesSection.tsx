@@ -17,6 +17,7 @@ export interface FeaturedPost {
   subtitle?: string;
   excerpt: string;
   date: string;
+  /** As categoryLabel() gives it: empty when the post has none. */
   category: string;
   readingMinutes: number;
   coverImage?: string;
@@ -111,24 +112,33 @@ export default function FeaturedStoriesSection({ allFeatured, maxItems, order = 
         {/* Hero card — full image with obi (belly band) text overlay */}
         <div className={secondary.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
           <IntentLink href={getPostUrl({ ...hero, locale })} className={`group block no-underline${secondary.length > 0 ? ' h-full' : ''}`}>
-            <div className={`relative overflow-hidden rounded-2xl bg-surface-soft ${secondary.length > 0 ? 'aspect-[16/9] lg:aspect-auto lg:h-full' : 'aspect-[16/9]'}`}>
-              <CoverImage
-                src={hero.coverImage}
-                title={hero.title}
-                slug={hero.slug}
-                className={COVER_ZOOM_SLOW}
-                loading="eager"
-                // With secondary stories the hero is lg:col-span-7 (~60%);
-                // alone it spans the full 12-column row.
-                sizes={secondary.length > 0 ? '(min-width: 1024px) 60vw, 100vw' : '(min-width: 1200px) 1104px, 100vw'}
-              />
+            <div className={`relative grid grid-cols-1 overflow-hidden rounded-2xl bg-surface-soft ${secondary.length > 0 ? 'lg:h-full' : ''}`}>
+              {/* Holds the card at 16:9, in one cell with the text: on a narrow
+                  phone the text may be higher, and then the card grows. */}
+              <div className={`col-start-1 row-start-1 aspect-[16/9] ${secondary.length > 0 ? 'lg:hidden' : ''}`} />
+              <div className="absolute inset-0">
+                <CoverImage
+                  src={hero.coverImage}
+                  title={hero.title}
+                  slug={hero.slug}
+                  className={COVER_ZOOM_SLOW}
+                  loading="eager"
+                  // With secondary stories the hero is lg:col-span-7 (~60%);
+                  // alone it spans the full 12-column row.
+                  sizes={secondary.length > 0 ? '(min-width: 1024px) 60vw, 100vw' : '(min-width: 1200px) 1104px, 100vw'}
+                />
+              </div>
               {/* Gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
               {/* Obi text band */}
-              <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
-                <div className="flex items-center gap-2 text-xs font-mono text-white/60 mb-3 overflow-hidden">
-                  <span className="text-accent uppercase tracking-wider truncate min-w-0">{hero.category}</span>
-                  <span className="shrink-0">·</span>
+              <div className="relative col-start-1 row-start-1 min-w-0 self-end p-6 md:p-8">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-white/60 mb-3">
+                  {hero.category && (
+                    <>
+                      <span className="text-accent uppercase tracking-wider break-words min-w-0">{hero.category}</span>
+                      <span className="shrink-0">·</span>
+                    </>
+                  )}
                   <span className="shrink-0 whitespace-nowrap">{hero.readingMinutes} {t('reading_time')}</span>
                   <span className="shrink-0">·</span>
                   <span className="shrink-0 whitespace-nowrap">{hero.date}</span>
@@ -153,15 +163,19 @@ export default function FeaturedStoriesSection({ allFeatured, maxItems, order = 
               <IntentLink
                 key={getPostUrl(post)}
                 href={getPostUrl({ ...post, locale })}
-                className="group flex no-underline ink-card overflow-hidden hover:border-accent/30 hover:bg-surface-soft hover:shadow-md hover:shadow-accent/5 transition-all duration-300 h-32"
+                className="group flex no-underline ink-card overflow-hidden hover:border-accent/30 hover:bg-surface-soft hover:shadow-md hover:shadow-accent/5 transition-all duration-300 min-h-32"
               >
                 {/* Text content */}
                 <div className="flex-1 p-4 flex flex-col min-w-0">
-                  <div className="flex items-center gap-2 text-xs font-mono text-muted mb-2">
-                    <span className="text-accent uppercase tracking-wider truncate max-w-[4rem]">{post.category}</span>
-                    <span className="shrink-0 hidden sm:inline">·</span>
+                  <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-1 text-xs font-mono text-muted mb-2">
+                    {post.category && (
+                      <>
+                        <span className="text-accent uppercase tracking-wider break-words min-w-0">{post.category}</span>
+                        <span className="shrink-0">·</span>
+                      </>
+                    )}
                     <span className="shrink-0 hidden sm:inline">{post.readingMinutes} {t('reading_time')}</span>
-                    <span className="shrink-0">·</span>
+                    <span className="shrink-0 hidden sm:inline">·</span>
                     <span className="shrink-0">{post.date}</span>
                   </div>
                   <h4 className="font-serif font-bold text-heading group-hover:text-accent transition-colors line-clamp-2 text-base leading-snug">
@@ -175,13 +189,16 @@ export default function FeaturedStoriesSection({ allFeatured, maxItems, order = 
                 </div>
                 {/* Cover image — flush to right edge, full card height */}
                 <div className="relative w-32 flex-shrink-0 overflow-hidden bg-surface-soft">
-                  <CoverImage
-                    src={post.coverImage}
-                    title={post.title}
-                    slug={post.slug}
-                    className={COVER_ZOOM}
-                    sizes="128px"
-                  />
+                  {/* Out of the flow: only the text may make a card higher. */}
+                  <div className="absolute inset-0">
+                    <CoverImage
+                      src={post.coverImage}
+                      title={post.title}
+                      slug={post.slug}
+                      className={COVER_ZOOM}
+                      sizes="128px"
+                    />
+                  </div>
                 </div>
               </IntentLink>
             ))}

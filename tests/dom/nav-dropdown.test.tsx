@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import NavDropdown, { type NavMenuItem } from '@/components/NavDropdown';
 
 // Keyboard/touch accessibility of the desktop nav dropdown (WAI-ARIA
@@ -61,7 +61,7 @@ describe('NavDropdown (link trigger + disclosure button)', () => {
     const panel = getPanel(toggle);
 
     const firstItem = screen.getByRole('link', { name: 'Book A' });
-    firstItem.focus();
+    act(() => firstItem.focus());
     fireEvent.keyDown(firstItem, { key: 'Escape' });
 
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

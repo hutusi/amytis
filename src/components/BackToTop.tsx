@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LuArrowUp } from 'react-icons/lu';
 import { useLanguage } from '@/components/LanguageProvider';
 import { scrollBehavior } from '@/lib/scroll-utils';
 
@@ -72,7 +71,12 @@ export default function BackToTop() {
         visible ? 'opacity-100' : 'pointer-events-none invisible opacity-0'
       }`}
     >
-      <LuArrowUp aria-hidden="true" size={20} />
+      {/* Inline, not from react-icons: on most pages this would be the only
+          icon to load the library's 4.6KB for. */}
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m5 12 7-7 7 7" />
+        <path d="M12 19V5" />
+      </svg>
     </button>
   );
 }

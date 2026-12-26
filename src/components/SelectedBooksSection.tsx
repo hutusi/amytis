@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import Link from 'next/link';
 import IntentLink from './IntentLink';
 import CoverImage from './CoverImage';
 import HorizontalScroll from './HorizontalScroll';
@@ -70,9 +69,9 @@ export default function SelectedBooksSection({ books, maxItems = 4, order = 'shu
               <ShuffleIcon className="w-5 h-5" />
             </button>
           )}
-          <Link href={localizeUrl(getBooksListUrl(), locale)} className="text-sm text-muted hover:text-accent transition-colors no-underline">
+          <IntentLink href={localizeUrl(getBooksListUrl(), locale)} className="text-sm text-muted hover:text-accent transition-colors no-underline">
             {t('all_books')} →
-          </Link>
+          </IntentLink>
         </div>
       </div>
       <HorizontalScroll>

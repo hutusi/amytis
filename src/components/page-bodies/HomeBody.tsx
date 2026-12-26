@@ -110,7 +110,7 @@ export default function HomeBody({ locale }: { locale: string }) {
         subtitle: p.subtitle,
         excerpt: p.excerpt,
         date: p.date,
-        category: categoryLabel(p.category, locale),
+        category: categoryLabel(p.category),
         readingMinutes: p.readingMinutes,
         coverImage: p.coverImage,
         series: p.series,

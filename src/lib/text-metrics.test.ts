@@ -65,8 +65,50 @@ describe("text metrics", () => {
       expect(generateExcerpt(text)).toBe("Before and after text");
     });
 
-    test("should not leave dangling backticks when inline code wraps a tag", () => {
-      expect(generateExcerpt("Use `<br>` here")).toBe("Use here");
+    test("should keep tags written as inline code, without the backticks", () => {
+      expect(generateExcerpt("Use `<br>` here")).toBe("Use <br> here");
+      expect(generateExcerpt("standard HTML `<iframe>`, `<video>`, and `<audio>` tags work"))
+        .toBe("standard HTML <iframe>, <video>, and <audio> tags work");
+      expect(generateExcerpt('`</details>`, `<img src="a.png" />` and `<my-element>`'))
+        .toBe('</details>, <img src="a.png" /> and <my-element>');
+      expect(generateExcerpt("用 `<video>` 标签播放视频")).toBe("用 <video> 标签播放视频");
+    });
+
+    test("should keep the attributes of quoted tags as written", () => {
+      expect(generateExcerpt('Use `<img src="foo_bar.png" alt="__a__" />` here')).toBe('Use <img src="foo_bar.png" alt="__a__" /> here');
+      expect(generateExcerpt('**Set** `<span data-value="*">` or `<a href="$1" title="[b](c)">`, _please_'))
+        .toBe('Set <span data-value="*"> or <a href="$1" title="[b](c)">, please');
+      for (const tag of ['<span title="[[a|b]]">', '<img alt="1 < 2" src="foo_bar.png">', '<a title="a > b" href="foo_bar">'])
+        expect(generateExcerpt(`Use \`${tag}\` here`)).toBe(`Use ${tag} here`);
+    });
+
+    test("should keep other inline code as written too", () => {
+      expect(generateExcerpt("_Set_ `foo_bar_baz`, `a * b`, `[[slug|text]]` and [`x[0]`](/x)")).toBe("Set foo_bar_baz, a * b, [[slug|text]] and x[0]");
+      expect(generateExcerpt("[[some-note|the `note_a`]] and `> [!NOTE]`")).toBe("the note_a and > [!NOTE]");
+    });
+
+    test("should read code between double backticks as code, and the text around it as text", () => {
+      expect(generateExcerpt("Use ``foo`` or [read more](/docs) about ``bar``.")).toBe("Use foo or read more about bar.");
+      expect(generateExcerpt("`` a `b` `` and **bold**, `x_y`")).toBe("a `b` and bold, x_y");
+    });
+
+    test("should not take escaped backticks for code", () => {
+      expect(generateExcerpt("Show \\`**bold**\\` and `a_b`")).toBe("Show \\`bold\\` and a_b");
+      // Inside code a backslash is only a backslash.
+      expect(generateExcerpt("The `C:\\` drive and `a_b`")).toBe("The C:\\ drive and a_b");
+    });
+
+    test("should strip real tags next to quoted ones", () => {
+      expect(generateExcerpt("<p>The `<em>` tag is <em>nice</em></p>")).toBe("The <em> tag is nice");
+    });
+
+    test("should strip tags between stray backticks of two paragraphs", () => {
+      expect(generateExcerpt("A stray ` here\n\n<b>bold</b> and ` there")).not.toContain("<b>");
+    });
+
+    test("should count a quoted tag's brackets toward the length limit", () => {
+      const excerpt = generateExcerpt(`${"a".repeat(150)} \`<iframe>\` ${"b".repeat(50)}`);
+      expect(excerpt).toBe(`${"a".repeat(150)} <iframe> ...`.replace(" ...", "..."));
     });
   });
 

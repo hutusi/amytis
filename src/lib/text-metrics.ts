@@ -108,16 +108,24 @@ function stripWikilinkSyntax(text: string): string {
     .replace(/\[\[([^\]]+?)\]\]/g, '$1');
 }
 
+// Stands in for inline code, by its number, while generateExcerpt strips the tags
+// and the Markdown around it: the code may hold `_`, `*`, `[[…]]` or a tag, and all
+// of that is text. Unicode noncharacters: never in anyone's text.
+const CODE_STAND_IN_RE = /\uFDD0(\d+)\uFDD1/g;
+
 export function generateExcerpt(content: string): string {
   let plain = content.replace(/^#+\s+/gm, '');
   plain = plain.replace(FENCED_CODE_BLOCK_RE, '');
   // ::: container opener/closer lines (VuePress/directive syntax) are pure
   // markup; after fence removal any remaining ones are prose-level.
   plain = plain.replace(/^:{3,}[^\n]*$/gm, '');
+  // Before any inline syntax is stripped. A code span ends with as many backticks
+  // as it starts with, and with its paragraph: across a blank line, this is text
+  // between two stray backticks. A backtick after a backslash starts none.
+  const codeSpans: string[] = [];
+  plain = plain.replace(/(?<![`\\])(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, (_, _ticks: string, code: string) =>
+    /\n\s*\n/.test(code) ? code : `\uFDD0${codeSpans.push(code) - 1}\uFDD1`);
   plain = stripWikilinkSyntax(plain);
-  // Unwrap inline code BEFORE stripping tags: `<br>` must not become a
-  // dangling backtick pair once the tag inside it is deleted.
-  plain = plain.replace(/`([^`]+)`/g, '$1');
   // Raw HTML/JSX tags (custom elements like <rss-feed …/> included).
   plain = plain.replace(/<\/?[a-zA-Z][^>]*>/g, '');
   plain = plain.replace(/!\[[^\]]*\]\([^)]+\)/g, '');
@@ -126,6 +134,7 @@ export function generateExcerpt(content: string): string {
   plain = plain.replace(/^>\s+/gm, '');
   // GitHub alert markers survive the blockquote strip above ("> [!NOTE]").
   plain = plain.replace(/\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*/gi, '');
+  plain = plain.replace(CODE_STAND_IN_RE, (_, i: string) => codeSpans[Number(i)] ?? '');
   plain = plain.replace(/\s+/g, ' ').trim();
 
   if (plain.length <= 160) {

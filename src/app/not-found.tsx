@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useLanguage } from '@/components/LanguageProvider';
 import LocaleLink from '@/components/LocaleLink';
 import { useRenderedPathname } from '@/hooks/useRenderedPathname';
@@ -34,13 +35,13 @@ export default function NotFound() {
           <button type="button" onClick={openSearch} className={ACTION_CLASS}>
             {t('search_the_site')}
           </button>
-          <LocaleLink href="/archive" className={ACTION_CLASS}>
+          <LocaleLink as={Link} href="/archive" className={ACTION_CLASS}>
             {t('archive')}
           </LocaleLink>
-          <LocaleLink href="/tags" className={ACTION_CLASS}>
+          <LocaleLink as={Link} href="/tags" className={ACTION_CLASS}>
             {t('tags')}
           </LocaleLink>
-          <LocaleLink href="/" className={ACTION_CLASS}>
+          <LocaleLink as={Link} href="/" className={ACTION_CLASS}>
             {t('back_to_home')}
           </LocaleLink>
         </div>

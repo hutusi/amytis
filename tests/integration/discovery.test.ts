@@ -69,6 +69,22 @@ describe('Integration: discovery (slug registry, backlinks, tags)', () => {
       }
     });
 
+    test('every kind of page brings the excerpt its preview shows', () => {
+      const registry = buildSlugRegistry();
+      const note = getAllNotes().find(n => n.aliases.length > 0 && n.excerpt)!;
+      expect(registry.get(note.slug)!.excerpt).toBe(note.excerpt);
+      expect(registry.get(note.aliases[0])!.excerpt).toBe(note.excerpt);
+      const flow = getAllFlows().find(f => f.excerpt)!;
+      expect(registry.get(flow.slug)!.excerpt).toBe(flow.excerpt);
+      const post = getAllPosts().find(p => p.excerpt && registry.get(p.slug)!.url === getPostUrl(p))!;
+      expect(registry.get(post.slug)!.excerpt).toBe(post.excerpt);
+      expect([...registry.values()].some(e => e.type === 'series' && e.excerpt)).toBe(true);
+      // A Chinese page's link shows the Chinese page it opens.
+      const zh = buildSlugRegistry('zh');
+      const twin = getAllPosts('zh').find(p => p.slug === 'welcome-to-amytis')!;
+      expect(zh.get('welcome-to-amytis')).toMatchObject({ title: twin.title, excerpt: twin.excerpt });
+    });
+
     test('throws on a slug/alias collision instead of silently overwriting', () => {
       // Strict-build invariant: wikilink targets must be unambiguous. Two notes
       // where one's alias equals the other's slug is a collision and must throw

@@ -233,6 +233,8 @@ describe("Integration: Feed Utils", () => {
       const items = getFeedItems("flows", true);
       const withWikilink = items.filter((i) => i.content.includes('class="wikilink'));
       expect(withWikilink.length).toBeGreaterThan(0);
+      // What the preview card shows is for pages only.
+      expect(withWikilink.some((i) => i.content.includes('data-preview'))).toBe(false);
     } finally {
       siteConfig.feed.maxItems = originalMaxItems;
     }
@@ -568,6 +570,14 @@ describe("Integration: feedId overrides", () => {
       expect(atom).toContain('<link href="https://example.com/posts/new-slug/" />');
       expect(atom).toContain('<id>https://example.com/posts/new-slug/</id>');
     }
+  });
+
+  test("an excerpt that quotes a tag is escaped where readers parse HTML", () => {
+    // RSS descriptions are HTML: a bare <iframe> would swallow what follows.
+    const quoting = item({ excerpt: "Use <iframe> & friends" });
+    expect(rssItemXml(quoting, false)).toContain("<description><![CDATA[Use &lt;iframe&gt; &amp; friends]]></description>");
+    // An Atom summary without a type is plain text.
+    expect(atomEntryXml(quoting, false)).toContain("<summary><![CDATA[Use <iframe> & friends]]></summary>");
   });
 
   test("an override becomes the guid/id (not a permalink); the link stays the page", () => {

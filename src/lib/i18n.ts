@@ -109,9 +109,15 @@ export function getTranslator(locale: string): Translator {
   return _translatorCache[locale];
 }
 
-/** A post's category as shown: the default category reads in the page's language. */
-export function categoryLabel(category: string, locale: string): string {
-  return category === DEFAULT_CATEGORY ? getTranslator(locale).t('uncategorized') : category;
+/** A post's category as shown: empty when the post has none, so callers leave the label out. */
+export function categoryLabel(category: string): string {
+  return category === DEFAULT_CATEGORY ? '' : category.trim();
+}
+
+/** One page of this type, as a label: "Note". Sites that rename a feature see their own name. */
+export function contentTypeLabel(type: 'post' | 'note' | 'flow' | 'series', locale: string): string {
+  const keys = { post: 'type_post', note: 'search_type_note', flow: 'flow', series: 'series' } as const;
+  return getTranslator(locale).t(keys[type]);
 }
 
 /**

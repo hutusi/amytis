@@ -72,6 +72,8 @@ export interface SlugRegistryEntry {
   url: string;
   type: 'post' | 'note' | 'flow' | 'series';
   title: string;
+  /** Shown in the link's preview. */
+  excerpt?: string;
 }
 
 const slugRegistryMemo = createProdKeyedMemo<string, Map<string, SlugRegistryEntry>>();
@@ -115,7 +117,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
         );
       }
       postUrlOwners.set(url, p.slug);
-      map.set(p.slug, { url, type: 'post', title: p.title });
+      map.set(p.slug, { url, type: 'post', title: p.title, excerpt: p.excerpt });
     });
 
     // Flows have no locale trees (deferred) — only the default registry sees them.
@@ -130,7 +132,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
             `Slugs must be unique across posts, flows, notes, and series so wikilinks resolve unambiguously.`
           );
         }
-        map.set(f.slug, { url: getFlowUrl(f.slug), type: 'flow', title: f.title });
+        map.set(f.slug, { url: getFlowUrl(f.slug), type: 'flow', title: f.title, excerpt: f.excerpt });
       });
     }
 
@@ -145,7 +147,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
           `Slugs must be unique across posts, flows, notes, and series so wikilinks resolve unambiguously.`
         );
       }
-      map.set(n.slug, { url: localizeUrl(getNoteUrl(n.slug), locale), type: 'note', title: n.title });
+      map.set(n.slug, { url: localizeUrl(getNoteUrl(n.slug), locale), type: 'note', title: n.title, excerpt: n.excerpt });
       n.aliases.forEach(a => {
         const existingAlias = map.get(a);
         if (existingAlias) {
@@ -154,7 +156,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
             `Aliases must be unique across all content so wikilinks resolve unambiguously.`
           );
         }
-        map.set(a, { url: localizeUrl(getNoteUrl(n.slug), locale), type: 'note', title: n.title });
+        map.set(a, { url: localizeUrl(getNoteUrl(n.slug), locale), type: 'note', title: n.title, excerpt: n.excerpt });
       });
     });
 
@@ -181,6 +183,7 @@ function computeTreeRegistry(locale: string): Map<string, SlugRegistryEntry> {
           url: localizeUrl(getSeriesUrl(slug), locale),
           type: 'series',
           title: seriesData?.title || slug,
+          excerpt: seriesData?.excerpt,
         });
       });
     }
@@ -287,6 +290,59 @@ const backlinkIndexMemo = createProdKeyedMemo<string, Map<string, BacklinkSource
  * prefix), from the same locale tree. Not by slug: two posts may share one.
  */
 export function getBacklinks(pageUrl: string, locale: string = DEFAULT_LOCALE): BacklinkSource[] {
+  return backlinkIndex(locale).get(pageUrl) ?? [];
+}
+
+function backlinkIndex(locale: string): Map<string, BacklinkSource[]> {
   // Prod-only memo: dev rebuilds per call so HMR sees fresh wikilinks.
-  return backlinkIndexMemo.get(locale, () => buildBacklinkIndex(locale)).get(pageUrl) ?? [];
+  return backlinkIndexMemo.get(locale, () => buildBacklinkIndex(locale));
+}
+
+// ─── Connections ─────────────────────────────────────────────────────────────
+
+export type ConnectedPage = Pick<SlugRegistryEntry, 'url' | 'type' | 'title'>;
+
+export interface PageConnections {
+  /** Every page linked to or from this one, closest first (see findConnections). */
+  pages: ConnectedPage[];
+  /** Pairs of them that link to each other, as positions in `pages`. */
+  links: [number, number][];
+}
+
+/**
+ * The pages one link away from a page, and the links among them. Pages linked
+ * both ways come first, then those the page links to, then those that link to
+ * it: a short list keeps what the backlinks below it don't say already.
+ * Without `incoming`, only the page's own links count. Pure; exported for tests.
+ */
+export function findConnections(
+  pageUrl: string,
+  index: ReadonlyMap<string, BacklinkSource[]>,
+  registry: ReadonlyMap<string, ConnectedPage>,
+  incoming = true,
+): PageConnections {
+  const linksTo = (from: string, to: string) => index.get(to)?.some(source => source.url === from) ?? false;
+
+  const targets = new Set([...index.keys()].filter(url => linksTo(pageUrl, url)));
+  const outgoing = new Map<string, ConnectedPage>();
+  for (const { url, type, title } of registry.values()) {
+    if (targets.has(url)) outgoing.set(url, { url, type, title }); // once, however many aliases it has
+  }
+  const sources = incoming ? index.get(pageUrl) ?? [] : [];
+  const mutual = sources.filter(source => outgoing.has(source.url));
+  const pages = [...new Map([...mutual, ...outgoing.values(), ...sources].map(({ url, type, title }) => [url, { url, type, title }])).values()];
+
+  const links: [number, number][] = [];
+  pages.forEach((a, i) => pages.slice(i + 1).forEach((b, j) => {
+    if (linksTo(a.url, b.url) || linksTo(b.url, a.url)) links.push([i, i + 1 + j]);
+  }));
+  return { pages, links };
+}
+
+/**
+ * What the graph on a note's page shows. `incoming: false` for a note that
+ * hides its backlinks: the graph must not give them away.
+ */
+export function getConnections(pageUrl: string, locale: string = DEFAULT_LOCALE, { incoming = true } = {}): PageConnections {
+  return findConnections(pageUrl, backlinkIndex(locale), buildSlugRegistry(locale), incoming);
 }

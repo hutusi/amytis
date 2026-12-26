@@ -101,4 +101,31 @@ describe('remarkWikilinks', () => {
     expect(value).not.toContain('onmouseover="alert');
     expect(value).toContain('&quot;');
   });
+
+  describe('what the preview card shows', () => {
+    const value = (options: Parameters<typeof remarkWikilinks>[0], text = '[[my-note]]') => {
+      const tree = makeTree(text);
+      remarkWikilinks(options)(tree);
+      return (getChildren(tree)[0] as { type: string; value: string }).value;
+    };
+    const hostile = new Map<string, SlugRegistryEntry>([
+      ['my-note', { url: '/notes/my-note', type: 'note', title: 'A "quoted" <b>title</b>', excerpt: ' Tags & "attributes" <img onerror=x> ' }],
+    ]);
+
+    test('is left out unless asked for: feeds have no card', () => {
+      expect(value({ slugRegistry: hostile })).not.toContain('data-preview');
+    });
+
+    test('is written escaped, as the type, title and excerpt', () => {
+      const html = value({ slugRegistry: hostile, previewLabel: type => `<${type}>` });
+      expect(html).toContain(' data-preview-label="&lt;note&gt;"');
+      expect(html).toContain(' data-preview-title="A &quot;quoted&quot; &lt;b&gt;title&lt;/b&gt;"');
+      expect(html).toContain(' data-preview-excerpt="Tags &amp; &quot;attributes&quot; &lt;img onerror=x&gt;"');
+    });
+
+    test('has no excerpt when the page has none, and nothing for a broken link', () => {
+      expect(value({ slugRegistry: registry, previewLabel: type => type })).not.toContain('data-preview-excerpt');
+      expect(value({ slugRegistry: registry, previewLabel: type => type }, '[[gone]]')).not.toContain('data-preview');
+    });
+  });
 });

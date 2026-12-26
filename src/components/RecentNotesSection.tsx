@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import IntentLink from './IntentLink';
 import SectionHeading from './ui/SectionHeading';
 import { T } from './T';
@@ -22,12 +21,12 @@ export default function RecentNotesSection({ notes }: RecentNotesSectionProps) {
     <section id="recent-flows">
       <div className="flex items-center justify-between mb-8">
         <SectionHeading><T k="recent_notes" /></SectionHeading>
-        <Link
+        <IntentLink
           href={getFlowsListUrl()}
           className="text-sm text-muted hover:text-accent transition-colors no-underline"
         >
           <T k="all_flows" /> →
-        </Link>
+        </IntentLink>
       </div>
 
       <div className="space-y-0">

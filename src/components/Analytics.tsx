@@ -1,8 +1,10 @@
-'use client';
-
-import Script from 'next/script';
 import { siteConfig } from '../../site.config';
 
+/**
+ * The analytics providers' own script tags. A Server Component with plain
+ * `<script async>`: next/script would add its loader (6KB) to every page to
+ * insert the same tags after hydration.
+ */
 export default function Analytics() {
   const { providers, umami, plausible, google } = siteConfig.analytics;
 
@@ -11,35 +13,27 @@ export default function Analytics() {
   return (
     <>
       {providers.includes('umami') && umami.websiteId && (
-        <Script
-          src={umami.src}
-          data-website-id={umami.websiteId}
-          strategy="afterInteractive"
-        />
+        <script async src={umami.src} data-website-id={umami.websiteId} />
       )}
 
       {providers.includes('plausible') && plausible.domain && (
-        <Script
-          src={plausible.src}
-          data-domain={plausible.domain}
-          strategy="afterInteractive"
-        />
+        <script async src={plausible.src} data-domain={plausible.domain} />
       )}
 
       {providers.includes('google') && google.measurementId && (
         <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${google.measurementId}`}
-            strategy="afterInteractive"
-          />
-          <Script id="google-analytics" strategy="afterInteractive">
-            {`
+          <script async src={`https://www.googletagmanager.com/gtag/js?id=${google.measurementId}`} />
+          <script
+            id="google-analytics"
+            dangerouslySetInnerHTML={{
+              __html: `
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
               gtag('config', '${google.measurementId}');
-            `}
-          </Script>
+            `,
+            }}
+          />
         </>
       )}
     </>

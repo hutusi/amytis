@@ -12,10 +12,12 @@ interface NoteSidebarProps {
   headings: Heading[];
   showToc: boolean;
   backlinks: BacklinkSource[];
+  /** The graph of the note's connections, when it has any. */
+  connections?: ReactNode;
   breadcrumb?: ReactNode;
 }
 
-export default function NoteSidebar({ headings, showToc, backlinks, breadcrumb }: NoteSidebarProps) {
+export default function NoteSidebar({ headings, showToc, backlinks, connections, breadcrumb }: NoteSidebarProps) {
   const { t } = useLanguage();
 
   return (
@@ -25,8 +27,13 @@ export default function NoteSidebar({ headings, showToc, backlinks, breadcrumb }
       {showToc && (
         <TocPanel
           headings={headings}
-          className={`mb-6 ${backlinks.length > 0 ? 'pb-6 border-b border-line' : ''}`}
+          className={`mb-6 ${connections || backlinks.length > 0 ? 'pb-6 border-b border-line' : ''}`}
         />
+      )}
+
+      {/* Connections */}
+      {connections && (
+        <div className={backlinks.length > 0 ? 'mb-6 pb-6 border-b border-line' : ''}>{connections}</div>
       )}
 
       {/* Backlinks */}

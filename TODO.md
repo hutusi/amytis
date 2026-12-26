@@ -7,8 +7,6 @@
 - [ ] **Knowledge Graph**:
   - [ ] Interactive fullscreen mode for the graph.
   - [ ] Filter graph by tags or content types.
-  - [ ] "Local Graph" view in the sidebar of individual notes.
-- [ ] **Hover Preview**: Show a floating excerpt card when hovering over wiki-links, without navigating away.
 - [ ] **Transclusion**: Embed another note or post's content inline using `![[slug]]` syntax.
 - [ ] **Discovery**:
   - [ ] "On this day" section for Flows (history from previous years).
@@ -35,6 +33,9 @@
 - [ ] **Advanced Constructs**: Evaluate the highest-value next rST features from real imported content, such as footnotes, simple tables, and selected directives.
 
 ## ✅ Completed Highlights
+- [x] **Lighter Home Page**: 579 KB of JavaScript instead of 817 KB, with pages fetched on intent and rarely used code on demand (unreleased).
+- [x] **Local Graph**: A note's sidebar shows a small graph of the pages linked to or from it (unreleased).
+- [x] **Hover Preview**: A card with the linked page's type, title and excerpt when a wiki-link is hovered or focused (unreleased).
 - [x] **Link Check**: Every build reports broken internal links, missing images, broken wikilinks and missing anchors in the export (unreleased).
 - [x] **Dynamic OG**: Build-time share cards for posts, notes and book chapters without a cover, Chinese titles included (unreleased).
 - [x] **Breadcrumbs**: Posts and book chapters show a trail (with BreadcrumbList JSON-LD), alongside the flow and note breadcrumbs.
