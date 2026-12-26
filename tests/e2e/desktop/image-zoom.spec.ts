@@ -56,3 +56,24 @@ test('an image that is still loading its dialog does not open on the next page',
   await page.waitForTimeout(500); // as long as React could take to show it
   await expect(page.locator(DIALOG)).toHaveCount(0);
 });
+
+test('an image opens once the network is back after a failed download', async ({ page }) => {
+  await page.goto(POST);
+  await page.waitForLoadState('networkidle');
+  let offline = true;
+  let failed = 0;
+  await page.route(/\.js(\?|$)/, async route => {
+    if (!offline) return route.continue();
+    failed++;
+    await route.abort();
+  });
+  const image = page.locator('img[data-zoomable="true"]').first();
+  await image.click();
+  await expect.poll(() => failed).toBeGreaterThan(0);
+  await page.waitForTimeout(500); // the pointer's download and the click's own have both failed
+  await expect(page.locator(DIALOG)).toHaveCount(0);
+
+  offline = false;
+  await image.click();
+  await expect(page.locator(DIALOG)).toBeVisible();
+});

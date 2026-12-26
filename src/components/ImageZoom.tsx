@@ -1,8 +1,9 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import type { ImageZoomDialogProps, ZoomedImage } from '@/components/ImageZoomDialog';
+import type { ZoomedImage } from '@/components/ImageZoomDialog';
+import OnDemand from '@/components/OnDemand';
 
 /** Images the renderers marked (rehype-zoomable-images). */
 const ZOOMABLE = 'img[data-zoomable="true"]';
@@ -12,14 +13,10 @@ const OWNS_CLICKS = 'a, .mermaid';
 const isZoomable = (target: EventTarget | null): target is HTMLImageElement =>
   target instanceof HTMLImageElement && target.matches(ZOOMABLE) && !target.closest(OWNS_CLICKS);
 
-function NoDialog() {
-  return null;
-}
-
 // Mounted on every page, and most have no image to open, so the dialog loads
-// on demand. A failed download leaves the image as it is on the page.
+// on demand. A failed download leaves the image as it is on the page, and the
+// next click tries again.
 const loadDialog = () => import('@/components/ImageZoomDialog');
-const ImageZoomDialog = lazy<ComponentType<ImageZoomDialogProps>>(() => loadDialog().catch(() => ({ default: NoDialog })));
 
 /**
  * Lightbox for content images, mounted once in the root layout. One
@@ -64,9 +61,5 @@ function PageImageZoom() {
   }, []);
 
   if (!zoomed) return null;
-  return (
-    <Suspense fallback={null}>
-      <ImageZoomDialog zoomed={zoomed} onClose={() => setZoomed(null)} />
-    </Suspense>
-  );
+  return <OnDemand load={loadDialog} request={zoomed} props={{ zoomed, onClose: () => setZoomed(null) }} />;
 }

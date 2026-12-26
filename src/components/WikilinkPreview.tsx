@@ -1,18 +1,15 @@
 'use client';
 
 import {
-  lazy,
-  Suspense,
   useEffect,
   useId,
   useRef,
   useState,
   type AnchorHTMLAttributes,
-  type ComponentType,
   type FocusEvent,
   type PointerEvent,
 } from 'react';
-import type { WikilinkCardProps } from '@/components/WikilinkCard';
+import OnDemand from '@/components/OnDemand';
 
 /** What the card says about the linked page, written by remark-wikilinks. */
 export interface WikilinkPreviewData {
@@ -26,15 +23,11 @@ interface WikilinkPreviewProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   preview: WikilinkPreviewData;
 }
 
-function NoCard() {
-  return null;
-}
-
 // The card loads on demand. MarkdownRenderer's client components share one
 // chunk per route, so a static import would put it on every article page,
-// wiki links or not. A failed download leaves a plain link.
+// wiki links or not. A failed download leaves a plain link, and the next
+// visit to it tries again.
 const loadCard = () => import('@/components/WikilinkCard');
-const WikilinkCard = lazy<ComponentType<WikilinkCardProps>>(() => loadCard().catch(() => ({ default: NoCard })));
 
 // Long enough that crossing a link on the way elsewhere opens nothing, and
 // that the pointer can cross the gap between a link and its card.
@@ -97,20 +90,22 @@ export default function WikilinkPreview({ preview, children, ...link }: Wikilink
         {children}
       </a>
       {open && (
-        <Suspense fallback={null}>
-          <WikilinkCard
-            id={id}
-            link={open.link}
-            pointerY={open.pointerY}
-            {...preview}
-            onClose={close}
-            onPointerEnter={() => {
+        <OnDemand
+          load={loadCard}
+          request={open}
+          props={{
+            id,
+            link: open.link,
+            pointerY: open.pointerY,
+            ...preview,
+            onClose: close,
+            onPointerEnter: () => {
               held.current.pointer = true;
               clearTimeout(timer.current);
-            }}
-            onPointerLeave={() => release('pointer')}
-          />
-        </Suspense>
+            },
+            onPointerLeave: () => release('pointer'),
+          }}
+        />
       )}
     </>
   );

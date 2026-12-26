@@ -54,3 +54,26 @@ for (const { note, text, ...size } of WINDOWS) {
     else expect(shortest).toBeLessThan(tallest);
   });
 }
+
+test("a wiki link's preview shows once the network is back after a failed download", async ({ page }) => {
+  await page.goto('/notes/digital-garden-philosophy');
+  await page.waitForLoadState('networkidle');
+  let offline = true;
+  let failed = 0;
+  await page.route(/\.js(\?|$)/, async route => {
+    if (!offline) return route.continue();
+    failed++;
+    await route.abort();
+  });
+  const link = page.locator('a.wikilink').first();
+  await link.hover();
+  await expect.poll(() => failed).toBeGreaterThan(0);
+  await page.waitForTimeout(400); // longer than the card takes to open
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(400); // and to close
+  offline = false;
+  await link.hover();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+});
