@@ -23,6 +23,8 @@ export default function PostList({
   excerptLines = 2,
 }: PostListProps) {
   const { t } = getTranslator(locale);
+  const excerptOf = (post: PostListItem) => (showExcerpt ? post.subtitle || post.excerpt : '');
+  const tagsOf = (post: PostListItem) => (showTags ? (post.tags ?? []).slice(0, 3) : []);
   if (posts.length === 0) {
     return (
       <div className="text-center py-12 text-muted">
@@ -78,33 +80,31 @@ export default function PostList({
                   )}
                 </div>
 
-                {/* Phone cards are 8rem high and cut what doesn't fit, down to the
-                    card's edge. The limit is on this part, not on the card, so
-                    that only a category that wraps makes a card higher. The
-                    title and the excerpt always keep a whole line, and the tags
-                    keep to one row. The 0.5 of padding is for focus rings. */}
-                <div className="-mx-0.5 -mb-4 flex max-h-[5.375rem] flex-1 flex-col overflow-hidden px-0.5 pb-4 sm:contents">
-                  {/* Title */}
-                  <h3 className="font-serif text-base sm:text-xl font-bold text-heading mb-1 sm:mb-2 leading-snug group-hover:text-accent transition-colors line-clamp-2 max-sm:min-h-[1lh]">
-                    {post.title}
-                  </h3>
+                {/* Title. Phone cards are 8rem high: one line each of title, excerpt and
+                    tags, or two of title when either of the others is missing. Only a
+                    category that wraps makes a card higher. */}
+                <h3 className={cn(
+                  'font-serif text-base sm:text-xl font-bold text-heading mb-1 sm:mb-2 leading-snug group-hover:text-accent transition-colors line-clamp-2 max-sm:shrink-0',
+                  excerptOf(post) && tagsOf(post).length > 0 && 'max-sm:line-clamp-1',
+                )}>
+                  {post.title}
+                </h3>
 
-                  {/* Excerpt */}
-                  {showExcerpt && (post.subtitle || post.excerpt) && (
-                    <p className={`text-xs sm:text-sm text-muted leading-relaxed max-sm:min-h-[1lh] ${excerptLines === 1 ? 'line-clamp-1' : 'line-clamp-2 sm:mb-4'}`}>
-                      {post.subtitle || post.excerpt}
-                    </p>
-                  )}
+                {/* Excerpt */}
+                {excerptOf(post) && (
+                  <p className={`text-xs sm:text-sm text-muted leading-relaxed max-sm:shrink-0 ${excerptLines === 1 ? 'line-clamp-1' : 'line-clamp-1 sm:line-clamp-2 sm:mb-4'}`}>
+                    {excerptOf(post)}
+                  </p>
+                )}
 
-                  {/* Tags */}
-                  {showTags && post.tags && post.tags.length > 0 && (
-                    <div className="mt-auto flex flex-wrap gap-2 max-sm:-mx-0.5 max-sm:-mb-0.5 max-sm:max-h-6 max-sm:shrink-0 max-sm:overflow-hidden max-sm:p-0.5">
-                      {post.tags.slice(0, 3).map(tag => (
-                        <Tag key={tag} tag={tag} variant="pill" className="relative z-10 max-sm:max-w-full max-sm:truncate" />
-                      ))}
-                    </div>
-                  )}
-                </div>
+                {/* Tags: one row on phones. The 0.5 of padding is for their focus rings. */}
+                {tagsOf(post).length > 0 && (
+                  <div className="mt-auto flex flex-wrap gap-2 max-sm:-mx-0.5 max-sm:-mb-0.5 max-sm:max-h-6 max-sm:shrink-0 max-sm:overflow-hidden max-sm:p-0.5">
+                    {tagsOf(post).map(tag => (
+                      <Tag key={tag} tag={tag} variant="pill" className="relative z-10 max-sm:max-w-full max-sm:truncate" />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
