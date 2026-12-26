@@ -87,6 +87,11 @@ describe("text metrics", () => {
       expect(generateExcerpt("[[some-note|the `note_a`]] and `> [!NOTE]`")).toBe("the note_a and > [!NOTE]");
     });
 
+    test("should read code between double backticks as code, and the text around it as text", () => {
+      expect(generateExcerpt("Use ``foo`` or [read more](/docs) about ``bar``.")).toBe("Use foo or read more about bar.");
+      expect(generateExcerpt("`` a `b` `` and **bold**, `x_y`")).toBe("a `b` and bold, x_y");
+    });
+
     test("should strip real tags next to quoted ones", () => {
       expect(generateExcerpt("<p>The `<em>` tag is <em>nice</em></p>")).toBe("The <em> tag is nice");
     });

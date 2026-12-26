@@ -119,10 +119,11 @@ export function generateExcerpt(content: string): string {
   // ::: container opener/closer lines (VuePress/directive syntax) are pure
   // markup; after fence removal any remaining ones are prose-level.
   plain = plain.replace(/^:{3,}[^\n]*$/gm, '');
-  // Before any inline syntax is stripped. A code span ends with its paragraph:
-  // across a blank line, this is text between two stray backticks.
+  // Before any inline syntax is stripped. A code span ends with as many backticks
+  // as it starts with, and with its paragraph: across a blank line, this is text
+  // between two stray backticks.
   const codeSpans: string[] = [];
-  plain = plain.replace(/`([^`]+)`/g, (_, code: string) =>
+  plain = plain.replace(/(?<!`)(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, (_, _ticks: string, code: string) =>
     /\n\s*\n/.test(code) ? code : `\uFDD0${codeSpans.push(code) - 1}\uFDD1`);
   plain = stripWikilinkSyntax(plain);
   // Raw HTML/JSX tags (custom elements like <rss-feed …/> included).
