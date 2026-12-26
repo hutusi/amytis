@@ -227,7 +227,7 @@ bun run test:unit          # Run unit tests
 bun run test:int           # Run integration tests
 bun run test:dom           # Run DOM behavior tests (happy-dom + React Testing Library, tests/dom/)
 bun run test:e2e           # Run end-to-end specs (need the site served at http://localhost:3000)
-bun run test:mobile        # Run Playwright mobile compatibility tests
+bun run test:mobile        # Run the Playwright browser tests (phones, tablets and one desktop)
 bun run validate           # Lint + typecheck + test + build:dev
 ```
 
@@ -250,12 +250,13 @@ content, so edit it like any other content.
 They run with happy-dom registered via `--preload ./tests/dom/setup.ts` — only
 through `bun run test:dom`, so the DOM globals never leak into the SSR-oriented
 suites. Off the PR loop, CI also runs a Windows production build (npm-install
-path) and the Playwright mobile matrix on main pushes, manual dispatch, and a
+path) and the Playwright browser tests on main pushes, manual dispatch, and a
 weekly schedule.
 
-### Mobile Compatibility Tests
+### Browser Tests
 
-`bun run test:mobile` uses [Playwright](https://playwright.dev/) to test the site across 17 real-device profiles:
+`bun run test:mobile` uses [Playwright](https://playwright.dev/) to test the site across 17 real-device profiles
+(`tests/e2e/mobile/`) and in one desktop browser (`tests/e2e/desktop/`):
 
 - **Apple:** iPhone SE, iPhone 14 Pro, iPhone 14 Pro Max, iPad Mini, iPad Pro 11
 - **Google:** Pixel 5, Pixel 7
@@ -280,6 +281,8 @@ bunx playwright show-report                         # Open HTML report
 ```
 
 Tests cover: no horizontal overflow, navigation (hamburger on phones, desktop nav on tablets), mobile menu open/close, touch target sizing (≥44px), post sidebar visibility, scroll lock, font sizes, image overflow, and post cards that cut no title.
+
+The `Desktop Chrome` project covers what the DOM tests can't see, as happy-dom has no layout: an image that must not outlive its page.
 
 ## Building
 

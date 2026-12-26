@@ -1,5 +1,6 @@
 import { beforeAll, describe, test, expect, mock } from 'bun:test';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import ImageZoom from '@/components/ImageZoom';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { ImmersiveReadingProvider, useImmersiveReading } from '@/components/ImmersiveReadingProvider';
@@ -108,6 +109,41 @@ describe('ImageZoom', () => {
     const zoomed = (await open(img)).querySelector('img')!;
     fireEvent.error(zoomed);
     expect(zoomed.getAttribute('src')).toBe('http://localhost:3000/images/photo.webp');
+  });
+
+  const onPage = (pathname: string) => (
+    <PathnameContext.Provider value={pathname}>
+      <LanguageProvider>
+        <ImageZoom />
+      </LanguageProvider>
+    </PathnameContext.Provider>
+  );
+
+  test('an open image closes when the page changes, and stays closed on the way back', async () => {
+    document.documentElement.style.overflow = 'clip';
+    const { rerender } = render(onPage('/posts/a/'));
+    const img = contentImage();
+    await open(img);
+
+    rerender(onPage('/posts/'));
+    expect(zoomDialog()).toBeNull();
+    expect(document.documentElement.style.overflow).toBe('clip');
+    rerender(onPage('/posts/a/'));
+    expect(zoomDialog()).toBeNull();
+
+    // The new page can open its own.
+    await open(img);
+  });
+
+  test('an image clicked just before the page changes does not open on the next one', async () => {
+    const { rerender } = render(onPage('/posts/a/'));
+    const img = contentImage();
+    act(() => {
+      img.click();
+      rerender(onPage('/posts/'));
+    });
+    await act(() => new Promise<void>(resolve => { setTimeout(resolve, 50); }));
+    expect(zoomDialog()).toBeNull();
   });
 
   test('Escape in the lightbox leaves the immersive reader open', async () => {

@@ -1,6 +1,7 @@
 'use client';
 
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
+import { usePathname } from 'next/navigation';
 import type { ImageZoomDialogProps, ZoomedImage } from '@/components/ImageZoomDialog';
 
 /** Images the renderers marked (rehype-zoomable-images). */
@@ -27,8 +28,15 @@ const ImageZoomDialog = lazy<ComponentType<ImageZoomDialogProps>>(() => loadDial
  *
  * Images aren't focusable, so this is a pointer enhancement; the dialog
  * itself is fully keyboard-operable once open.
+ *
+ * The layout outlives the page, so each page gets a zoom of its own: an image
+ * that is open, or whose dialog is still loading, goes when its page does.
  */
 export default function ImageZoom() {
+  return <PageImageZoom key={usePathname()} />;
+}
+
+function PageImageZoom() {
   const [zoomed, setZoomed] = useState<ZoomedImage | null>(null);
 
   useEffect(() => {

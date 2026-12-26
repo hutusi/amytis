@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Whole Titles on Phone Cards**: in post lists on phones, tags that wrapped to a second row squeezed the title until it was cut through the middle. The title and the excerpt now always show a whole line. The tags keep to one row, and those that don't fit are left out.
 - **No Label Without a Category**: a post with no category was labelled "Uncategorized" (未分类) on cards and above its title. It now has no label.
 - **"Recent Flow" on the Home Page**: the English heading over the latest flows was "Recent Notes", though notes are a different kind of page. A site that renames the feature in `features.flow.name` now sees its own name there too.
+- **Leaving a Page Closes Its Zoomed Image**: with an image open full size, the browser's Back button showed the previous page underneath, with the image still over it and no scrolling. The image now closes.
 - **Excerpts Keep Tag Names**: a tag written as inline code vanished from generated excerpts, so "standard HTML `<iframe>`, `<video>`, and `<audio>` tags" became "standard HTML , , and tags". It now stays, on cards, in descriptions and in feeds, where RSS descriptions are now escaped as HTML.
 
 ## [2.5.0] - 2026-12-25

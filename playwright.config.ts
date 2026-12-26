@@ -8,7 +8,9 @@ const CHROME_UA_VERSION = '122.0.0.0';
 const HUAWEI_BROWSER_VERSION = '15.0.6.301';
 
 /**
- * Mobile compatibility test configuration.
+ * Browser test configuration: what only shows with a real layout and real input.
+ * The desktop project covers the mouse, the keyboard and small windows; the rest
+ * is the mobile compatibility matrix.
  * Covers Apple (iPhone SE → Pro Max, iPad), Google Pixel, Samsung Galaxy,
  * and major Chinese Android brands (Huawei, Xiaomi, Oppo, Vivo).
  *
@@ -31,6 +33,13 @@ export default defineConfig({
   },
 
   projects: [
+    // ─── Desktop ─────────────────────────────────────────────────────────────
+    {
+      name: 'Desktop Chrome',
+      testDir: './tests/e2e/desktop',
+      use: { ...devices['Desktop Chrome'] }, // 1280×720, Chromium
+    },
+
     // ─── Apple iPhone ────────────────────────────────────────────────────────
     {
       name: 'iPhone SE',
