@@ -119,16 +119,20 @@ describe('note pages', () => {
   // A small Chinese garden, as the site has no Chinese notes of its own.
   const dir = path.join(process.cwd(), 'content', 'zh', 'notes');
   const existed = fs.existsSync(dir);
-  const names = ['zz-conn-hub', 'zz-conn-hidden', 'zz-conn-alone'];
-  const file = (name: string) => path.join(dir, `${name}.md`);
+  const created: string[] = [];
+  const write = (name: string, text: string) => {
+    const file = path.join(dir, `${name}.md`);
+    fs.writeFileSync(file, text, { flag: 'wx' }); // fails if there is one: it isn't ours
+    created.push(file);
+  };
   beforeAll(() => {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(file('zz-conn-hub'), '---\ntitle: 索引\n---\n\n见 [[zz-conn-hidden]] 与 [[welcome-to-amytis]]。\n');
-    fs.writeFileSync(file('zz-conn-hidden'), '---\ntitle: 不显示反链\nbacklinks: false\n---\n\n没有链接。\n');
-    fs.writeFileSync(file('zz-conn-alone'), '---\ntitle: 独自一篇\n---\n\n没有链接。\n');
+    write('zz-conn-hub', '---\ntitle: 索引\n---\n\n见 [[zz-conn-hidden]] 与 [[welcome-to-amytis]]。\n');
+    write('zz-conn-hidden', '---\ntitle: 不显示反链\nbacklinks: false\n---\n\n没有链接。\n');
+    write('zz-conn-alone', '---\ntitle: 独自一篇\n---\n\n没有链接。\n');
   });
   afterAll(() => {
-    for (const name of names) fs.rmSync(file(name), { force: true });
+    for (const file of created) fs.rmSync(file, { force: true });
     if (!existed) fs.rmdirSync(dir);
   });
 
