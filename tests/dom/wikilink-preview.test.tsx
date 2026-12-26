@@ -188,13 +188,17 @@ describe('placeCard', () => {
   const view = { width: 1000, height: 800 };
   const size = { width: 340, height: 150 };
   test('goes below the link, aligned with it', () => {
-    expect(placeCard({ left: 200, top: 300, bottom: 320 }, size, view)).toEqual({ left: 200, top: 330 });
+    expect(placeCard({ left: 200, top: 300, bottom: 320 }, size, view)).toEqual({ left: 200, top: 330, room: 458 });
   });
   test('goes above when there is no room below', () => {
-    expect(placeCard({ left: 200, top: 700, bottom: 720 }, size, view)).toEqual({ left: 200, top: 540 });
+    expect(placeCard({ left: 200, top: 700, bottom: 720 }, size, view)).toEqual({ left: 200, top: 540, room: 678 });
   });
-  test('stays below when it fits neither way', () => {
-    expect(placeCard({ left: 200, top: 100, bottom: 120 }, size, { width: 1000, height: 200 }).top).toBe(130);
+  test('takes the side with more room when it fits neither way', () => {
+    const small = { width: 1000, height: 200 };
+    expect(placeCard({ left: 200, top: 60, bottom: 80 }, size, small)).toEqual({ left: 200, top: 90, room: 98 });
+    // Shortened to its room, it ends at the window's edge.
+    expect(placeCard({ left: 200, top: 100, bottom: 120 }, size, small).room).toBe(78);
+    expect(placeCard({ left: 200, top: 100, bottom: 120 }, { width: 340, height: 78 }, small).top).toBe(12);
   });
   test('never passes the edges of the window', () => {
     expect(placeCard({ left: 900, top: 300, bottom: 320 }, size, view).left).toBe(648);

@@ -19,17 +19,34 @@ export interface WikilinkCardProps extends WikilinkPreviewData {
 const GAP = 10; // between the link and the card
 const EDGE = 12; // between the card and the window's edge
 
-/** Below the link and aligned with it; above when there is no room, and never past the window's edge. */
+/**
+ * Below the link and aligned with it; above when it doesn't fit there and has
+ * more room, and never past the window's edge. `room` is the height it can have.
+ */
 export function placeCard(
   line: { left: number; top: number; bottom: number },
   card: { width: number; height: number },
   view: { width: number; height: number },
-): { left: number; top: number } {
+): { left: number; top: number; room: number } {
   const left = Math.max(EDGE, Math.min(line.left, view.width - card.width - EDGE));
-  const below = line.bottom + GAP;
-  const above = line.top - GAP - card.height;
-  const fitsBelow = below + card.height <= view.height - EDGE;
-  return { left, top: fitsBelow || above < EDGE ? below : above };
+  const below = view.height - EDGE - (line.bottom + GAP);
+  const above = line.top - GAP - EDGE;
+  return card.height <= below || below >= above
+    ? { left, top: line.bottom + GAP, room: below }
+    : { left, top: line.top - GAP - card.height, room: above };
+}
+
+/**
+ * Take as many lines off the end of the excerpt as the card is too high for
+ * `room`. It doesn't scroll instead: the keyboard couldn't scroll it.
+ */
+function shortenExcerpt(card: HTMLElement, excerpt: HTMLElement, room: number) {
+  const excess = card.offsetHeight - room;
+  if (excess <= 0) return;
+  const lineHeight = parseFloat(getComputedStyle(excerpt).lineHeight);
+  const lines = Math.round(excerpt.offsetHeight / lineHeight) - Math.ceil(excess / lineHeight);
+  if (lines > 0) excerpt.style.webkitLineClamp = String(lines);
+  else excerpt.style.display = 'none';
 }
 
 // Only one card at a time: a mouse can rest on one link while the keyboard
@@ -41,6 +58,7 @@ export default function WikilinkCard({
   id, link, pointerY, label, title, excerpt, onClose, onPointerEnter, onPointerLeave,
 }: WikilinkCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const excerptRef = useRef<HTMLParagraphElement>(null);
   const close = useEffectEvent(onClose);
 
   useLayoutEffect(() => {
@@ -52,7 +70,13 @@ export default function WikilinkCard({
       const lines = link.getClientRects();
       const line = lines[entered] ?? lines[0] ?? link.getBoundingClientRect();
       const view = { width: document.documentElement.clientWidth, height: window.innerHeight };
-      const { left, top } = placeCard(line, { width: card.offsetWidth, height: card.offsetHeight }, view);
+      const fit = () => placeCard(line, { width: card.offsetWidth, height: card.offsetHeight }, view);
+      const excerptElement = excerptRef.current;
+      if (excerptElement) {
+        excerptElement.removeAttribute('style'); // whole again: there may be more room now
+        shortenExcerpt(card, excerptElement, fit().room);
+      }
+      const { left, top } = fit();
       card.style.left = `${left}px`;
       card.style.top = `${top}px`;
       // The keyboard's link can be scrolled away from.
@@ -108,7 +132,7 @@ export default function WikilinkCard({
     >
       <MetaLabel className="inline-block rounded border border-line px-1.5 py-0.5">{label}</MetaLabel>
       <p className="mt-2 break-words font-serif text-[17px] font-bold leading-[1.4] text-heading">{title}</p>
-      {excerpt && <p className="mt-1.5 line-clamp-4 break-words font-sans text-sm leading-[1.6] text-muted">{excerpt}</p>}
+      {excerpt && <p ref={excerptRef} className="mt-1.5 line-clamp-4 break-words font-sans text-sm leading-[1.6] text-muted">{excerpt}</p>}
     </div>,
     link.closest('[data-reader-overlay]') ?? document.body,
   );
