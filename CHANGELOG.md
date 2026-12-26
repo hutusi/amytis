@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 2.5.0
+- **Only if you changed the code:** `categoryLabel` takes only the category, so remove the locale from your calls. For a post without a category it now returns an empty string instead of "Uncategorized": leave out the label then, with any separator next to it.
+
 ### Added
 - **Wiki Link Previews**: hovering over a wiki link, or focusing it with the keyboard, shows a small card with the linked page's type, title and excerpt. The mouse can move onto the card, and Escape closes it. It works in English and Chinese, in light and dark mode, and takes the colours of the immersive reader. Touch screens open the link as before.
 - **Connections on Notes**: a note's sidebar shows a small graph of the pages it links to and the pages that link to it, above its backlinks, with a link to the full graph. On phones it comes after the note. A note with many connections shows eight of them and the number of others. A note without any shows no graph, and one with `backlinks: false` shows only the pages it links to itself.
