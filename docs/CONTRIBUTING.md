@@ -279,7 +279,7 @@ bunx playwright test --project="iPhone SE" --headed # Headed (visible) browser
 bunx playwright show-report                         # Open HTML report
 ```
 
-Tests cover: no horizontal overflow, navigation (hamburger on phones, desktop nav on tablets), mobile menu open/close, touch target sizing (≥44px), post sidebar visibility, scroll lock, font sizes, and image overflow.
+Tests cover: no horizontal overflow, navigation (hamburger on phones, desktop nav on tablets), mobile menu open/close, touch target sizing (≥44px), post sidebar visibility, scroll lock, font sizes, image overflow, and post cards that cut no title.
 
 ## Building
 

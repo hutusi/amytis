@@ -80,25 +80,27 @@ export default function PostList({
 
                 {/* Phone cards are 8rem high and cut what doesn't fit, down to the
                     card's edge. The limit is on this part, not on the card, so
-                    that only a category that wraps makes a card higher. */}
-                <div className="-mb-4 flex max-h-[5.375rem] flex-1 flex-col overflow-hidden pb-4 sm:contents">
+                    that only a category that wraps makes a card higher. The
+                    title and the excerpt always keep a whole line, and the tags
+                    keep to one row. The 0.5 of padding is for focus rings. */}
+                <div className="-mx-0.5 -mb-4 flex max-h-[5.375rem] flex-1 flex-col overflow-hidden px-0.5 pb-4 sm:contents">
                   {/* Title */}
-                  <h3 className="font-serif text-base sm:text-xl font-bold text-heading mb-1 sm:mb-2 leading-snug group-hover:text-accent transition-colors line-clamp-2">
+                  <h3 className="font-serif text-base sm:text-xl font-bold text-heading mb-1 sm:mb-2 leading-snug group-hover:text-accent transition-colors line-clamp-2 max-sm:min-h-[1lh]">
                     {post.title}
                   </h3>
 
                   {/* Excerpt */}
                   {showExcerpt && (post.subtitle || post.excerpt) && (
-                    <p className={`text-xs sm:text-sm text-muted leading-relaxed ${excerptLines === 1 ? 'line-clamp-1' : 'line-clamp-2 sm:mb-4'}`}>
+                    <p className={`text-xs sm:text-sm text-muted leading-relaxed max-sm:min-h-[1lh] ${excerptLines === 1 ? 'line-clamp-1' : 'line-clamp-2 sm:mb-4'}`}>
                       {post.subtitle || post.excerpt}
                     </p>
                   )}
 
                   {/* Tags */}
                   {showTags && post.tags && post.tags.length > 0 && (
-                    <div className="mt-auto flex flex-wrap gap-2">
+                    <div className="mt-auto flex flex-wrap gap-2 max-sm:-mx-0.5 max-sm:-mb-0.5 max-sm:max-h-6 max-sm:shrink-0 max-sm:overflow-hidden max-sm:p-0.5">
                       {post.tags.slice(0, 3).map(tag => (
-                        <Tag key={tag} tag={tag} variant="pill" className="relative z-10" />
+                        <Tag key={tag} tag={tag} variant="pill" className="relative z-10 max-sm:max-w-full max-sm:truncate" />
                       ))}
                     </div>
                   )}
