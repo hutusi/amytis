@@ -16,6 +16,7 @@ const realLink = { ...(await import('next/link')) };
 let LanguageProvider: typeof import('@/components/LanguageProvider').LanguageProvider;
 let Navbar: typeof import('@/components/Navbar').default;
 let Footer: typeof import('@/components/Footer').default;
+let NotFound: typeof import('@/app/not-found').default;
 let RecentNotesSection: typeof import('@/components/RecentNotesSection').default;
 let LatestWritingSection: typeof import('@/components/LatestWritingSection').default;
 let CuratedSeriesSection: typeof import('@/components/CuratedSeriesSection').default;
@@ -26,6 +27,7 @@ beforeAll(async () => {
   LanguageProvider = (await import('@/components/LanguageProvider')).LanguageProvider;
   Navbar = (await import('@/components/Navbar')).default;
   Footer = (await import('@/components/Footer')).default;
+  NotFound = (await import('@/app/not-found')).default;
   RecentNotesSection = (await import('@/components/RecentNotesSection')).default;
   LatestWritingSection = (await import('@/components/LatestWritingSection')).default;
   CuratedSeriesSection = (await import('@/components/CuratedSeriesSection')).default;
@@ -92,6 +94,11 @@ describe('navigation that is on every page fetches a page on intent only', () =>
     fireEvent.focus(about);
     expect(about.dataset.prefetch).toBe('null');
   });
+});
+
+test('the buttons of the 404 page have their pages ready', () => {
+  const { container } = show(<NotFound />, '/missing/');
+  expect(eager(container)).toEqual(['/archive', '/tags', '/']);
 });
 
 describe('home sections fetch their "all" page on intent only', () => {
