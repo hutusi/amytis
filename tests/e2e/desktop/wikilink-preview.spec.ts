@@ -2,21 +2,24 @@ import { test, expect } from '@playwright/test';
 
 // A browser window, a phone on its side with a keyboard, and hardly any room.
 const WINDOWS = [
-  { width: 1280, height: 720 },
-  { width: 844, height: 390 },
-  { width: 1200, height: 310 },
+  // Four lines of excerpt.
+  { width: 1280, height: 720, note: 'digital-garden-philosophy', text: 'Zettelkasten' },
+  { width: 844, height: 390, note: 'digital-garden-philosophy', text: 'Zettelkasten' },
+  { width: 1200, height: 310, note: 'digital-garden-philosophy', text: 'Zettelkasten' },
+  // A title of two lines, too long even without the excerpt.
+  { width: 375, height: 235, note: 'algorithms-and-data-structures', text: 'QuickSort' },
 ];
 
-for (const size of WINDOWS) {
+for (const { note, text, ...size } of WINDOWS) {
   test(`a wiki link's preview fits a window of ${size.width}×${size.height}, wherever the link is`, async ({ page }) => {
     await page.setViewportSize(size);
-    await page.goto('/notes/digital-garden-philosophy');
-    const link = page.locator('a.wikilink', { hasText: 'Zettelkasten' }).first(); // four lines of excerpt
+    await page.goto(`/notes/${note}`);
+    const link = page.locator('a.wikilink', { hasText: text }).first();
     const card = page.getByRole('tooltip');
 
     let shortest = Infinity;
     let tallest = 0;
-    for (const at of [0.25, 0.4, 0.5, 0.6, 0.8]) {
+    for (const at of [0.25, 0.4, 0.45, 0.5, 0.6, 0.8]) {
       await link.evaluate((element, share) => {
         element.blur();
         window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY - window.innerHeight * share, behavior: 'instant' });
@@ -29,20 +32,20 @@ for (const size of WINDOWS) {
       const boxes = await card.evaluate((element, anchor) => {
         const { top, bottom, height } = element.getBoundingClientRect();
         const line = (anchor as Element).getClientRects()[0];
-        const excerpt = element.lastElementChild!;
-        const text = excerpt.getBoundingClientRect();
+        const texts = [...element.querySelectorAll('p')];
         return {
           top, bottom, height,
           windowHeight: window.innerHeight,
           coversLink: top < line.bottom && bottom > line.top,
-          excerptLines: text.height / parseFloat(getComputedStyle(excerpt).lineHeight),
+          lines: texts.map(text => text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)),
         };
       }, await link.elementHandle());
       expect(boxes.top).toBeGreaterThanOrEqual(0);
       expect(boxes.bottom).toBeLessThanOrEqual(boxes.windowHeight);
       expect(boxes.coversLink).toBe(false);
-      // Whole lines only.
-      expect(Math.abs(boxes.excerptLines - Math.round(boxes.excerptLines))).toBeLessThan(0.05);
+      // Whole lines only, and always one of the title.
+      expect(Math.round(boxes.lines[0])).toBeGreaterThanOrEqual(1);
+      for (const lines of boxes.lines) expect(Math.abs(lines - Math.round(lines))).toBeLessThan(0.05);
       shortest = Math.min(shortest, boxes.height);
       tallest = Math.max(tallest, boxes.height);
     }
