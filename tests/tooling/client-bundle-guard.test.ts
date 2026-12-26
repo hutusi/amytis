@@ -13,12 +13,12 @@ const PANEL_ONLY = ['@/components/SearchPanel', '@/components/SearchResults', '@
 const staticValueImports = (source: string) =>
   [...source.matchAll(/^import\s+(?!type\b)[^;]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]);
 
-/** Everything `entry` imports for its value, directly or through other files of ours. */
+/** Everything `entry` imports for its value, directly or through other files of ours. Paths have forward slashes, on Windows too. */
 function reachable(entry: string, seen = new Set<string>()): Set<string> {
   if (seen.has(entry)) return seen;
   seen.add(entry);
   for (const spec of staticValueImports(fs.readFileSync(entry, 'utf8'))) {
-    const base = spec.startsWith('@/') ? path.join('src', spec.slice(2)) : spec.startsWith('.') ? path.join(path.dirname(entry), spec) : null;
+    const base = spec.startsWith('@/') ? path.posix.join('src', spec.slice(2)) : spec.startsWith('.') ? path.posix.join(path.posix.dirname(entry), spec) : null;
     const file = base && ['', '.tsx', '.ts', '/index.tsx', '/index.ts'].map((ext) => base + ext).find((f) => /\.tsx?$/.test(f) && fs.existsSync(f));
     if (file) reachable(file, seen);
     else seen.add(spec);
