@@ -78,6 +78,13 @@ describe("text metrics", () => {
       expect(generateExcerpt('Use `<img src="foo_bar.png" alt="__a__" />` here')).toBe('Use <img src="foo_bar.png" alt="__a__" /> here');
       expect(generateExcerpt('**Set** `<span data-value="*">` or `<a href="$1" title="[b](c)">`, _please_'))
         .toBe('Set <span data-value="*"> or <a href="$1" title="[b](c)">, please');
+      for (const tag of ['<span title="[[a|b]]">', '<img alt="1 < 2" src="foo_bar.png">', '<a title="a > b" href="foo_bar">'])
+        expect(generateExcerpt(`Use \`${tag}\` here`)).toBe(`Use ${tag} here`);
+    });
+
+    test("should keep other inline code as written too", () => {
+      expect(generateExcerpt("_Set_ `foo_bar_baz`, `a * b`, `[[slug|text]]` and [`x[0]`](/x)")).toBe("Set foo_bar_baz, a * b, [[slug|text]] and x[0]");
+      expect(generateExcerpt("[[some-note|the `note_a`]] and `> [!NOTE]`")).toBe("the note_a and > [!NOTE]");
     });
 
     test("should strip real tags next to quoted ones", () => {

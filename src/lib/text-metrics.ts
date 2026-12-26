@@ -108,20 +108,10 @@ function stripWikilinkSyntax(text: string): string {
     .replace(/\[\[([^\]]+?)\]\]/g, '$1');
 }
 
-// Stands in for a tag quoted as inline code, by its number, while generateExcerpt
-// strips the real tags and the Markdown around it: the quoted one may hold `_` or
-// `*` too. Unicode noncharacters: never in anyone's text.
-const QUOTED_TAG_STAND_IN_RE = /\uFDD0(\d+)\uFDD1/g;
-// A tag name, then its end or its attributes: not the address in `<https://…>`.
-const QUOTED_TAG_RE = /<\/?[a-zA-Z][\w:-]*(?:\s[^<>]*)?\/?>/g;
-
-/** The text of a `code` span, with a stand-in for each tag it quotes. The tags go into `quotedTags`. */
-function unwrapInlineCode(code: string, quotedTags: string[]): string {
-  // A code span ends with its paragraph: this is text between two stray
-  // backticks, and its tags are markup.
-  if (/\n\s*\n/.test(code)) return code;
-  return code.replace(QUOTED_TAG_RE, tag => `\uFDD0${quotedTags.push(tag) - 1}\uFDD1`);
-}
+// Stands in for inline code, by its number, while generateExcerpt strips the tags
+// and the Markdown around it: the code may hold `_`, `*`, `[[…]]` or a tag, and all
+// of that is text. Unicode noncharacters: never in anyone's text.
+const CODE_STAND_IN_RE = /\uFDD0(\d+)\uFDD1/g;
 
 export function generateExcerpt(content: string): string {
   let plain = content.replace(/^#+\s+/gm, '');
@@ -129,11 +119,12 @@ export function generateExcerpt(content: string): string {
   // ::: container opener/closer lines (VuePress/directive syntax) are pure
   // markup; after fence removal any remaining ones are prose-level.
   plain = plain.replace(/^:{3,}[^\n]*$/gm, '');
+  // Before any inline syntax is stripped. A code span ends with its paragraph:
+  // across a blank line, this is text between two stray backticks.
+  const codeSpans: string[] = [];
+  plain = plain.replace(/`([^`]+)`/g, (_, code: string) =>
+    /\n\s*\n/.test(code) ? code : `\uFDD0${codeSpans.push(code) - 1}\uFDD1`);
   plain = stripWikilinkSyntax(plain);
-  // Unwrap inline code BEFORE stripping tags: `<br>` must not become a
-  // dangling backtick pair once the tag inside it is deleted.
-  const quotedTags: string[] = [];
-  plain = plain.replace(/`([^`]+)`/g, (_, code: string) => unwrapInlineCode(code, quotedTags));
   // Raw HTML/JSX tags (custom elements like <rss-feed …/> included).
   plain = plain.replace(/<\/?[a-zA-Z][^>]*>/g, '');
   plain = plain.replace(/!\[[^\]]*\]\([^)]+\)/g, '');
@@ -142,7 +133,7 @@ export function generateExcerpt(content: string): string {
   plain = plain.replace(/^>\s+/gm, '');
   // GitHub alert markers survive the blockquote strip above ("> [!NOTE]").
   plain = plain.replace(/\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*/gi, '');
-  plain = plain.replace(QUOTED_TAG_STAND_IN_RE, (_, i: string) => quotedTags[Number(i)] ?? '');
+  plain = plain.replace(CODE_STAND_IN_RE, (_, i: string) => codeSpans[Number(i)] ?? '');
   plain = plain.replace(/\s+/g, ' ').trim();
 
   if (plain.length <= 160) {
