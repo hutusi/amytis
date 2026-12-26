@@ -121,9 +121,9 @@ export function generateExcerpt(content: string): string {
   plain = plain.replace(/^:{3,}[^\n]*$/gm, '');
   // Before any inline syntax is stripped. A code span ends with as many backticks
   // as it starts with, and with its paragraph: across a blank line, this is text
-  // between two stray backticks.
+  // between two stray backticks. A backtick after a backslash starts none.
   const codeSpans: string[] = [];
-  plain = plain.replace(/(?<!`)(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, (_, _ticks: string, code: string) =>
+  plain = plain.replace(/(?<![`\\])(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, (_, _ticks: string, code: string) =>
     /\n\s*\n/.test(code) ? code : `\uFDD0${codeSpans.push(code) - 1}\uFDD1`);
   plain = stripWikilinkSyntax(plain);
   // Raw HTML/JSX tags (custom elements like <rss-feed …/> included).

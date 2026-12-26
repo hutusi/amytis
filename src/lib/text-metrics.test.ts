@@ -92,6 +92,12 @@ describe("text metrics", () => {
       expect(generateExcerpt("`` a `b` `` and **bold**, `x_y`")).toBe("a `b` and bold, x_y");
     });
 
+    test("should not take escaped backticks for code", () => {
+      expect(generateExcerpt("Show \\`**bold**\\` and `a_b`")).toBe("Show \\`bold\\` and a_b");
+      // Inside code a backslash is only a backslash.
+      expect(generateExcerpt("The `C:\\` drive and `a_b`")).toBe("The C:\\ drive and a_b");
+    });
+
     test("should strip real tags next to quoted ones", () => {
       expect(generateExcerpt("<p>The `<em>` tag is <em>nice</em></p>")).toBe("The <em> tag is nice");
     });
